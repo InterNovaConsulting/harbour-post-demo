@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><base target="_top"><meta charset="utf-8">
+<style>body{font-family:'Open Sans',Arial,sans-serif;max-width:46rem;margin:1rem auto;padding:0 1rem}h1,h2{font-family:'Cormorant Garamond',Georgia,serif;color:#1F3A4D}</style></head><body>
+<h1>Selected stories</h1><p>You only see stories the team has marked as selected.</p><div id="list">Loading...</div>
+<script>
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+google.script.run.withSuccessHandler(function(l){document.getElementById('list').innerHTML=l.map(function(s){return '<h2>'+esc(s.title)+'</h2><p>By '+esc(s.name)+'</p><p style="white-space:pre-wrap">'+esc(s.story)+'</p>'+s.photos.map(function(p){return '<p><i>'+esc(p.caption)+'</i> ('+esc(p.names)+')</p>'}).join('')}).join('')||'Nothing selected yet.'}).listForClient();
+</script></body></html>

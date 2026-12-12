@@ -1,0 +1,11 @@
+Setting,Value,What it does
+submissionsOpen,TRUE,Off switch. FALSE closes the form.
+minWidth,800,Smallest photo width in pixels
+minHeight,600,Smallest photo height in pixels
+strictness,normal,"Blur check: relaxed, normal or strict"
+maxPhotos,6,Most photos per story
+maxFileMB,10,Biggest photo in MB
+minStoryWords,40,Fewest words in a story
+maxStoryWords,800,Most words in a story
+teamEmails,"sam.calder@example.com, rhea.lindqvist@example.com",Who can open the team page
+clientEmails,editor@client.example.com,Who can open the client page

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><base target="_top"><meta charset="utf-8">
+<style>body{font-family:'Open Sans',Arial,sans-serif;max-width:60rem;margin:1rem auto;padding:0 1rem}h1{font-family:'Cormorant Garamond',Georgia,serif;color:#1F3A4D}.s{border:1px solid #CBD3D6;border-radius:6px;padding:.8rem;margin:.6rem 0}.chip{border:1px solid #7A4B00;color:#7A4B00;border-radius:12px;padding:0 .5rem;font-size:.85rem;margin-right:.3rem}</style>
+<?!= include('Checks') ?></head><body>
+<h1>Team page</h1><p>Filter: <select id="fs"></select> <label><input type="checkbox" id="rep"> Possible repeats only</label></p><div id="list">Loading...</div>
+<script>
+var subs=[];function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+document.getElementById('fs').innerHTML='<option value="all">All</option>'+HP.STATUSES.map(function(s){return '<option>'+s+'</option>'}).join('');
+function draw(){var f=document.getElementById('fs').value,l=HP.filterSubs(subs,{status:f,repeatOnly:document.getElementById('rep').checked});
+ document.getElementById('list').innerHTML=l.map(function(s){return '<div class="s"><b>'+esc(s.title)+'</b> ('+esc(s.ref)+', '+esc(s.name)+')<br>'+(s.repeats.length?'<span class="chip">Possible repeat of '+esc(s.repeats.join(', '))+'</span>':'')+s.flags.map(function(x){return '<span class="chip">'+esc(x)+'</span>'}).join('')+
+ '<br><select data-r="'+esc(s.ref)+'">'+HP.STATUSES.map(function(t){return '<option'+(t===s.status?' selected':'')+'>'+t+'</option>'}).join('')+'</select> <a href="'+esc(s.folderUrl)+'" target="_blank">Photos folder</a>'+
+ '<ul>'+s.log.map(function(g){return '<li>'+esc(g.when)+': '+esc(g.who)+' '+esc(g.from)+' to '+esc(g.to)+'</li>'}).join('')+'</ul></div>'}).join('')||'No stories match.'}
+function load(){google.script.run.withSuccessHandler(function(r){subs=r;draw()}).listForTeam()}
+document.addEventListener('change',function(e){var r=e.target.dataset.r;if(r)google.script.run.withSuccessHandler(function(x){if(!x.ok)alert(x.message);load()}).setStatus(r,e.target.value);else draw()});
+load();
+</script></body></html>

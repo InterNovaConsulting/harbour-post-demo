@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><base target="_top"><meta charset="utf-8">
+<style>body{font-family:'Open Sans',Arial,sans-serif;max-width:46rem;margin:1rem auto;padding:0 1rem;color:#1E2A32}h1{font-family:'Cormorant Garamond',Georgia,serif;color:#1F3A4D}
+label{display:block;font-weight:600;margin-top:.8rem}input[type=text],input[type=email],textarea{width:100%;padding:.6rem;border:2px solid #7A8A93;border-radius:6px;font:inherit}
+.err{color:#9B2335;font-weight:600}.photo{border:1px solid #CBD3D6;padding:.8rem;margin:.8rem 0;border-radius:6px}button{font:inherit;padding:.7rem 1.2rem;min-height:44px}</style>
+<?!= include('Checks') ?></head><body>
+<h1>The Harbour Post: send us a story</h1>
+<p>Your photos are checked on your own device first. Only the finished story is sent.</p>
+<div id="closed" class="err" hidden>Fix: we are not taking stories right now. Please come back when the next issue opens.</div>
+<label>Your name<input type="text" id="name"></label>
+<label>Your email (like name@example.com)<input type="email" id="email"></label>
+<label>Story title<input type="text" id="title"></label>
+<label>Story text<textarea id="story" rows="8"></textarea></label>
+<label>Photos (JPEG or PNG)<input type="file" id="files" accept="image/jpeg,image/png,.heic,.heif" multiple></label>
+<div id="photos"></div>
+<label><input type="checkbox" id="reread"> I have re-read the names above and the spelling is right</label>
+<div id="problems" class="err" role="status"></div>
+<button id="send" disabled>Send my story</button>
+<div id="done" hidden></div>
+<script>
+var S = HP.mergeSettings(<?!= JSON.stringify(settings) ?>), photos = [], busy = false, token = 't-' + Math.random().toString(36).slice(2) + Date.now();
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+$('closed').hidden = S.submissionsOpen;
+function model(){return {name:$('name').value,email:$('email').value,title:$('title').value,story:$('story').value,photos:photos,namesReread:$('reread').checked}}
+function refresh(){
+  var r = HP.checkForm(model(), S);
+  $('problems').innerHTML = r.errors.map(function(e){return '<div>⚠ '+esc(e.message)+'<br>'+esc(e.fix)+'</div>'}).join('');
+  $('send').disabled = !r.canSubmit || busy;
+}
+['name','email','title','story','reread'].forEach(function(i){$(i).addEventListener('input',refresh)});
+function show(){
+  $('photos').innerHTML = photos.map(function(p,i){return '<div class="photo"><b>'+esc(p.name)+'</b> '+(p.width?p.width+' x '+p.height+' px, sharpness '+p.sharpness:'')+
+   '<label>Caption<input type="text" data-i="'+i+'" data-k="caption" value="'+esc(p.caption)+'"></label><label>Names of people in it<input type="text" data-i="'+i+'" data-k="names" value="'+esc(p.names)+'"></label>'+
+   (p.blurNote?'<label><input type="checkbox" data-i="'+i+'" data-k="blurConfirmed"> This is meant to look this way</label>':'')+'<button data-rm="'+i+'">Remove</button></div>'}).join('');
+}
+$('photos').addEventListener('input',function(e){var t=e.target,p=photos[t.dataset.i];if(!p)return;p[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;refresh()});
+$('photos').addEventListener('click',function(e){if(e.target.dataset.rm){photos.splice(e.target.dataset.rm,1);show();refresh()}});
+$('files').addEventListener('change',function(e){
+  Array.prototype.forEach.call(e.target.files,function(f){
+    f.slice(0,12).arrayBuffer().then(function(b){
+      var bytes=new Uint8Array(b),tc=HP.checkFileType(f.name,f.type,bytes),p={name:f.name,mime:f.type,size:f.size,typeCheck:tc,caption:'',names:'',blurConfirmed:false};
+      photos.push(p);
+      if(!tc.ok){show();refresh();return}
+      var im=new Image();im.onload=function(){
+        p.width=im.naturalWidth;p.height=im.naturalHeight;
+        var a=HP.analysisSize(p.width,p.height),c=document.createElement('canvas');c.width=a.w;c.height=a.h;var x=c.getContext('2d');x.drawImage(im,0,0,a.w,a.h);
+        p.sharpness=HP.sharpnessScore(x.getImageData(0,0,a.w,a.h).data,a.w,a.h);p.blurNote=HP.isBlurry(p.sharpness,S);
+        // Send a copy no wider than 2400 px, so the upload stays small.
+        var k=Math.min(1,2400/p.width),u=document.createElement('canvas');u.width=Math.round(p.width*k);u.height=Math.round(p.height*k);u.getContext('2d').drawImage(im,0,0,u.width,u.height);
+        p.data=u.toDataURL('image/jpeg',0.9).split(',')[1];p.mime='image/jpeg';show();refresh()};
+      im.onerror=function(){p.typeCheck={ok:false,code:'unreadable',message:'We could not open this file.',fix:'Fix: try another copy.'};show();refresh()};
+      im.src=URL.createObjectURL(f);show();refresh();
+    });
+  });
+  e.target.value='';
+});
+$('send').addEventListener('click',function(){
+  if(busy)return;busy=true;$('send').disabled=true;$('send').textContent='Sending...';
+  var m=model();m.token=token;m.photos=photos.map(function(p){return {name:p.name,mime:p.mime,size:p.size,width:p.width,height:p.height,sharpness:p.sharpness,caption:p.caption,names:p.names,blurConfirmed:p.blurConfirmed,data:p.data}});
+  google.script.run.withSuccessHandler(function(r){
+    if(r.ok){document.querySelector('button#send').hidden=true;$('done').hidden=false;$('done').innerHTML='<h2>Thank you. Your story is in.</h2><p>Your reference number is <b>'+esc(r.ref)+'</b>. Please keep it.</p>'}
+    else{busy=false;$('send').textContent='Send my story';$('problems').innerHTML=r.errors.map(function(e){return '<div>⚠ '+esc(e.message)+' '+esc(e.fix||'')+'</div>'}).join('')}
+  }).withFailureHandler(function(){busy=false;$('send').textContent='Send my story';$('problems').textContent='Problem: it did not send. Fix: check your connection and press Send again. You will not be sent twice.';refresh()}).submitStory(m);
+});
+refresh();
+</script></body></html>
