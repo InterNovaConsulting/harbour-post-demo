@@ -1,8 +1,38 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><base target="_top"><meta charset="utf-8">
-<style>body{font-family:'Open Sans',Arial,sans-serif;max-width:46rem;margin:1rem auto;padding:0 1rem}h1,h2{font-family:'Cormorant Garamond',Georgia,serif;color:#1F3A4D}</style></head><body>
-<h1>Selected stories</h1><p>You only see stories the team has marked as selected.</p><div id="list">Loading...</div>
+<style>
+body{font-family:'Open Sans',Arial,sans-serif;max-width:46rem;margin:1rem auto;padding:0 1rem;color:#262626}
+h1,h2{font-family:'Cormorant Garamond',Georgia,serif;color:#111D36}
+button{font:inherit;font-weight:700;min-height:44px;padding:.4rem 1rem;border-radius:6px;border:2px solid #111D36;background:#fff;color:#111D36;cursor:pointer}
+button.primary{background:#111D36;color:#fff}
+article{background:#fff;border:1px solid #B7F1EE;border-radius:8px;padding:1.5rem;margin:1.5rem 0}
+.pill{display:inline-block;border-radius:20px;padding:.1rem .75rem;font-weight:700;border:2px solid}
+.ok{color:#007B80;background:#E0F9F8;border-color:#007B80}.ask{color:#111D36;background:#FDF7EA;border-color:#F5D698}
+textarea{width:100%;font:inherit;min-height:6rem;border:2px solid #007B80;border-radius:6px;padding:.6rem}
+.err{color:#9B2335;font-weight:700}
+</style></head><body>
+<h1>Selected stories</h1><p id="progress"></p><div id="list">Loading...</div>
 <script>
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-google.script.run.withSuccessHandler(function(l){document.getElementById('list').innerHTML=l.map(function(s){return '<h2>'+esc(s.title)+'</h2><p>By '+esc(s.name)+'</p><p style="white-space:pre-wrap">'+esc(s.story)+'</p>'+s.photos.map(function(p){return '<p><i>'+esc(p.caption)+'</i> ('+esc(p.names)+')</p>'}).join('')}).join('')||'Nothing selected yet.'}).listForClient();
+var items=[];
+function render(){
+  var a=items.filter(function(s){return s.clientAnswer&&s.clientAnswer.answer==='approved'}).length;
+  document.getElementById('progress').textContent=!items.length?'Nothing selected yet.':a===items.length?'All stories approved. The editorial team can lay out the issue.':a+' of '+items.length+' stories approved. '+(items.length-a)+' waiting.';
+  document.getElementById('list').innerHTML=items.map(function(s){
+    var ans=s.clientAnswer,foot;
+    if(ans)foot='<p><span class="pill '+(ans.answer==='approved'?'ok">Approved':'ask">Change asked')+'</span> '+esc(String(ans.when).slice(0,10))+'</p>'+(ans.comment?'<p>'+esc(ans.comment)+'</p>':'')+'<button data-undo="'+esc(s.ref)+'">Change my answer</button>';
+    else foot='<button class="primary" data-ok="'+esc(s.ref)+'">Approve</button> <button data-ask="'+esc(s.ref)+'">Ask for a change</button><div id="ask-'+esc(s.ref)+'"></div>';
+    return '<article><h2>'+esc(s.title)+'</h2><p>Byline: '+esc(s.name)+'</p><p style="white-space:pre-wrap">'+esc(s.story)+'</p>'+s.photos.map(function(p){return '<p><i>'+esc(p.caption)+'</i> Photo credit: '+esc(p.credit)+'. People: '+esc(p.names)+'</p>'}).join('')+foot+'</article>';
+  }).join('');
+}
+function load(){google.script.run.withSuccessHandler(function(l){items=l;render()}).listForClient()}
+function done(r){if(r&&r.ok===false)alert(r.message+' '+(r.fix||''));load()}
+document.addEventListener('click',function(e){var t=e.target,ref;
+  if((ref=t.dataset.ok))google.script.run.withSuccessHandler(done).setClientAnswer(ref,'approved','');
+  if((ref=t.dataset.undo))google.script.run.withSuccessHandler(done).clearClientAnswer(ref);
+  if((ref=t.dataset.ask))document.getElementById('ask-'+ref).innerHTML='<p><label for="c-'+ref+'">What should change?</label></p><textarea id="c-'+ref+'"></textarea><p><button class="primary" data-send="'+ref+'">Send</button> <button data-cancel="'+ref+'">Cancel</button></p>';
+  if((ref=t.dataset.cancel))document.getElementById('ask-'+ref).innerHTML='';
+  if((ref=t.dataset.send))google.script.run.withSuccessHandler(done).setClientAnswer(ref,'change',document.getElementById('c-'+ref).value);
+});
+load();
 </script></body></html>

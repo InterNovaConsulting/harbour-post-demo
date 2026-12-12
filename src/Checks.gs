@@ -283,8 +283,41 @@
   function clientView(subs) {
     return subs.filter(function (s) { return s.status === 'Selected'; }).map(function (s) {
       return { ref: s.ref, title: s.title, name: s.name, story: s.story,
+        clientAnswer: s.clientAnswer || null,
         photos: (s.photos || []).map(function (p) { return { caption: p.caption, names: p.names, credit: p.credit, thumb: p.thumb }; }) };
     });
+  }
+
+  /* ---------- client approval ---------- */
+  // Only the client team answers. Admin and Editor-in-chief can preview the client view but not answer.
+  function canAnswerClient(role) { return role === 'Client team'; }
+  var CLIENT_ANSWERS = { approved: 'Approved', change: 'Change asked' };
+  // answer: 'approved' or 'change'. A change needs a comment. Only Selected stories can be answered.
+  function setClientAnswer(sub, answer, comment, who, whenIso) {
+    if (!CLIENT_ANSWERS[answer]) return { ok: false, message: 'Unknown answer.', fix: 'Fix: choose Approve or Ask for a change.' };
+    if (sub.status !== 'Selected') return { ok: false, message: 'Only selected stories can be answered.', fix: 'Fix: wait until the editorial team selects the story.' };
+    if (!clean(who)) return { ok: false, message: 'Say who is answering.', fix: 'Fix: sign in first.' };
+    var c = clean(comment);
+    if (answer === 'change' && !c) return { ok: false, message: 'Please say what should change.', fix: 'Fix: type a short note, for example "Please shorten the second paragraph".' };
+    if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'Fix: keep it under 500 characters.' };
+    sub.clientAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) };
+    var note = answer === 'approved' ? 'Client approved' : 'Client asked for a change: ' + c;
+    sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: note }]);
+    return { ok: true };
+  }
+  function clearClientAnswer(sub, who, whenIso) {
+    if (!sub.clientAnswer) return { ok: false, message: 'There is no answer to change.', fix: '' };
+    sub.clientAnswer = null;
+    sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: 'Client answer withdrawn' }]);
+    return { ok: true };
+  }
+  // Progress over the Selected stories of one issue (or all if no issue is given).
+  function clientProgress(subs, issueId) {
+    var sel = subs.filter(function (s) { return s.status === 'Selected' && (!issueId || s.issueId === issueId); });
+    var a = sel.filter(function (s) { return s.clientAnswer && s.clientAnswer.answer === 'approved'; }).length;
+    var c = sel.filter(function (s) { return s.clientAnswer && s.clientAnswer.answer === 'change'; }).length;
+    var total = sel.length;
+    return { total: total, approved: a, change: c, waiting: total - a - c, allApproved: total > 0 && a === total };
   }
 
   /* ---------- roles and access ---------- */
@@ -427,6 +460,6 @@
     WORDS_PER_PAGE: WORDS_PER_PAGE, quarterUp: quarterUp, estimatePages: estimatePages, statusCounts: statusCounts, issueSummary: issueSummary,
     daysBetween: daysBetween, deadlineRisk: deadlineRisk, consentGaps: consentGaps, contributorActivity: contributorActivity,
     validIsoDate: validIsoDate, validateIssue: validateIssue, validateCategory: validateCategory, validateMember: validateMember, CHECKS: CHECKS,
-    clientView: clientView, makeReference: makeReference, safeCell: safeCell, safeFolderName: safeFolderName
+    clientView: clientView, canAnswerClient: canAnswerClient, CLIENT_ANSWERS: CLIENT_ANSWERS, setClientAnswer: setClientAnswer, clearClientAnswer: clearClientAnswer, clientProgress: clientProgress, makeReference: makeReference, safeCell: safeCell, safeFolderName: safeFolderName
   };
 });

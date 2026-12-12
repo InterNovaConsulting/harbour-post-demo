@@ -1,8 +1,5 @@
 # The Harbour Post: story submission portal with live checks
 
-**Live demo:** https://internovaconsulting.github.io/harbour-post-demo/
-
-
 **Demo build with made-up data.** The Harbour Post is an invented monthly community newsletter. Every name, story and email here is invented (emails use example.com). Nothing is sent or saved by the demo page.
 
 <table><tr><td bgcolor="#111D36"><img src="assets/internova-logo.png" alt="InterNova" height="56"></td></tr></table>
@@ -20,7 +17,7 @@ On a real job this map is agreed with the client in writing before anything is b
 | Contributor (sender) | Sends a story and photos. No login. |
 | Editorial team | Reads submissions, fixes problems, sets New or In review, files stories under a section and planned space. |
 | Editor-in-chief (decision maker) | Signs off. Only this role, and Admin, can set Selected or Not this issue. |
-| Client team | Reads the Client view: Selected stories only, no contact details. |
+| Client team | Reads the Client view: Selected stories only, no contact details. Approves each story, or asks for a change with a short note. Only this role can answer. |
 | Admin (back office) | Sets up issues (deadline, page count), categories, team members and roles, and the data checks. |
 
 **DATA IN**
@@ -36,15 +33,16 @@ On a real job this map is agreed with the client in writing before anything is b
 3. Checks run on each submission. It arrives as New.
 4. Editorial team reviews (In review), files under a section, sets planned space, resolves repeats and consent gaps.
 5. Editor-in-chief selects stories until the pages are filled. The rest are Not this issue.
-6. Client team reads the Selected stories.
-7. Copy goes to layout. The issue is published.
+6. Client team reads the Selected stories and approves each one, or asks for a change with a note. They can change their answer.
+7. Editorial team sees the client's answer in the story row and detail. Changes are made and the story is answered again.
+8. When every story is approved, copy goes to layout. The issue is published.
 
 **INFORMATION OUT**
 
 | Report | Who uses it | Decision it supports |
 |---|---|---|
 | Free space (selected stories against pages) | Editor-in-chief | Which stories to choose next, and whether to ask for more |
-| Story progress | Editorial team | Where to spend review time |
+| Story progress (with client answers) | Editorial team | Where to spend review time, and which stories wait for the client |
 | Deadline risk: Will we meet the deadline? (At risk, Watch, On track) | Editor-in-chief, Admin | Whether to chase contributors or move the deadline |
 | Missing consent | Editorial team | Which photos must not be printed yet |
 | Top writers | Editor-in-chief | Who to thank, and who to invite again |
@@ -52,7 +50,7 @@ On a real job this map is agreed with the client in writing before anything is b
 **CONTROL**
 
 - Roles decide which pages each person sees and which statuses they can set.
-- Audit trail: every status, issue, section and space change is logged with who and when.
+- Audit trail: every status, issue, section, space and client answer change is logged with who and when.
 - Backups: in the Google version, the tracker Sheet keeps version history and the photo folder sits in Drive. The demo itself keeps nothing.
 
 ## What it does
@@ -61,7 +59,7 @@ Pages follow the roles in the map. Top navigation shows only what the signed-in 
 
 1. **Send a story** (contributor). Name, email, title, story and photos. Each photo needs a caption, a photo credit, the names of the people in it, and consent when people are shown.
 2. **Editorial team.** Opens with a "What needs you" box. Status tabs, one quiet line per story with one flag (Consent, Photo or Repeat). Open a story to read it, set issue, section and planned space, and change status (Editorial team can set New or In review only).
-3. **Client view.** Selected stories only, with byline, photo credit and no contact details.
+3. **Client view.** Selected stories only, with byline, photo credit and no contact details. Each story has Approve and Ask for a change (a note is required). An answer shows as Approved or Change asked with the date, and can be changed. The top box shows progress, such as "1 of 2 stories approved. 1 waiting." Admin and Editor-in-chief see a preview with the buttons off. Open `docs/index.html#client` to start signed in as the client, Jonas Pike.
 4. **Reports.** Free space, Story progress, Deadline risk, Missing consent, Top writers. Each opens with a plain-words box and the decision it supports.
 5. **Admin.** Issues and deadlines, Story sections, People and access, and Photo and story checks (the checks list with the settings (off switch, blur strictness, smallest photo size)). Each form says what to fix.
 
@@ -69,7 +67,7 @@ Eight made-up stories, plus anything you send in the demo.
 
 ## Screenshots (in `screenshots/`)
 
-Desktop and phone versions of each: `form-empty`, `form-errors`, `form-ready`, `thanks`, `team`, `client`, `reports-planning` (Free space), `reports-deadline`, `reports-consent`, `admin-issues`, `admin-checks`.
+Desktop and phone versions of each: `form-empty`, `form-errors`, `form-ready`, `thanks`, `team`, `client`, `reports-planning` (Free space), `client-approved` (after answers), `team-detail-*` (one per flag), `reports-deadline`, `reports-consent`, `admin-issues`, `admin-checks`.
 
 ## Photo files expected
 
@@ -176,7 +174,7 @@ I could not find an official standard list for newsletter submission statuses, s
 
 ## Not done or not verified
 
-- The Apps Script version covers submitting, checks, status changes and access by email. Issue setup, categories, member management and the Reports pages are shown in the demo page only and are not yet in `src/`.
+- The Apps Script version covers submitting, checks, status changes, the client approval step and access by email (the Settings tab lists who counts as the client). Issue setup, categories, member management and the Reports pages are shown in the demo page only and are not yet in `src/`.
 - The standard terms above come from everyday publishing usage. I did not find one official published list to cite.
 - Not tested in a live Google account.
 - Browser blur scoring uses the real photo, but thresholds (25, 60, 120) were set on the test photos only. Try some real photos and adjust.

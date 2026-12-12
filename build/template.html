@@ -156,7 +156,7 @@ main.wrap{padding-top:2rem;padding-bottom:3rem}
 
 
 /* standard column widths: status 8.5rem, flag 7rem, when 11rem, who 10rem. Long text wraps. */
-:root{--w-status:8.5rem;--w-flag:7rem;--w-when:11rem;--w-who:10rem}
+:root{--w-status:8.5rem;--w-flag:8.5rem;--w-when:11rem;--w-who:10rem}
 .listhead,.story-row>summary{grid-template-columns:minmax(0,1fr) var(--w-status) var(--w-flag)}
 .listhead{display:grid;column-gap:1rem;padding:0 1rem 0 2.5rem;font-weight:700;font-size:.9rem;color:var(--navy);margin-top:.5rem}
 .listhead span:nth-child(2){text-align:center}
@@ -392,6 +392,23 @@ details.photo{min-width:0}
 .cphoto figcaption{display:flex;flex-direction:column;gap:.25rem}
 .cphoto .meta{margin:0}
 @media(max-width:640px){.cphotos{grid-template-columns:1fr}}
+.notebox{display:flex;align-items:flex-start;gap:8px;width:auto;max-width:100%;box-sizing:border-box;margin:.75rem 0;padding:.6rem .9rem;border-radius:6px;border:2px solid #F5D698;background:#FDF7EA;color:#111D36;font-weight:600;overflow-wrap:anywhere}
+.notebox.rep{background:#F2F5FA;border-color:#4C68B7;color:#4C68B7}
+.notebox.flagbox{background:#FDF7EA;border-color:#F5D698;color:#111D36}
+.story-row .flag-s{width:auto;min-width:0;white-space:nowrap;overflow:visible;display:flex;align-items:center;gap:4px}
+@media(max-width:640px){.story-row .flag-s{width:7.5rem;justify-self:end;white-space:nowrap;font-size:.8rem}}
+.chip.st-Approved{background:#E0F9F8;color:#007B80;border-color:#007B80}
+.chip.st-Change{background:#FDF7EA;color:#111D36;border-color:#F5D698}
+.chip.st-Waiting{background:#F2F5FA;color:#262626;border-color:#262626}
+.story-row .flag-s.okc{color:#007B80}.story-row .flag-s.chg{color:#111D36}
+.notebox.okbox{background:#E0F9F8;border-color:#007B80;color:#007B80}
+.previewbar{display:flex;align-items:center;gap:8px;margin:0;padding:.6rem .9rem;border-radius:6px;background:#FDF7EA;border:2px solid #F5D698;color:#111D36}
+.btnrow{display:flex;gap:1rem;margin-top:1.5rem;flex-wrap:wrap}.btnrow .btn{min-width:10rem}
+.answer{margin-top:1.5rem}.answer .arow{display:flex;align-items:center;gap:.75rem;margin:0 0 .5rem}.acomment{margin:0 0 1rem}
+article.card .hint{margin:.75rem 0 0}
+.askform{margin-top:1.5rem}.askform textarea{min-height:7rem}
+@media(max-width:640px){.btnrow{flex-direction:column;gap:.75rem}.btnrow .btn{width:100%}.answer .btn{width:100%}}
+@media(max-width:640px){.btnrow{display:flex;flex-direction:column;gap:.75rem;align-items:stretch}.btnrow .btn,.answer .btn{margin:0;max-width:none;flex:0 0 auto;width:100%;height:auto;min-height:44px;box-sizing:border-box;min-width:0}}
 </style>
 </head>
 <body>
@@ -485,6 +502,7 @@ details.photo{min-width:0}
 <!-- VIEW 3: CLIENT -->
 <section id="view-client" class="hidden" aria-labelledby="h-client">
  <div class="row titlerow"><h1 id="h-client">Selected stories</h1><p class="meta wholine"></p></div>
+ <div id="client-preview"></div>
  <div id="client-intro"></div>
  <div id="client-list"></div>
 </section>
@@ -747,11 +765,12 @@ function stClass(s){return 'st-'+s.split(' ')[0]}
 function photoBlock(p){return '<div class="ph">'+(p.thumb?thumbHtml(p.thumb,p.caption,110,80):thumbHtml('',p.caption,110,80))+'<div><strong>'+esc(p.caption)+'</strong><br><span class="meta">Photo credit: '+esc(p.credit||'none given')+'<br>People: '+esc(p.names)+(HP.hasPeople(p.names)?'<br>Consent: '+(p.consent?'confirmed':'<strong class="errtxt">not confirmed</strong>'):'')+(p.blurConfirmed?'<br>Flag: contributor says the soft look is on purpose.':'')+'</span></div></div>'}
 function active(s){return s.status==='New'||s.status==='In review'}
 function rowHtml(s){
-  var flag=s.flags.indexOf('Consent')>=0?'<span class="flag-s"><span aria-hidden="true">\u2691</span> Consent</span>':s.flags.length?'<span class="flag-s"><span aria-hidden="true">\u2691</span> Photo</span>':(s.repeats.length?'<span class="flag-s rep"><span aria-hidden="true">\u21BB</span> Repeat</span>':'<span class="flag-s"></span>');
+  var flag=s.clientAnswer?'<span class="flag-s '+(s.clientAnswer.answer==='approved'?'okc':'chg')+'"><span aria-hidden="true">'+(s.clientAnswer.answer==='approved'?'\u2713':'\u270E')+'</span> '+(s.clientAnswer.answer==='approved'?'Client approved':'Change asked')+'</span>':s.flags.indexOf('Consent')>=0?'<span class="flag-s"><span aria-hidden="true">\u2691</span> Consent</span>':s.flags.length?'<span class="flag-s"><span aria-hidden="true">\u2691</span> Photo</span>':(s.repeats.length?'<span class="flag-s rep"><span aria-hidden="true">\u21BB</span> Repeat</span>':'<span class="flag-s"></span>');
   return '<details class="story-row" data-ref="'+s.ref+'"'+(openRef===s.ref?' open':'')+'><summary><span class="t" title="'+esc(s.title)+'">'+esc(s.title)+'</span><span class="by">'+esc(s.name)+' &middot; '+short(s.submitted)+'</span><span class="chip '+stClass(s.status)+'">'+s.status+'</span>'+flag+'</summary><div class="inner">'+
   '<h3>'+esc(s.title)+'</h3><p class="meta"><span class="nw">'+s.ref+'</span> &middot; '+esc(issName(s.issueId))+' &middot; '+esc(s.category||'Unassigned')+' &middot; sent '+fmt(s.submitted)+' &middot; '+esc(s.email)+'</p>'+
-  (s.repeats.length?'<p class="chip repeat" style="display:block;border-radius:6px"><span aria-hidden="true">\u21BB</span> Possible repeat of '+s.repeats.join(', ')+'. Check before choosing.</p>':'')+
-  (s.flags.length?'<p class="chip flag" style="display:block;border-radius:6px"><span aria-hidden="true">\u2691</span> Photo check: '+s.flags.map(esc).join(', ')+'.</p>':'')+
+  (s.clientAnswer?'<p class="notebox '+(s.clientAnswer.answer==='approved'?'okbox':'flagbox')+'"><span aria-hidden="true">'+(s.clientAnswer.answer==='approved'?'\u2713':'\u270E')+'</span><span>'+(s.clientAnswer.answer==='approved'?'Client approved':'Client asked for a change')+' on '+short(s.clientAnswer.when)+(s.clientAnswer.comment?': \u201C'+esc(s.clientAnswer.comment)+'\u201D':'.')+'</span></p>':'')+
+  (s.repeats.length?'<p class="notebox rep"><span aria-hidden="true">\u21BB</span><span>Possible repeat of <span class="nw">'+s.repeats.join('</span>, <span class="nw">')+'</span>. Check before choosing.</span></p>':'')+
+  (s.flags.length?'<p class="notebox flagbox"><span aria-hidden="true">\u2691</span><span>Photo check: '+s.flags.map(esc).join(', ')+'.</span></p>':'')+
   '<p class="story">'+esc(s.story)+'</p>'+s.photos.map(photoBlock).join('')+
   '<div class="field"><label for="st-'+s.ref+'">Change status</label><select id="st-'+s.ref+'" data-st="'+s.ref+'">'+HP.STATUSES.map(function(t){var ok=t===s.status||HP.canChangeStatus(me().role,t);return '<option'+(t===s.status?' selected':'')+(ok?'':' disabled')+'>'+t+(ok?'':' (editor-in-chief only)')+'</option>'}).join('')+'</select></div>'+
   '<div class="field"><label for="is-'+s.ref+'">Issue</label><select id="is-'+s.ref+'" data-is="'+s.ref+'">'+D.issues.map(function(i){return '<option value="'+i.id+'"'+(i.id===s.issueId?' selected':'')+'>'+esc(i.name)+'</option>'}).join('')+'</select></div>'+
@@ -808,11 +827,29 @@ function n2(x){return (Math.round(x*100)/100).toFixed(2)}
 function riskPill(l){var ic=l==='At risk'?'⚠':l==='Watch'?'●':'✓';return '<span class="chip pillgap '+(l==='On track'?'st-Selected':'st-In')+'"><span aria-hidden="true">'+ic+'</span><span>'+l+'</span></span>'}
 
 /* ---------- client ---------- */
+var askRef=null,askErr='',askText='';
+function ansPill(a){return a==='approved'?pill('Approved','Approved'):pill('Change asked','Change asked')}
 function renderClient(){
- var l=HP.clientView(subs);
- $('#client-intro').innerHTML=plain('This issue',l.length+' '+(l.length===1?'story':'stories')+' selected for the '+esc(openIssue().name)+'.','Which stories to read and approve for the issue.');
- $('#client-list').innerHTML=l.length?l.map(function(s){return '<article class="card sec"><h2>'+esc(s.title)+'</h2><p class="meta">Byline: '+esc(s.name)+'</p><p class="story">'+esc(s.story)+'</p>'+'<div class="cphotos">'+s.photos.map(function(p){return '<figure class="cphoto"><span class="cimg"><img src="'+esc(p.thumb||'')+'" alt="'+esc(p.caption)+'" onerror="this.parentNode.classList.add(\'missing\');this.remove()"><span class="ph-icon" aria-hidden="true">'+IMG_ICON+'</span></span><figcaption><strong>'+esc(p.caption)+'</strong><span class="meta">Photo credit: '+esc(p.credit||'none given')+'</span><span class="meta">People: '+esc(p.names)+'</span></figcaption></figure>'}).join('')+'</div>'+'</article>'}).join(''):'<p class="card">Nothing has been selected yet. Stories appear here once the editor-in-chief marks them "Selected".</p>';
+ var l=HP.clientView(subs),can=HP.canAnswerClient(me().role),pr=HP.clientProgress(subs,openIssue().id);
+ $('#client-preview').innerHTML=can?'':'<div class="sec"><p class="previewbar" role="status"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3" fill="none" stroke="#111D36" stroke-width="2"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" fill="none" stroke="#111D36" stroke-width="2"/></svg> <strong>Previewing the client view</strong></p></div>';
+ var msg=!pr.total?'No stories are selected yet.':pr.allApproved?'All stories approved. The editorial team can lay out the issue.':pr.approved+' of '+pr.total+' stories approved. '+(pr.waiting?pr.waiting+' waiting.':'')+(pr.change?' '+pr.change+' '+(pr.change===1?'change':'changes')+' asked.':'');
+ $('#client-intro').innerHTML=plain('This issue',esc(msg).trim(),'Which stories to approve, and what to change first.');
+ $('#client-list').innerHTML=l.length?l.map(function(s){
+  var ans=s.clientAnswer,foot;
+  if(ans){foot='<div class="answer"><p class="arow">'+ansPill(ans.answer)+'<span class="meta">'+short(ans.when)+'</span></p>'+(ans.comment?'<p class="acomment">'+esc(ans.comment)+'</p>':'')+'<button type="button" class="btn alt" data-undo="'+s.ref+'"'+(can?'':' disabled')+'>Change my answer</button></div>'}
+  else if(askRef===s.ref&&can){foot='<form class="askform" data-askform="'+s.ref+'" novalidate><div class="field"><label for="ask-'+s.ref+'">What should change?</label><textarea id="ask-'+s.ref+'" aria-describedby="aerr-'+s.ref+'">'+esc(askText)+'</textarea>'+(askErr?'<p class="err" id="aerr-'+s.ref+'" role="alert"><strong>Problem:</strong> '+esc(askErr.message)+' <span class="fix">'+esc(askErr.fix)+'</span></p>':'')+'</div><div class="btnrow"><button type="submit" class="btn">Send</button><button type="button" class="btn alt" data-cancel="1">Cancel</button></div></form>'}
+  else foot='<div class="btnrow"><button type="button" class="btn" data-ok="'+s.ref+'"'+(can?'':' disabled')+'>Approve</button><button type="button" class="btn alt" data-ask="'+s.ref+'"'+(can?'':' disabled')+'>Ask for a change</button></div>'+(can?'':'<p class="hint">Only the client team can approve</p>');
+  return '<article class="card sec"><h2>'+esc(s.title)+'</h2><p class="meta">Byline: '+esc(s.name)+'</p><p class="story">'+esc(s.story)+'</p>'+'<div class="cphotos">'+s.photos.map(function(p){return '<figure class="cphoto"><span class="cimg"><img src="'+esc(p.thumb||'')+'" alt="'+esc(p.caption)+'" onerror="this.parentNode.classList.add(\'missing\');this.remove()"><span class="ph-icon" aria-hidden="true">'+IMG_ICON+'</span></span><figcaption><strong>'+esc(p.caption)+'</strong><span class="meta">Photo credit: '+esc(p.credit||'none given')+'</span><span class="meta">People: '+esc(p.names)+'</span></figcaption></figure>'}).join('')+'</div>'+foot+'</article>'}).join(''):'<p class="card">Nothing has been selected yet. Stories appear here once the editor-in-chief marks them "Selected".</p>';
 }
+function clientAct(ref,fn){var x=subs.filter(function(q){return q.ref===ref})[0];if(!x||!HP.canAnswerClient(me().role))return;fn(x);renderClient()}
+$('#view-client').addEventListener('click',function(e){var t=e.target.closest('button');if(!t||t.disabled)return;var now=D.today+'T12:00:00Z';
+ if(t.dataset.ok)clientAct(t.dataset.ok,function(x){HP.setClientAnswer(x,'approved','',me().name,now);askRef=null});
+ else if(t.dataset.ask){askRef=t.dataset.ask;askErr='';askText='';renderClient();var ta=$('#ask-'+askRef);if(ta)ta.focus()}
+ else if(t.dataset.cancel){askRef=null;askErr='';renderClient()}
+ else if(t.dataset.undo)clientAct(t.dataset.undo,function(x){HP.clearClientAnswer(x,me().name,now)})});
+$('#view-client').addEventListener('input',function(e){if(e.target.tagName==='TEXTAREA')askText=e.target.value});
+$('#view-client').addEventListener('submit',function(e){e.preventDefault();var ref=e.target.dataset.askform,now=D.today+'T12:00:00Z';
+ clientAct(ref,function(x){var r=HP.setClientAnswer(x,'change',askText,me().name,now);if(r.ok){askRef=null;askErr='';askText=''}else askErr=r})});
 
 /* ---------- reports ---------- */
 var rTab='planning',rIssue='jan-2027';
@@ -828,8 +865,9 @@ function renderReports(){
   h=plain('Free space',sm.selectedCount+' selected '+(sm.selectedCount===1?'story fills':'stories fill')+' '+n2(sm.planned)+' of '+is.pages+' pages. '+(sm.over?n2(sm.over)+' pages are over.':n2(sm.gap)+' pages are still empty.'),'Which stories to choose next, and whether to ask for more.')+
   kpis([kpi(n2(sm.planned),'Pages planned',sm.selectedCount+' selected '+(sm.selectedCount===1?'story':'stories')),kpi(n2(is.pages),'Pages in the issue',esc(is.name)),kpi(n2(sm.over||sm.gap),sm.over?'Pages over':'Pages still empty',sm.over?'Over the space':'Still to fill',HP.deadlineRisk(is,subs,D.today).level==='At risk')])+'<div class="sec">'+tbl([{h:'Submission'},{h:'Section',w:'c-med'},{h:'Pages',w:'c-nar',num:1}],sel.map(function(x){return [esc(x.title),esc(x.category||'Unassigned'),n2(HP.estimatePages(x))]}).concat([['<strong>Planned total</strong>','','<strong>'+n2(sm.planned)+'</strong>'],['<strong>Space in the issue</strong>','','<strong>'+n2(is.pages)+'</strong>'],['<strong>Still empty</strong>','','<strong>'+n2(sm.gap)+'</strong>']]),'Selected stories and planned pages')+'</div>';
  }else if(rTab==='status'){
-  h=plain('Where stories are up to','Where every submission for '+esc(is.name)+' stands today.','Where to spend review time.')+
-  '<div class="sec">'+tbl([{h:'Status'},{h:'Stories',w:'c-nar',num:1},{h:'Planned pages',w:'c-med',num:1}],HP.STATUSES.map(function(st){var m=mine.filter(function(x){return x.status===st});return [pill(st),String(m.length),n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]}),'Stories by status')+'</div>';
+  h=plain('Where stories are up to','Where every submission for '+esc(is.name)+' stands today, and what the client has answered.','Where to spend review time.')+
+  '<div class="sec">'+tbl([{h:'Status'},{h:'Stories',w:'c-nar',num:1},{h:'Planned pages',w:'c-med',num:1}],HP.STATUSES.map(function(st){var m=mine.filter(function(x){return x.status===st});return [pill(st),String(m.length),n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]}),'Stories by status')+'</div>'+
+  (function(){var pr=HP.clientProgress(subs,is.id);return '<div class="sec"><h2>Client answers on selected stories</h2>'+tbl([{h:'Answer'},{h:'Stories',w:'c-nar',num:1}],[[pill('Approved','Approved'),String(pr.approved)],[pill('Change asked','Change asked'),String(pr.change)],[pill('Waiting','Waiting for the client'),String(pr.waiting)]],'Client answers')+'</div>'})();
  }else if(rTab==='deadline'){
   var dr=HP.deadlineRisk(is,subs,D.today),und=mine.filter(function(x){return x.status==='New'||x.status==='In review'}).sort(function(a,b){return a.submitted<b.submitted?-1:1});
   h=plain('Will we meet the deadline?',esc(is.name)+' closes on '+dmy(is.deadline)+'. '+(dr.daysLeft>=0?dr.daysLeft+' days left. ':'It has passed. ')+dr.why,'Whether to chase contributors or move the deadline.')+
@@ -895,7 +933,7 @@ $('#reset').addEventListener('click',function(){$('#demo-tools').open=false;init
 
 init();renderPhotos();
 $('#who').addEventListener('change',function(){show(curView)});
-var h=(location.hash||'').replace('#','');show(['form','team','client','reports','admin'].indexOf(h)>=0?h:'form');
+var h=(location.hash||'').replace('#','');if(h==='client'){$('#who').value='Jonas Pike'}show(['form','team','client','reports','admin'].indexOf(h)>=0?h:'form');
 window.__demo={getSubs:function(){return subs},getData:function(){return D}};
 })();
 </script>

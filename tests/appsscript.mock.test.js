@@ -6,7 +6,7 @@ function t(n, f) { try { f(); pass++; console.log('PASS ' + n); } catch (e) { fa
 function world(email) {
   const tabs = {}, props = {}, folders = [], locks = { held: 0, max: 0 };
   const mkSheet = (name) => { const rows = []; return { name, rows, appendRow: r => rows.push(r.slice()), getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) }),
-    setName() {}, setFrozenRows() {}, getRange: (r, c) => ({ setValue: v => { rows[r - 1][c - 1] = v; } }) }; };
+    setName() {}, setFrozenRows() {}, getRange: (r, c, nr, nc) => ({ setValue: v => { rows[r - 1][c - 1] = v; }, setValues: vs => { vs.forEach((vr, i) => vr.forEach((v, j) => { rows[r - 1 + i][c - 1 + j] = v; })); } }) }; };
   const book = { id: 'sheet1', getId: () => 'sheet1', getUrl: () => 'u', getActiveSheet: () => { const s = mkSheet('x'); tabs.first = s; return s; }, insertSheet: n => (tabs[n] = mkSheet(n)),
     getSheetByName: n => (n === 'Submissions' ? tabs.first : tabs[n]) };
   const ctx = {
@@ -86,4 +86,18 @@ t('client: only Selected, no email field', () => {
   assert.throws(() => C.setStatus('x', 'New')); // client cannot change status
 });
 
+t('client answer: only the client team can answer, and it is stored and logged', () => {
+  email.value = 'editor@client.example.com'; const ref = C.listForClient()[0].ref;
+  email.value = 'sam.calder@example.com'; assert.throws(() => C.setClientAnswer(ref, 'approved', ''));
+  email.value = ''; assert.throws(() => C.setClientAnswer(ref, 'approved', ''));
+  email.value = 'editor@client.example.com';
+  assert(!C.setClientAnswer(ref, 'change', '  ').ok);
+  assert(C.setClientAnswer(ref, 'change', 'Shorten paragraph two').ok);
+  let l = C.listForClient()[0]; assert.strictEqual(l.clientAnswer.answer, 'change'); assert.strictEqual(l.clientAnswer.comment, 'Shorten paragraph two');
+  assert(C.clearClientAnswer(ref).ok); assert.strictEqual(C.listForClient()[0].clientAnswer, null);
+  assert(C.setClientAnswer(ref, 'approved', '').ok);
+  email.value = 'sam.calder@example.com'; const t0 = C.listForTeam().filter(s => s.ref === ref)[0];
+  assert.strictEqual(t0.clientAnswer.answer, 'approved'); assert(t0.log.some(x => /Client approved/.test(x.note)));
+  assert(!C.setClientAnswer.toString().includes('isTeam_'));
+});
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

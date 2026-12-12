@@ -16,8 +16,8 @@
 var TABS = {
   subs: 'Submissions', log: 'Log', settings: 'Settings'
 };
-var SUB_HEADERS = ['Ref', 'Token', 'Submitted', 'Name', 'Email', 'Title', 'Story', 'Status', 'Photos', 'PhotoFlags', 'PossibleRepeatOf', 'FolderUrl', 'PhotosJson'];
-var LOG_HEADERS = ['When', 'Ref', 'Who', 'From', 'To'];
+var SUB_HEADERS = ['Ref', 'Token', 'Submitted', 'Name', 'Email', 'Title', 'Story', 'Status', 'Photos', 'PhotoFlags', 'PossibleRepeatOf', 'FolderUrl', 'PhotosJson', 'ClientAnswer', 'ClientComment', 'ClientAnswerWhen', 'ClientAnswerBy'];
+var LOG_HEADERS = ['When', 'Ref', 'Who', 'From', 'To', 'Note'];
 var SETTING_ROWS = [
   ['submissionsOpen', 'TRUE', 'Off switch. FALSE closes the form.'],
   ['minWidth', 800, 'Smallest photo width in pixels'],
@@ -124,7 +124,8 @@ function submitStory(payload) {
 
 function rowToSub_(r) {
   var meta = []; try { meta = JSON.parse(r[12] || '[]'); } catch (e) { meta = []; }
-  return { ref: r[0], submitted: r[2], name: r[3], email: r[4], title: r[5], story: r[6], status: r[7], photoCount: r[8], flags: r[9] ? String(r[9]).split('; ') : [], repeats: r[10] ? String(r[10]).split(', ') : [], folderUrl: r[11], photos: meta };
+  return { ref: r[0], submitted: r[2], name: r[3], email: r[4], title: r[5], story: r[6], status: r[7], photoCount: r[8], flags: r[9] ? String(r[9]).split('; ') : [], repeats: r[10] ? String(r[10]).split(', ') : [], folderUrl: r[11], photos: meta,
+    clientAnswer: r[13] ? { answer: r[13], comment: r[14] || '', when: r[15], who: r[16] } : null };
 }
 
 function listForTeam() {
@@ -132,7 +133,7 @@ function listForTeam() {
   var logs = sheet_(TABS.log).getDataRange().getValues().slice(1);
   return sheet_(TABS.subs).getDataRange().getValues().slice(1).map(function (r) {
     var s = rowToSub_(r);
-    s.log = logs.filter(function (l) { return l[1] === s.ref; }).map(function (l) { return { when: l[0], who: l[2], from: l[3], to: l[4] }; });
+    s.log = logs.filter(function (l) { return l[1] === s.ref; }).map(function (l) { return { when: l[0], who: l[2], from: l[3], to: l[4], note: l[5] || '' }; });
     return s;
   });
 }
@@ -141,6 +142,48 @@ function listForClient() {
   if (!isClient_()) throw new Error('Not allowed.');
   var all = sheet_(TABS.subs).getDataRange().getValues().slice(1).map(rowToSub_);
   return HP.clientView(all); // Selected only, no email
+}
+
+// Only people on the clientEmails list can answer. Team emails can look but not answer (fails closed on a blank email).
+function isClientOnly_() { var w = who_(); return !!w && getSettings_().clientEmails.indexOf(w) >= 0; }
+
+/** answer: 'approved' or 'change'. A change needs a comment. Stored on the story row and written to the Log tab. */
+function setClientAnswer(ref, answer, comment) {
+  if (!isClientOnly_()) throw new Error('Only the client team can answer.');
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var sh = sheet_(TABS.subs), rows = sh.getDataRange().getValues(), i;
+    for (i = 1; i < rows.length; i++) {
+      if (rows[i][0] === ref) {
+        var sub = { status: rows[i][7], log: [] }, now = new Date().toISOString();
+        var res = HP.setClientAnswer(sub, answer, comment, who_(), now);
+        if (!res.ok) return res;
+        sh.getRange(i + 1, 14, 1, 4).setValues([[answer, HP.safeCell(sub.clientAnswer.comment), now, who_()]]);
+        sheet_(TABS.log).appendRow([now, ref, who_(), '', '', HP.safeCell(sub.log[0].note)]);
+        return { ok: true };
+      }
+    }
+    return { ok: false, message: 'No story with that reference.' };
+  } finally { lock.releaseLock(); }
+}
+
+/** Lets the client change their mind. Clears the answer and logs it. */
+function clearClientAnswer(ref) {
+  if (!isClientOnly_()) throw new Error('Only the client team can answer.');
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var sh = sheet_(TABS.subs), rows = sh.getDataRange().getValues(), i;
+    for (i = 1; i < rows.length; i++) {
+      if (rows[i][0] === ref) {
+        if (!rows[i][13]) return { ok: false, message: 'There is no answer to change.' };
+        var now = new Date().toISOString();
+        sh.getRange(i + 1, 14, 1, 4).setValues([['', '', '', '']]);
+        sheet_(TABS.log).appendRow([now, ref, who_(), '', '', 'Client answer withdrawn']);
+        return { ok: true };
+      }
+    }
+    return { ok: false, message: 'No story with that reference.' };
+  } finally { lock.releaseLock(); }
 }
 
 function setStatus(ref, newStatus) {
