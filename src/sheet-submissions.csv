@@ -1,9 +1,15 @@
-Ref,Submitted,Name,Email,Title,Status,Photos,PhotoFlags,PossibleRepeatOf,ClientAnswer,ClientComment,ClientAnswerWhen,ClientAnswerBy
-HP-202612-0001,2026-12-01T09:12:00Z,Aoife Bell,aoife.bell@example.com,Lifeboat open day raises record funds,Selected,2,,HP-202612-0002,,,,
-HP-202612-0002,2026-12-02T18:40:00Z,Callum Reid,callum.reid@example.com,Open day at the lifeboat station raises record funds,New,1,,HP-202612-0001,,,,
-HP-202612-0003,2026-12-03T08:20:00Z,Jo Fennimore,jo.fennimore@example.com,A safe crossing for Mill Lane,In review,1,Consent; Soft on purpose,,,,,
-HP-202612-0004,2026-12-04T16:02:00Z,Dev Okafor,dev.okafor@example.com,Allotment tea party in July,Selected,2,,,,,,
-HP-202612-0005,2026-12-05T12:30:00Z,Isla Brandt,isla.brandt@example.com,Harbour Singers want new voices,Not this issue,0,,,,,,
-HP-202612-0006,2026-12-07T19:10:00Z,Tomasz Wren,tomasz.wren@example.com,Boxing Day dip: who is in?,New,1,Consent,,,,,
-HP-202612-0007,2026-12-08T07:55:00Z,Hamish Orr,hamish.orr@example.com,Harbour wall repairs,In review,1,,HP-202612-0008,,,,
-HP-202612-0008,2026-12-10T08:30:00Z,Hamish Orr,hamish.orr@example.com,Update on harbour wall repairs,New,1,Soft on purpose,HP-202612-0007,,,,
+Ref,Submitted,Name,Email,Title,Status,Photos,PhotoFlags,PossibleRepeatOf,ClientAnswer,ClientComment,ClientAnswerWhen,ClientAnswerBy,IssueId,Section,Pages,StoryOrder,DecisionNote
+HP-202611-0010,2026-11-09T08:00:00Z,Ana Silva,ana.silva@example.com,Remembrance service at the war memorial,Accepted,0,,,,,,,dec-2026,Community news,1,1,
+HP-202611-0011,2026-11-28T10:00:00Z,Peter Vance,peter.vance@example.com,Christmas lights switch-on,Accepted,0,,,,,,,dec-2026,Events,1,2,
+HP-202612-0001,2026-12-01T09:12:00Z,Aoife Bell,aoife.bell@example.com,Lifeboat open day raises record funds,Accepted,2,,HP-202612-0002,,,,,jan-2027,Events,1.5,1,
+HP-202612-0002,2026-12-02T18:40:00Z,Callum Reid,callum.reid@example.com,Open day at the lifeboat station raises record funds,New,1,,HP-202612-0001,,,,,,Events,,,
+HP-202612-0003,2026-12-03T08:20:00Z,Jo Fennimore,jo.fennimore@example.com,A safe crossing for Mill Lane,In review,1,Consent; Soft on purpose,,,,,,,Community news,,,
+HP-202612-0004,2026-12-07T08:10:00Z,Dev Okafor,dev.okafor@example.com,Winter tea and soup morning at the allotments,Accepted,2,,,,,,,jan-2027,Clubs and groups,1,2,
+HP-202612-0005,2026-12-05T12:30:00Z,Isla Brandt,isla.brandt@example.com,Harbour Singers want new voices,Declined,0,,,,,,,,Clubs and groups,,,We ran a story on the choir last month. Please send us news after the spring concert.
+HP-202612-0012,2026-12-06T11:00:00Z,Bea Lund,bea.lund@example.com,New opening hours at the library,Accepted,0,,,,,,,jan-2027,Community news,1.25,3,
+HP-202612-0013,2026-12-06T12:00:00Z,Ravi Shah,ravi.shah@example.com,Bin collection days over the holidays,Accepted,0,,,,,,,jan-2027,Notices,0.75,4,
+HP-202612-0006,2026-12-07T19:10:00Z,Tomasz Wren,tomasz.wren@example.com,Boxing Day dip: sign up now,New,1,Consent,,,,,,,Events,,,
+HP-202612-0007,2026-12-08T07:55:00Z,Hamish Orr,hamish.orr@example.com,Harbour wall repairs,In review,1,,HP-202612-0008,,,,,,Community news,,,
+HP-202612-0009,2026-12-09T10:00:00Z,Gwen Hale,gwen.hale@example.com,Spring plant swap at the church hall,Accepted,0,,,,,,,feb-2027,Events,1,1,
+HP-202612-0014,2026-12-09T14:00:00Z,Tess Orr,tess.orr@example.com,Knit and natter group starts again,Changes asked,0,,,,,,,,Clubs and groups,,,"Please add the day, the time and where you meet."
+HP-202612-0008,2026-12-10T08:30:00Z,Hamish Orr,hamish.orr@example.com,Update on harbour wall repairs,New,1,Soft on purpose,HP-202612-0007,,,,,,Community news,,,

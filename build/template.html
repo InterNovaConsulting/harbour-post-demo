@@ -13,8 +13,8 @@
 *{box-sizing:border-box}
 html{font-size:100%}
 body{margin:0;font-family:'Open Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;color:var(--ink);background:var(--sand);line-height:1.55}
-h1,h2,h3{font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;color:var(--teal);line-height:1.15;margin:0 0 .5rem}
-h1{font-size:2.3rem;color:var(--navy)}h2{font-size:1.8rem}h3{font-size:1.3rem}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;color:var(--teal)}
+h1{color:var(--navy)}
 a{color:var(--teal-d)}
 .wrap{max-width:62rem;margin:0 auto;padding:0 1rem}
 header.top{background:var(--navy);color:#fff;padding:1rem 0 0}
@@ -27,8 +27,8 @@ nav button:focus-visible,button:focus-visible,input:focus-visible,textarea:focus
 .demo{background:#FDF7EA;color:#111D36;border-bottom:3px solid #F5D698;font-size:.9rem;padding:.5rem 0}
 main{padding:1.5rem 0 3rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.25rem;margin-bottom:1.25rem}
-label,.lbl{display:block;font-weight:600;margin:.9rem 0 .25rem}
-.hint{color:var(--muted);font-size:.9rem;margin:0 0 .35rem}
+label,.lbl{display:block;font-weight:600}
+.hint{color:var(--muted)}
 input[type=text],input[type=email],input[type=search],input[type=number],textarea,select{width:100%;font:inherit;padding:.6rem .7rem;border:2px solid #007B80;border-radius:6px;background:#fff;color:var(--ink);min-height:44px}
 textarea{min-height:9rem;resize:vertical}
 input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--maroon)}
@@ -40,11 +40,11 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--maroon)}
 .btn:disabled{background:#F2F5FA;border-color:#262626;color:#262626;cursor:not-allowed}
 .row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
-@media(max-width:640px){.grid2{grid-template-columns:1fr}h1{font-size:1.9rem}}
+@media(max-width:640px){.grid2{grid-template-columns:1fr}}
 .privacy{background:#E0F9F8;border-left:5px solid var(--teal);padding:.6rem .8rem;border-radius:4px;font-size:.92rem;margin:.6rem 0}
 .photo{border:1px solid var(--line);border-radius:8px;padding:1rem;margin:1rem 0;background:#FFFFFF}
 .photo .head{display:flex;gap:1rem;flex-wrap:wrap}
-.thumb{width:150px;height:110px;object-fit:cover;border-radius:6px;background:#F2F5FA;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.8rem;text-align:center}
+.thumb{width:150px;height:110px;object-fit:cover;border-radius:6px;background:#F2F5FA;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:var(--fs-small);text-align:center}
 .meta{font-size:.9rem;color:var(--muted);margin:.2rem 0}
 .checks{list-style:none;padding:0;margin:.6rem 0 0}
 .checks li{padding:.35rem .5rem;border-radius:5px;margin:.2rem 0;font-size:.92rem}
@@ -61,14 +61,13 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--maroon)}
 .summary h3{margin:0 0 .4rem;color:var(--maroon)}.summary.good h3{color:var(--ok)}
 .summary ul{margin:.3rem 0;padding-left:1.2rem}.summary li{margin:.3rem 0}
 .summary .fixline{display:block;font-weight:600}
-.names li{margin:.2rem 0}.names .note{color:var(--warn);font-size:.88rem}
-.chip{display:inline-block;font-size:.8rem;font-weight:700;border-radius:20px;padding:.1rem .6rem;margin:.1rem .2rem .1rem 0;border:1px solid}
+.names li{margin:.2rem 0}.names .note{color:var(--warn);font-size:var(--fs-small)}
+.chip{display:inline-block;font-size:var(--fs-small);font-weight:700;border-radius:20px;padding:.1rem .6rem;margin:.1rem .2rem .1rem 0;border:1px solid}
 .chip.repeat{background:#F2F5FA;color:#4C68B7;border-color:#4C68B7}
 .chip.flag{background:var(--warn-bg);color:var(--warn);border-color:var(--warn)}
 .chip.clear{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
 .chip.st-New{background:#E0F9F8;color:#111D36;border-color:#111D36}
 .chip.st-In{background:#FDF7EA;color:#111D36;border-color:#111D36}
-.chip.st-Selected{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
 .chip.st-Not{background:#F2F5FA;color:#262626;border-color:#262626}
 .sub{border:1px solid var(--line);border-radius:8px;background:#fff;padding:1rem;margin:.8rem 0}
 .sub .top{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
@@ -94,7 +93,7 @@ details[open]>summary::before{transform:rotate(45deg);margin-top:-.55rem}
 .logbox>summary{min-height:40px;display:flex;align-items:center;cursor:pointer}
 .story-row>summary{padding-left:2.2rem!important}.story-row>summary::before{left:.8rem}
 .sr{position:absolute;left:-9999px}
-.hidden{display:none}
+.hidden{display:none!important}
 
 .needs{background:#fff;border-left:6px solid var(--navy)}.needs h2{margin:0 0 .3rem;font-size:1.5rem}.needs .big{font-size:1.15rem;margin:0}
 .tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
@@ -106,13 +105,13 @@ details[open]>summary::before{transform:rotate(45deg);margin-top:-.55rem}
 .story-row>summary::-webkit-details-marker{display:none}
 .story-row .t{font-family:'Cormorant Garamond',Georgia,serif;font-size:1.3rem;font-weight:700;color:var(--navy);grid-column:1;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end}
 .story-row .by{color:var(--muted);font-size:.9rem;grid-column:1;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:start}
-.story-row .chip{grid-column:2;grid-row:1/3;justify-self:stretch;width:8.5rem;height:1.9rem;line-height:1.6rem;margin:0;padding:0;text-align:center;font-size:.85rem;white-space:nowrap;box-sizing:border-box;border-radius:20px}
-.story-row .flag-s{grid-column:3;grid-row:1/3;font-size:.85rem;font-weight:700;color:var(--warn);white-space:nowrap;text-align:left;min-height:1.2rem}.flag-s.rep{color:#4C68B7}
+.story-row .chip{grid-column:2;grid-row:1/3;justify-self:stretch;width:8.5rem;height:1.9rem;line-height:1.6rem;margin:0;padding:0;text-align:center;font-size:var(--fs-small);white-space:nowrap;box-sizing:border-box;border-radius:20px}
+.story-row .flag-s{grid-column:3;grid-row:1/3;font-size:var(--fs-small);font-weight:700;color:var(--warn);white-space:nowrap;text-align:left;min-height:1.2rem}.flag-s.rep{color:#4C68B7}
 .story-row .inner{padding:0 1.25rem 1.5rem;border-top:1px solid var(--line)}
 @media(max-width:640px){.story-row>summary{grid-template-columns:minmax(0,1fr) 7.5rem;padding-right:1rem;height:5.5rem;row-gap:.35rem}.story-row .chip{grid-column:2;grid-row:1;width:7.5rem;align-self:center}.story-row .flag-s{grid-column:2;grid-row:2;align-self:start}}
 
 details.photo>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
-.pill{font-size:.85rem;font-weight:700;border-radius:20px;padding:.1rem .6rem;border:1px solid}
+.pill{font-size:var(--fs-small);font-weight:700;border-radius:20px;padding:.1rem .6rem;border:1px solid}
 .pill.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok)}
 .pill.bad{color:var(--maroon);background:var(--maroon-bg);border-color:var(--maroon)}
 .pill.flag{color:var(--warn);background:var(--warn-bg);border-color:var(--warn)}
@@ -121,15 +120,11 @@ details.card>summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 /* uniform controls and spacing scale: 8 / 16 / 24 / 32 */
 body{line-height:1.6}
 main{padding:2rem 0 3rem}
-section>h1{margin-bottom:1rem}
 section>p{margin:0 0 1.5rem}
 .card{padding:1.5rem;margin:0 0 1.5rem}
-label,.lbl{margin:1.25rem 0 .75rem}
-.hint{margin:0 0 .75rem}
 .btn{min-height:44px;font-size:1rem;padding:.5rem 1.25rem;border-radius:6px;line-height:1.3}
 .btnrow{gap:1rem}.btnrow>.btn{flex:1 1 12rem;max-width:16rem}
 .row{gap:1rem}
-h2{margin-top:2rem}
 .tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:.75rem;margin:1.5rem 0}
 .tab{border-radius:6px;font-size:1rem;padding:.5rem;text-align:center}
 input[type=text],input[type=email],input[type=search],input[type=number],textarea,select{min-height:44px;border-radius:6px}
@@ -156,7 +151,7 @@ main.wrap{padding-top:2rem;padding-bottom:3rem}
 
 
 /* standard column widths: status 8.5rem, flag 7rem, when 11rem, who 10rem. Long text wraps. */
-:root{--w-status:8.5rem;--w-flag:8.5rem;--w-when:11rem;--w-who:10rem}
+:root{--w-status:10.5rem;--w-flag:8.5rem;--w-when:11rem;--w-who:10rem}
 .listhead,.story-row>summary{grid-template-columns:minmax(0,1fr) var(--w-status) var(--w-flag)}
 .listhead{display:grid;column-gap:1rem;padding:0 1rem 0 2.5rem;font-weight:700;font-size:.9rem;color:var(--navy);margin-top:.5rem}
 .listhead span:nth-child(2){text-align:center}
@@ -186,7 +181,6 @@ input[type=file]::file-selector-button{font:inherit;font-weight:700;min-height:3
 .chip{border-width:2px}
 .chip.st-New{background:#E0F9F8;color:#111D36;border-color:#111D36}
 .chip.st-In{background:#FDF7EA;color:#111D36;border-color:#F5D698}
-.chip.st-Selected{background:#E0F9F8;color:#007B80;border-color:#007B80}
 .chip.st-Not{background:#F2F5FA;color:#262626;border-color:#262626}
 .chip.repeat{background:#F2F5FA;color:#4C68B7;border-color:#4C68B7}
 .chip.flag{background:#FDF7EA;color:#111D36;border-color:#F5D698}
@@ -196,57 +190,27 @@ input[type=file]::file-selector-button{font:inherit;font-weight:700;min-height:3
 .checks .ok{color:#007B80;background:#E0F9F8}.checks .flag{color:#111D36;background:#FDF7EA;border:1px solid #F5D698}.checks .skip{color:#262626;background:#F2F5FA}
 .summary.good{border-color:#007B80;background:#E0F9F8}.summary.good h3{color:#007B80}
 .btn:disabled{background:#F2F5FA;border-color:#262626;color:#262626}
-form>h2:first-child{margin-top:0}
 details>summary::before{transition:none}
-.card>h2:first-child,article.card>h2{margin-top:0}
 .btnrow>.btn{align-self:stretch;display:flex;align-items:center;justify-content:center;text-align:center}
 
 /* ===== spacing tokens: all spacing lives in .sec and .field ===== */
-:root{--sp-above:2.5rem;--sp-below:.75rem;--sp-label:.5rem;--sp-field:1.5rem;--sp-hint:.5rem}
-@media(max-width:640px){:root{--sp-above:2rem}}
-.sec{margin:var(--sp-above) 0 0;padding:0}
-.sec>h2,.card>h2:first-child{margin:0 0 var(--sp-below)}
-.sec>*+*{margin-top:var(--sp-field)}
-.sec>h2+*{margin-top:0}
-.sec>.lead+*{margin-top:var(--sp-field)}
-.sec>.lead{margin-bottom:0}
-.lead{margin:0}
-h2{margin-top:0}
-label,.lbl{display:block;font-weight:600;margin:0 0 var(--sp-label)}
 label.chk{display:flex;margin:0}
-.field+.field,.photo .field{margin-top:var(--sp-field)}
-.grid2>.field{margin-top:0}
 .grid2{gap:var(--sp-field)}
 .filters{gap:var(--sp-field)}
-.field>.hint{margin:var(--sp-hint) 0 0}
-.field>.fe{margin:var(--sp-hint) 0 0}
 .photo .head{margin-top:0;margin-bottom:0}
-.photo>.field:first-of-type{margin-top:var(--sp-field)}
 .photo{margin:0;padding:1.25rem}
-#photos>*+*{margin-top:var(--sp-field)}
 .needs{margin:0}
 .tabs{margin:0}
 .story-row{margin:0}.story-row+.story-row{margin-top:1rem}
-.story-row .inner>*+*{margin-top:var(--sp-field)}
-.story-row .inner>*{margin-bottom:0}
-.story-row .inner>h3{margin-top:var(--sp-field)}
-.card>*+*{margin-top:var(--sp-field)}
-.card>h2+*,.card>h3+*{margin-top:var(--sp-below)}
 .sec>.listhead{margin-top:0}
 .sec>#list{margin-top:.5rem}
-#listcount{margin:var(--sp-field) 0 0}
-#names-panel>*+*{margin-top:var(--sp-below)}
-section>h1{margin:0 0 var(--sp-below)}
 section>p{margin:0}
 .banner{margin:0}
 #view-client .banner{margin-top:var(--sp-below)}
-#view-form>#closed{margin-top:var(--sp-field)}
-.thanks>*+*{margin-top:var(--sp-field)}.thanks>h1+*{margin-top:var(--sp-below)}
-.thanks .ref{margin:0}.thanks>#thanks-extra{margin-top:var(--sp-field)}.thanks>#thanks-extra:empty{margin:0}
 
 footer .footrow{display:flex;justify-content:space-between;align-items:flex-start;gap:1.5rem;flex-wrap:wrap}
 footer .slogan{margin:0;font-size:1.3rem}
-.tools{margin-left:auto;text-align:right;font-size:.85rem}
+.tools{margin-left:auto;text-align:right;font-size:var(--fs-small)}
 .tools>summary{display:inline-block;cursor:pointer;color:#fff;text-decoration:underline;padding:.5rem 0;min-height:44px}
 .tools>summary::before{display:none}
 .toolpanel{text-align:left;background:#fff;color:#262626;border-radius:8px;padding:1.5rem;margin-top:.5rem;width:min(26rem,86vw)}
@@ -255,19 +219,13 @@ footer .slogan{margin:0;font-size:1.3rem}
 .toolpanel .btn{background:#111D36;color:#fff;border-color:#111D36}.toolpanel .btn.alt{color:#111D36;background:#fff}
 .toolpanel .btnrow>.btn{flex:1 1 100%;max-width:none}
 footer p{margin:0}
-form.card>.sec{margin-top:var(--sp-above)}
-form.card>.sec:first-child{margin-top:0}
 textarea{display:block;vertical-align:top}
 
 .card{margin-bottom:0}.card.calm{margin-bottom:0}
 .story-row .inner .ph+.ph{margin-top:1rem}
-#view-form>form,#view-form>#closed{margin-top:var(--sp-field)}
 section>h1+*{margin-top:0}
 .sec>.privacy{padding:1rem}
 .sec>.row{margin-bottom:0}
-article.card.sec{padding:1.5rem;margin-top:var(--sp-field)}
-#client-list>article.card.sec:first-child{margin-top:var(--sp-field)}
-.field>.hint{margin:0 0 var(--sp-label)}
 textarea{min-height:8rem}
 header .hdr{position:relative}
 .logo-h{position:absolute;top:.75rem;right:1rem;height:64px;width:auto}
@@ -325,7 +283,7 @@ html,body{min-height:100%}body{min-height:100vh;display:flex;flex-direction:colu
  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}.tabs .tab{min-height:44px;width:100%}
  .tabs .tab:last-child:nth-child(odd){grid-column:1/-1}
  .logt td[data-empty]{display:none}
- .story-row .by{font-size:.78rem;letter-spacing:-.01em}
+ .story-row .by{font-size:var(--fs-small);letter-spacing:-.01em}
  .row .btn,.card .btn,form .btn{width:100%}
 }
 .btn:disabled{background:#F2F5FA;border-color:#262626;color:#262626;opacity:.6}
@@ -368,7 +326,7 @@ details.photo>summary .pill{justify-self:start;white-space:nowrap}
 .logt td[data-nolabel]::before{content:none}
 details.photo>summary{grid-template-columns:auto minmax(0,1fr) auto}
 details.photo>summary .sttl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:640px){details.photo>summary .pill{font-size:.78rem;padding:.1rem .5rem}}
+@media(max-width:640px){details.photo>summary .pill{font-size:var(--fs-small);padding:.1rem .5rem}}
 details.photo>summary{display:flex;flex-wrap:nowrap;align-items:center;gap:.5rem}
 details.photo>summary .sttl{flex:1 1 0;min-width:0}
 details.photo>summary .pill{flex:0 0 auto}
@@ -381,8 +339,8 @@ details.photo{min-width:0}
 .thumbwrap .ph-icon{display:none}.thumbwrap.missing .ph-icon{display:flex}
 .tabs .tab{white-space:nowrap;padding:.4rem .5rem;font-size:.9rem;min-width:0}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.75rem}
-@media(max-width:640px){.tabs{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr 1fr}.tabs .tab{font-size:.88rem;padding:.4rem .1rem}}
-@media(max-width:640px){.tabs .tab{font-size:13px;padding:.4rem 8px;white-space:normal;line-height:1.2;min-height:44px;text-align:center}}
+@media(max-width:640px){.tabs{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr 1fr}.tabs .tab{font-size:var(--fs-small);padding:.4rem .1rem}}
+@media(max-width:640px){.tabs .tab{font-size:var(--fs-small);padding:.4rem 8px;white-space:normal;line-height:1.2;min-height:44px;text-align:center}}
 .sharp-ok{display:flex;align-items:center;gap:8px;margin:0 0 .5rem;color:#007B80;font-weight:700}
 .cphotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem;margin-top:1.5rem}
 .cphoto{margin:0;display:flex;flex-direction:column;gap:.5rem}
@@ -396,7 +354,7 @@ details.photo{min-width:0}
 .notebox.rep{background:#F2F5FA;border-color:#4C68B7;color:#4C68B7}
 .notebox.flagbox{background:#FDF7EA;border-color:#F5D698;color:#111D36}
 .story-row .flag-s{width:auto;min-width:0;white-space:nowrap;overflow:visible;display:flex;align-items:center;gap:4px}
-@media(max-width:640px){.story-row .flag-s{width:7.5rem;justify-self:end;white-space:nowrap;font-size:.8rem}}
+@media(max-width:640px){.story-row .flag-s{width:7.5rem;justify-self:end;white-space:nowrap;font-size:var(--fs-small)}}
 .chip.st-Approved{background:#E0F9F8;color:#007B80;border-color:#007B80}
 .chip.st-Change{background:#FDF7EA;color:#111D36;border-color:#F5D698}
 .chip.st-Waiting{background:#F2F5FA;color:#262626;border-color:#262626}
@@ -409,6 +367,177 @@ article.card .hint{margin:.75rem 0 0}
 .askform{margin-top:1.5rem}.askform textarea{min-height:7rem}
 @media(max-width:640px){.btnrow{flex-direction:column;gap:.75rem}.btnrow .btn{width:100%}.answer .btn{width:100%}}
 @media(max-width:640px){.btnrow{display:flex;flex-direction:column;gap:.75rem;align-items:stretch}.btnrow .btn,.answer .btn{margin:0;max-width:none;flex:0 0 auto;width:100%;height:auto;min-height:44px;box-sizing:border-box;min-width:0}}
+.acct{margin:.5rem 0 0;font-size:.95rem;color:#fff}.acct a{color:#fff;font-weight:700;text-decoration:underline;display:inline-flex;align-items:center;min-height:44px}
+.demochip{display:inline-flex;align-items:center;margin:0}
+.logt col.c-name{width:8.5rem}.logt col.c-email{width:14rem}.logt col.c-role{width:9.5rem}.logt col.c-stat{width:9rem}.logt col.c-last{width:8rem}.logt col.c-act{width:8.5rem}.logt td .btn.sm{margin:.15rem .25rem .15rem 0}
+.logt td select{min-height:36px;padding:.25rem 2rem .25rem .5rem;font-size:.9rem}
+@media(max-width:640px){.acct{font-size:.9rem}.logt td select{width:100%}.logt td:empty{display:none}}
+/* ===== InterNova type and spacing standard: copied from _shared/type-spacing.css, unchanged ===== */
+/* InterNova screen type and spacing standard (12 Dec 2026).
+   Based on GOV.UK Design System type scale and Material Design 3 type scale.
+   Every build uses these exact tokens. Do not override per build. */
+:root{
+  /* type: size / line height */
+  --fs-h1:2.125rem;  --lh-h1:1.2;   /* 34px page title, Cormorant 700 (Cormorant runs small, so +2px over a sans scale) */
+  --fs-h2:1.5rem;    --lh-h2:1.25;  /* 24px section heading, Cormorant 700 */
+  --fs-h3:1.1875rem; --lh-h3:1.3;   /* 19px sub-heading / card title, Cormorant 700 */
+  --fs-body:1rem;    --lh-body:1.5; /* 16px body, Open Sans 400 */
+  --fs-label:1rem;                  /* 16px field labels, Open Sans 600 */
+  --fs-hint:0.9375rem;              /* 15px hints and support text, never below 14px */
+  --fs-small:0.875rem;              /* 14px table meta, pills: the minimum anywhere */
+  --fs-kpi:2rem;                    /* 32px KPI numbers */
+  /* spacing scale: 4 8 12 16 24 32 48 */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  --gap-label-field:var(--s2);   /* label to its field (hint sits between with --s1) */
+  --gap-field-field:var(--s4);   /* one field group to the next */
+  --gap-heading-content:var(--s3);/* section heading to its first item */
+  --gap-section:var(--s6);       /* one section to the next inside a card */
+  --gap-card:var(--s5);          /* between cards */
+  --pad-card:var(--s5);          /* inside cards (16px on phone) */
+  --page-title-gap:var(--s5);    /* page title to first block */
+}
+h1{font-size:var(--fs-h1);line-height:var(--lh-h1);margin:0 0 var(--page-title-gap)}
+h2{font-size:var(--fs-h2);line-height:var(--lh-h2);margin:0 0 var(--gap-heading-content)}
+h3{font-size:var(--fs-h3);line-height:var(--lh-h3);margin:0 0 var(--s2)}
+body{font-size:var(--fs-body);line-height:var(--lh-body)}
+@media (max-width:600px){:root{--fs-h1:1.75rem;--fs-h2:1.375rem;--pad-card:var(--s4);--gap-section:var(--s5)}}
+
+/* ===== build rules that use the tokens: gap on flex or grid columns, no stacked margins ===== */
+body main.wrap :is(h1,h2,h3,p,ul,ol,label,.hint,.fe,.lead,.field,.sec,.card,article,figure,.ph,.photo,.pbody,.summary,.answer,.askform,.notebox,.chips){margin:0}
+body main.wrap section[id^=view-]{display:flex;flex-direction:column;gap:var(--gap-section)}
+body main.wrap section[id^=view-]>h1,body main.wrap section[id^=view-]>.titlerow{margin-bottom:calc(var(--page-title-gap) - var(--gap-section))}
+body main.wrap :is(.sec,.pbody,.inner,.thanks,.summary,.answer,.askform,.needs,.card:not(details)){display:flex;flex-direction:column;gap:var(--gap-field-field)}
+body main.wrap #names-panel{display:flex;flex-direction:column;gap:var(--gap-field-field)}
+body main.wrap form.card{display:flex;flex-direction:column;gap:var(--gap-section)}
+body main.wrap :is(.card,.sec,.needs,.pbody,.inner,.summary)>:is(h2,h3),body main.wrap #names-panel>h3{margin-bottom:calc(var(--gap-heading-content) - var(--gap-field-field))}
+body main.wrap .field{display:flex;flex-direction:column;gap:var(--gap-label-field)}
+body main.wrap .field>.hint{margin-top:calc(-1 * var(--s1))}
+body main.wrap :is(.card,.photo,.needs){padding:var(--pad-card)}
+body main.wrap .card:not(.sec),body main.wrap article.card{margin:0}
+body main.wrap #photos,body main.wrap #client-list,body main.wrap #list{display:flex;flex-direction:column;gap:var(--gap-card)}
+body main.wrap #list{gap:var(--s4)}
+body main.wrap .grid2,body main.wrap .filters{gap:var(--gap-field-field)}
+body main.wrap .story-row+.story-row{margin:0}
+body main.wrap .btnrow{margin-top:0}
+body main.wrap .hint,body main.wrap .meta{font-size:var(--fs-hint)}
+body main.wrap label{font-size:var(--fs-label);font-weight:600}
+body main.wrap .field>.fe{margin:0}
+body main.wrap .sec .tabs,body main.wrap .sec>.filterrow{margin:0}
+body main.wrap :is(.photo,.card)>summary{margin:0}
+body main.wrap details.photo>.pbody{padding-top:var(--s4)}
+@media(max-width:640px){body main.wrap .story-row>summary{grid-template-columns:minmax(0,1fr) 8.75rem}body main.wrap .story-row .chip,body main.wrap .story-row .flag-s{width:8.75rem}}
+body main.wrap .hidden,body main.wrap section.hidden,body main.wrap .fe.hidden,body main.wrap details.hidden,body main.wrap .summary:empty{display:none!important}
+
+/* ===== Numbers in Open Sans (never Cormorant for figures) */
+.kpi .blk{font-family:'Open Sans',Arial,sans-serif!important;font-weight:700!important;font-size:var(--fs-kpi)!important;font-variant-numeric:lining-nums tabular-nums;color:#111D36!important;line-height:1.2}
+.fig{font-family:'Open Sans',Arial,sans-serif;font-variant-numeric:lining-nums tabular-nums;font-weight:700;letter-spacing:0}
+.nw,.ref,#thanks-ref,.logt td,.logt th,.chip,.meta{font-variant-numeric:lining-nums tabular-nums}
+
+/* ===== Life cycle pills, issue board, newsletter preview */
+.chip.st-Accepted{background:#E0F9F8;color:#007B80;border-color:#007B80}
+.chip.st-Changes{background:#FDF7EA;color:#111D36;border-color:#F5D698}
+.chip.st-Declined{background:#F2F5FA;color:#262626;border-color:#262626}
+.chip.st-Info{background:#F2F5FA;color:#4C68B7;border-color:#4C68B7}
+.chip.st-Accepted{background:#E0F9F8}
+body main.wrap :is(.decide,.issuebox){display:flex;flex-direction:column;gap:var(--sp-16,16px)}
+body main.wrap .decide{border:1px solid #B7F1EE;border-radius:8px;padding:var(--pad-card);background:#fff}
+body main.wrap .decide .field{max-width:none}
+body main.wrap .story-row .inner{padding-top:var(--pad-card)}
+body main.wrap .issuebox{gap:12px}
+body main.wrap .issuebox .chiprow{display:flex;gap:8px;flex-wrap:wrap}
+body main.wrap .issuebox .chip{width:auto;height:auto;min-height:28px}
+body main.wrap .btnrow{display:flex;flex-wrap:wrap;gap:12px}
+body main.wrap :is(#pane-inbox,#pane-issues,#pane-declined,#issue-body):not(.hidden){display:flex;flex-direction:column;gap:32px}
+body main.wrap .secname{margin:24px 0 8px}
+body main.wrap #list-iss>.secname:first-child{margin-top:0}
+body main.wrap .np{background:#fff;border:1px solid #B7F1EE;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;gap:16px;padding-bottom:var(--pad-card)}
+body main.wrap .np>*{margin:0;padding-left:var(--pad-card);padding-right:var(--pad-card)}
+body main.wrap .np-mast{background:#111D36;color:#fff;padding-top:var(--pad-card);padding-bottom:var(--pad-card);display:flex;flex-direction:column;gap:4px}
+body main.wrap .np-brand{font-family:'Cormorant Garamond',Georgia,serif;font-size:var(--fs-h1);font-weight:700;color:#F5D698;margin:0}
+body main.wrap .np-issue{color:#fff}
+body main.wrap .np-date{color:#fff;font-size:var(--fs-small)}
+body main.wrap .np-sec{font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:var(--fs-small);color:#007B80;border-bottom:2px solid #F5D698;padding-bottom:4px;margin-top:8px}
+body main.wrap .np-story{display:flex;flex-direction:column;gap:8px}
+body main.wrap .np-title{color:#111D36}
+body main.wrap .np-by{color:#262626;font-size:var(--fs-small)}
+body main.wrap .np-empty{padding-top:var(--pad-card)}
+body main.wrap #np-details>.np{margin-top:12px}
+body main.wrap .np .cphoto figcaption{font-size:var(--fs-small)}
+@media(max-width:640px){body main.wrap .story-row>summary{grid-template-columns:minmax(0,1fr) 10rem}body main.wrap .story-row .chip,body main.wrap .story-row .flag-s{width:10rem}}
+
+/* ---- QA pass: final overrides ---- */
+#client-preview:empty,#client-intro:empty,#client-issue:empty,#client-list:empty,#writer-body:empty{display:none!important}
+body main.wrap :is(#client-issue,#client-list){display:flex;flex-direction:column;gap:24px}
+body main.wrap #view-client:not(.hidden){display:flex;flex-direction:column;gap:24px}
+body main.wrap #view-client>.titlerow{margin-bottom:8px}
+form.card.sec>h2{margin:0 0 12px!important}
+body main.wrap form.card.sec>.btn,body main.wrap form.card.sec>button.btn{width:16rem;max-width:100%;align-self:flex-start}
+body main.wrap :is(#f-invite,#f-signin,#view-signin) :is(input,select){width:20rem;max-width:100%}
+.nowrap{white-space:nowrap}
+body main.wrap #writer-body{display:flex;flex-direction:column;gap:24px}
+.figh{font-family:'Open Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif!important;font-weight:700!important;font-variant-numeric:lining-nums;letter-spacing:0}
+.fig{font-family:inherit;font-weight:inherit;font-variant-numeric:lining-nums}
+.linkbtn{font:inherit;font-weight:600;background:none;border:0;padding:0;min-height:44px;color:#007B80;text-decoration:underline;cursor:pointer}
+.blockers{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.blockers li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.pubrows{display:flex;flex-direction:column;gap:12px}.pubrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+body main.wrap .btnrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,16rem));gap:12px;margin-top:0}
+body main.wrap .btnrow.wide{grid-template-columns:repeat(auto-fit,minmax(13rem,19rem))}
+body main.wrap .btnrow>.btn{width:100%;max-width:none;min-width:0;box-sizing:border-box}
+body main.wrap .answer .btn{box-sizing:border-box}
+body main.wrap :is(#r-body,#a-body,#u-body,#issue-body,#client-body){display:flex;flex-direction:column;gap:24px}
+body main.wrap .logt col.c-name{width:8rem}body main.wrap .logt col.c-email{width:13.5rem}body main.wrap .logt col.c-role{width:10.5rem}body main.wrap .logt col.c-stat{width:8rem}body main.wrap .logt col.c-last{width:7.5rem}body main.wrap .logt col.c-act{width:12.5rem}body main.wrap table.logt{margin:0}
+body main.wrap .logt col.c-issue{width:15rem}body main.wrap .logt col.c-date{width:9rem}body main.wrap .logt col.c-pg{width:5rem}
+body main.wrap .logt td,body main.wrap .logt th{word-break:normal;overflow-wrap:normal;hyphens:none}
+body main.wrap .logt td.email-td,.email{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body main.wrap .logt td select{width:9.5rem;max-width:100%}
+.nowrapbtn{white-space:nowrap}
+body main.wrap .chiprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+@media(max-width:640px){
+ body main.wrap .logt td[data-nolabel]::before{content:none}
+ body main.wrap .logt td:empty{display:none}
+ body main.wrap .btnrow,body main.wrap .btnrow.wide{grid-template-columns:1fr}
+ body main.wrap .story-row>summary{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto;row-gap:8px;column-gap:12px;height:auto;min-height:0;padding:12px 16px 12px 2.2rem;align-items:center}
+ body main.wrap .story-row .t{grid-column:1/-1;grid-row:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;font-size:1.15rem;line-height:1.2}
+ body main.wrap .story-row .by{grid-column:1/-1;grid-row:2;white-space:normal;overflow:visible;text-overflow:clip;letter-spacing:0}
+ body main.wrap .story-row .chip{grid-column:1;grid-row:3;width:auto;min-width:6.5rem;padding:0 12px;justify-self:start}
+ body main.wrap .story-row .flag-s{grid-column:2;grid-row:3;width:auto;min-width:0;justify-self:start;text-align:left;justify-content:flex-start;white-space:normal;overflow:visible}
+ body main.wrap .story-row .flag-s:empty{display:none}
+ nav button.nav-last{grid-column:1/-1}
+}
+body.writer-mode nav,body.writer-mode .acct,body.writer-mode #acct{display:none!important}
+@media print{body.printing-np header,body.printing-np nav,body.printing-np footer,body.printing-np .acct,body.printing-np .demo-tools,body.printing-np #demo-tools{display:none!important}
+ body.printing-np main.wrap>section:not(:has(.np)){display:none!important}
+ body.printing-np main.wrap :is(.card,.sec):not(:has(.np)){display:none!important}
+ body.printing-np .np{border:0;box-shadow:none}}
+
+/* Re-review pass */
+body main.wrap form.card.sec{gap:0}
+body main.wrap form.card.sec>*+*{margin-top:16px}
+body main.wrap form.card.sec>h2{margin:0 0 12px!important}
+body main.wrap form.card.sec>h2+*{margin-top:0}
+body main.wrap form.card.sec>.field:last-of-type{margin-bottom:0}
+body main.wrap form.card.sec>.errbox{margin-bottom:0}
+body main.wrap form.card.sec>.btn,body main.wrap form.card.sec>button.btn,body main.wrap form.card.sec>.btnrow{margin-top:24px}
+body main.wrap #signin-err:empty{display:none}
+body main.wrap .sec>.privacy{margin:0}
+details.photo>summary .sttl{overflow:visible!important;text-overflow:clip!important;white-space:normal!important;overflow-wrap:anywhere}
+.story-row .flag-s{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.story-row .flag-s .fl{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.story-row .flag-s .fl.okc{color:#007B80}.story-row .flag-s .fl.chg{color:#111D36}.story-row .flag-s .fl.rep{color:#4C68B7}
+@media(max-width:640px){
+ header.top .sep{display:none}
+ #acct .nowrap{display:block}
+ body main.wrap .story-row .flag-s{grid-column:1/-1;grid-row:4;flex-direction:row;flex-wrap:wrap;gap:2px 16px;width:auto;white-space:normal}
+ body main.wrap .story-row .flag-s .fl{white-space:nowrap}
+}
+.confirmrow{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
+body main.wrap .confirmrow .btn.sm{flex:0 0 auto;width:auto;min-width:0;padding:.25rem .55rem;font-size:var(--fs-small);min-height:36px}
+:root{--w-flag:11rem}
+body main.wrap #signin-err .errbox{margin:0}body main.wrap #signin-err .errbox p{margin:0}body main.wrap #f-signin>.btnrow{margin-top:24px}
+#send.looks-off{background:#F2F5FA!important;color:rgba(38,38,38,.6)!important;border-color:#F2F5FA!important;cursor:pointer}
+.checks li.hint{color:#262626}
+#w-story{min-height:calc(8 * 1.55em + 1.5rem);resize:none;overflow:hidden}
 </style>
 </head>
 <body>
@@ -417,12 +546,14 @@ article.card .hint{margin:.75rem 0 0}
   <img class="logo-h" src="assets/internova-logo.png" alt="InterNova">
   <p class="brand">The Harbour Post</p>
   <p>Our monthly community newsletter. Story portal.</p>
+  <p class="acct" id="acct"></p>
   <nav aria-label="Pages">
    <button data-view="form">Send a story</button>
    <button data-view="team">Editorial team</button>
-   <button data-view="client">Client view</button>
+   <button data-view="client">Issue to approve</button>
    <button data-view="reports">Reports</button>
    <button data-view="admin">Admin</button>
+   <button data-view="users">Users and access</button>
   </nav>
  </div>
 </header>
@@ -431,9 +562,9 @@ article.card .hint{margin:.75rem 0 0}
 
 <!-- VIEW 1: FORM -->
 <section id="view-form" aria-labelledby="h-form">
- <h1 id="h-form">Send us a story</h1>
+ <h1 id="h-form">Send a story</h1>
  <p>Tell us about something happening in the harbour community. Add photos if you have them. The page checks everything as you go and tells you exactly what to fix.</p>
- <div id="closed" class="summary hidden" role="alert"><h3>Not taking stories right now</h3><p>The Harbour Post team has paused submissions. <span class="fixline">Fix: please come back when the next issue opens.</span></p></div>
+ <div id="closed" class="summary hidden" role="alert"><h3>Not taking stories right now</h3><p>The Harbour Post team has paused new stories. <span class="fixline">Fix: please come back when the next issue opens.</span></p></div>
  <form id="form" novalidate class="card" aria-label="Story form">
   <div class="sec">
    <h2>About you</h2>
@@ -480,36 +611,73 @@ article.card .hint{margin:.75rem 0 0}
  <p>Please keep it. Quote it if you write to the team.</p>
  <div id="thanks-extra"></div>
  <p>The team reads new stories every week and picks what goes in the next issue. We will email you either way.</p>
- <div class="row btnrow" style="justify-content:center"><button class="btn" id="another">Send another story</button><button class="btn alt" data-view="team">See it on the dashboard</button></div>
+ <div class="row btnrow" style="justify-content:center"><button class="btn" id="another">Send another story</button></div>
+</section>
+
+<!-- SIGN IN -->
+<section id="view-signin" class="hidden" aria-labelledby="h-signin">
+ <div class="row titlerow"><h1 id="h-signin">Sign in</h1></div>
+ <div class="sec"><div class="card needs"><h2>Staff and client team</h2><p class="big">Pick who you are. Contributors do not need to sign in.</p><p class="decision"><span class="chip st-In demochip">Demo sign-in, no password</span></p></div></div>
+ <form class="sec card" id="f-signin" novalidate>
+  <div class="field"><label for="signin-user">Sign in as</label><select id="signin-user"></select></div>
+  <div id="signin-err"></div>
+  <div class="btnrow"><button type="submit" class="btn" id="signin-go">Sign in</button><button type="button" class="btn alt" id="signin-back">Back to Send a story</button></div>
+ </form>
+</section>
+
+<!-- NO ACCESS -->
+<section id="view-noaccess" class="hidden" aria-labelledby="h-noaccess">
+ <div class="row titlerow"><h1 id="h-noaccess" tabindex="-1">No access</h1></div>
+ <div class="sec"><div class="card needs"><p class="big">You don't have access to this. Ask your admin.</p><p class="decision"><a href="#form" id="noaccess-back">Back to where you can go</a><span id="noaccess-signin-wrap"> <span aria-hidden="true">&middot;</span> <a href="#signin" id="noaccess-signin">Sign in</a></span></p></div></div>
+</section>
+
+<!-- USERS AND ACCESS -->
+<section id="view-users" class="hidden" aria-labelledby="h-users">
+ <div class="row titlerow"><h1 id="h-users">Users and access</h1></div>
+ <div id="u-body"></div>
 </section>
 
 <!-- VIEW 2: EDITORIAL TEAM -->
 <section id="view-team" class="hidden" aria-labelledby="h-team">
- <div class="row titlerow"><h1 id="h-team">Editorial team</h1><p class="meta wholine"></p></div>
+ <div class="row titlerow"><h1 id="h-team">Editorial team</h1></div>
  <div class="sec"><div class="card needs" id="needs" role="status" aria-live="polite"></div></div>
- <div class="sec"><div class="tabs" id="tabs" role="group" aria-label="Show submissions by status"></div>
- <details class="card calm" id="filters-box"><summary><strong id="filters-label">Search and filter (none active)</strong></summary><div class="filters" role="search" style="margin-top:.6rem">
-  <div class="field"><label for="q">Search title, name or reference</label><input type="search" id="q"></div>
-  <div class="field"><label for="fs">Status</label><select id="fs"><option value="all">All statuses</option></select></div>
+ <div class="sec"><div class="tabs" id="tabs" role="group" aria-label="Choose a list"></div></div>
+ <div id="pane-inbox">
+ <div class="sec"><details class="card calm" id="filters-box"><summary><strong id="filters-label">Search and filter (none active)</strong></summary><div class="filters" role="search" style="margin-top:.6rem">
+  <div class="field"><label for="q">Search title or byline</label><input type="search" id="q"></div>
+  <div class="field"><label for="fs">Status</label><select id="fs"><option value="all">All in the inbox</option></select></div>
   <label class="chk"><input type="checkbox" id="frep"> Possible repeats</label>
   <label class="chk"><input type="checkbox" id="fflag"> Photo flags</label>
  </div></details>
  <p id="listcount" aria-live="polite" class="hint"></p></div>
- <div class="sec"><div class="listhead" aria-hidden="true"><span>Submission and byline</span><span>Status</span><span>Flag</span></div>
+ <div class="sec"><div class="listhead" aria-hidden="true"><span>Story and byline</span><span>Status</span><span>Flag</span></div>
  <div id="list"></div></div>
+ </div>
+ <div id="pane-issues">
+  <div class="sec"><div class="tabs" id="issue-tabs" role="group" aria-label="Choose a month"></div></div>
+  <div id="issue-body"></div>
+ </div>
+ <div id="pane-declined"><div class="sec" id="declined-list"></div></div>
 </section>
 
 <!-- VIEW 3: CLIENT -->
 <section id="view-client" class="hidden" aria-labelledby="h-client">
- <div class="row titlerow"><h1 id="h-client">Selected stories</h1><p class="meta wholine"></p></div>
+ <div class="row titlerow"><h1 id="h-client">Issue to approve</h1></div>
  <div id="client-preview"></div>
  <div id="client-intro"></div>
+ <div id="client-issue"></div>
  <div id="client-list"></div>
+</section>
+
+<!-- WRITER: private link -->
+<section id="view-writer" class="hidden" aria-labelledby="h-writer">
+ <div class="row titlerow"><h1 id="h-writer">Your story</h1></div>
+ <div id="writer-body"></div>
 </section>
 
 <!-- VIEW 4: REPORTS -->
 <section id="view-reports" class="hidden" aria-labelledby="h-reports">
- <div class="row titlerow"><h1 id="h-reports">Reports</h1><p class="meta wholine"></p></div>
+ <div class="row titlerow"><h1 id="h-reports">Reports</h1></div>
  <div class="sec"><div class="row filterrow"><div class="field"><label for="r-issue">Issue</label><select id="r-issue"></select></div></div></div>
  <div class="sec"><div class="tabs" id="r-tabs" role="group" aria-label="Choose a report"></div></div>
  <div id="r-body"></div>
@@ -517,7 +685,7 @@ article.card .hint{margin:.75rem 0 0}
 
 <!-- VIEW 5: ADMIN -->
 <section id="view-admin" class="hidden" aria-labelledby="h-admin">
- <div class="row titlerow"><h1 id="h-admin">Admin</h1><p class="meta wholine"></p></div>
+ <div class="row titlerow"><h1 id="h-admin">Admin</h1></div>
  <div class="sec"><div class="tabs" id="a-tabs" role="group" aria-label="Choose an admin page"></div></div>
  <div id="a-body"></div>
 </section>
@@ -530,7 +698,6 @@ article.card .hint{margin:.75rem 0 0}
 <button type="button" class="btn alt" data-test="sharp">Add sharp photo</button>
 <button type="button" class="btn alt" data-test="blur">Add blurred photo</button>
 <button type="button" class="btn alt" data-test="tiny">Add tiny photo</button></div></div>
-<div class="field"><label for="who">Sign in as</label><select id="who"></select></div>
 <div class="field"><label for="today">Pretend today is</label><input type="date" id="today" lang="en-GB" value="2026-12-12"></div>
 <div class="field"><button class="btn" id="reset" type="button">Reset data</button></div>
 </div></details></div></div></footer>
@@ -547,12 +714,18 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 
 /* ---------- seed data (all made up) ---------- */
 var LOREM={
- lifeboat:'The lifeboat station held its open day on Saturday and the queue stretched along the quay by ten o\'clock. Children tried on crew helmets, the cake stall sold out by noon, and the raffle raised more than any year before. The crew thanked everyone who came and said the money will pay for new radios and training gear for the coming winter.',
- crossing:'After two years of asking, Mill Lane finally has a safe crossing. The new lights were switched on last Tuesday by the youngest pupil at the school, who pressed the button with great seriousness. Parents say the morning walk feels calmer already, and the council has promised to check the timings again in the spring.',
- wall:'Work on the old harbour wall started this week. The first section, near the fish stalls, is fenced off until the end of January. Boats can still use the slipway, and the cafe at the end of the quay stays open. Please keep dogs on leads near the work, and follow the yellow signs around the fenced area.',
- tea:'Thirty-two neighbours came to the allotment tea party in July. There were cakes made with rhubarb, a quiz about vegetables, and a long argument about the best way to grow beans. The hosts hope to make it a yearly event and are looking for a few more tables and chairs to borrow.',
+ lifeboat:'The lifeboat station held its open day on Saturday 28 November and the queue stretched along the quay by ten o\'clock. Children tried on crew helmets, the cake stall sold out by noon, and the raffle raised more than any year before. The crew thanked everyone who came and said the money will pay for new radios and training gear for the coming winter.',
+ crossing:'After two years of asking, Mill Lane finally has a safe crossing. The new lights were switched on on Tuesday 1 December by the youngest pupil at the school, who pressed the button with great seriousness. Parents say the morning walk feels calmer already, and the council has promised to check the timings again in the spring.',
+ wall:'Work on the old harbour wall started on Monday 7 December. The first section, near the fish stalls, is fenced off until the end of January. Boats can still use the slipway, and the cafe at the end of the quay stays open. Please keep dogs on leads near the work, and follow the yellow signs around the fenced area.',
+ tea:'Thirty-two neighbours came to the allotment winter tea and soup morning on Sunday 6 December. There were warm soups made with leeks and squash, a quiz about winter vegetables, and a long argument about the best way to store apples. The hosts hope to make it a yearly event and are looking for a few more tables and chairs to borrow.',
  choir:'The Harbour Singers are looking for new voices. We meet every Thursday evening in the church hall and sing everything from sea songs to pop. You do not need to read music. Come along for a cup of tea first and see if you like it. The first three visits are free for everyone.',
- swim:'Eleven brave swimmers took the early morning dip on Boxing Day, raising money for the youth club. The water was cold and the cheering was loud. A hot soup stall was ready on the beach, and everyone agreed that next time the soup should be hotter and the water warmer.'
+ plant:'Bring a cutting, a seedling or a spare pot, and take something new home. The swap runs on Sunday 14 March from ten until noon, and there will be tea and a table of advice from the allotment group. Everyone is welcome, and children can have a go at planting sunflower seeds.',
+ memorial:'More than two hundred people gathered at the war memorial on Sunday 8 November. The names were read out, the bugler played, and the harbour fell quiet. Thank you to the scouts who laid the wreaths and to the church for opening the hall for tea afterwards.',
+ lights:'The Christmas lights were switched on from the quayside on Friday 27 November, and the whole street joined in the countdown. The market stalls stayed open late, and the choir sang from the steps of the church. Thank you to the volunteers who hung every string of lights by hand.',
+ library:'From January the library will open an hour earlier on weekday mornings and stay open until six on Thursdays. The change follows a survey of readers. There is no change on Saturdays, and the children\'s corner will have a new story hour.',
+ bins:'Bins are collected one day later in the week after Christmas and the week after New Year. Please put your bins out the evening before, and keep the lids closed. The recycling centre closes early on Christmas Eve and reopens on the second of January.',
+ knit:'The knit and natter group starts again soon. Bring your needles and your current project, or come to learn from scratch. Wool is provided for beginners, and there is always tea. The group has made more than one hundred hats for the lifeboat crew over the years.',
+ swim:'The Boxing Day dip is back on Saturday 26 December. Meet on the beach at nine o\'clock and be in the water by half past. It raises money for the youth club, and a hot soup stall will be ready on the sand. Last year eleven brave swimmers took part, so come and join them. Sign up by sending your name to the editor.'
 };
 function mk(ref,name,email,title,story,date,status,photos,log){return {ref:ref,token:'seed-'+ref,name:name,email:email,title:title,story:story,submitted:date,status:status,photos:photos,log:log,flags:[],repeats:[]}}
 var IMG_ICON='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="#007B80" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="#007B80"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="#007B80" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -561,53 +734,94 @@ var PHOTO_FILES={'Crew members with children at the lifeboat station':'lifeboat-
 function slotFor(cap){return 'assets/photos/'+(PHOTO_FILES[cap]||'missing.jpg')}
 function seed(){
  var pn=0,P=function(c,n,sc,conf){return {thumb:slotFor(c),name:'photo.jpg',mime:'image/jpeg',width:2000,height:1333,sharpness:sc||240,caption:c,names:n,blurConfirmed:!!conf}};
+ var L=function(w,f,t,n){return {when:w,who:n||'Maren Holt',from:f,to:t,note:''}};
+ var sys=function(d){return {when:d,who:'System',from:'',to:'New'}};
+ var acc=function(d,iss,from){return {when:d,who:'Maren Holt',from:from||'In review',to:'Accepted',note:'Accepted for '+iss}};
  var s=[
- mk('HP-202612-0001','Aoife Bell','aoife.bell@example.com','Lifeboat open day raises record funds',LOREM.lifeboat,'2026-12-01T09:12:00Z','Selected',[P('Crew members with children at the lifeboat station','Aoife Bell, Hamish Orr, Tess Orr'),P('The cake stall just before it sold out','Priya Nair')],[{when:'2026-12-01T09:12:00Z',who:'System',from:'',to:'New'},{when:'2026-12-03T14:30:00Z',who:'Sam Calder',from:'New',to:'In review'},{when:'2026-12-05T10:05:00Z',who:'Rhea Lindqvist',from:'In review',to:'Selected'}]),
- mk('HP-202612-0002','Callum Reid','callum.reid@example.com','Open day at the lifeboat station raises record funds',LOREM.lifeboat.replace('Saturday','the weekend'),'2026-12-02T18:40:00Z','New',[P('Raffle draw at the open day','Callum Reid, Jo Fennimore')],[{when:'2026-12-02T18:40:00Z',who:'System',from:'',to:'New'}]),
- mk('HP-202612-0003','Jo Fennimore','jo.fennimore@example.com','A safe crossing for Mill Lane',LOREM.crossing,'2026-12-03T08:20:00Z','In review',[P('Pupil switching on the new crossing lights','Isla Brandt, Mrs Tilda Marsh',30,true)],[{when:'2026-12-03T08:20:00Z',who:'System',from:'',to:'New'},{when:'2026-12-06T11:15:00Z',who:'Sam Calder',from:'New',to:'In review'}]),
- mk('HP-202612-0004','Dev Okafor','dev.okafor@example.com','Allotment tea party in July',LOREM.tea,'2026-12-04T16:02:00Z','Selected',[P('Neighbours at the long tea table','Dev Okafor, Ana Silva, Peter Vance'),P('The bean quiz in full swing','Ana Silva')],[{when:'2026-12-04T16:02:00Z',who:'System',from:'',to:'New'},{when:'2026-12-07T09:45:00Z',who:'Rhea Lindqvist',from:'New',to:'Selected'}]),
- mk('HP-202612-0005','Isla Brandt','isla.brandt@example.com','Harbour Singers want new voices',LOREM.choir,'2026-12-05T12:30:00Z','Not this issue',[],[{when:'2026-12-05T12:30:00Z',who:'System',from:'',to:'New'},{when:'2026-12-08T15:20:00Z',who:'Rhea Lindqvist',from:'New',to:'Not this issue'}]),
- mk('HP-202612-0006','Tomasz Wren','tomasz.wren@example.com','Boxing Day dip: who is in?',LOREM.swim,'2026-12-07T19:10:00Z','New',[P('Last year\'s swimmers on the beach','Tomasz Wren, Gwen Hale, Ravi Shah, Bea Lund',180)],[{when:'2026-12-07T19:10:00Z',who:'System',from:'',to:'New'}]),
- mk('HP-202612-0007','Hamish Orr','hamish.orr@example.com','Harbour wall repairs',LOREM.wall,'2026-12-08T07:55:00Z','In review',[P('Fenced section near the fish stalls','Hamish Orr',240)],[{when:'2026-12-08T07:55:00Z',who:'System',from:'',to:'New'},{when:'2026-12-09T13:00:00Z',who:'Rhea Lindqvist',from:'New',to:'In review'}]),
- mk('HP-202612-0008','Hamish Orr','hamish.orr@example.com','Update on harbour wall repairs',LOREM.wall.replace('started this week','is now under way'),'2026-12-10T08:30:00Z','New',[P('Workers lifting the first stone','No people',22,true)],[{when:'2026-12-10T08:30:00Z',who:'System',from:'',to:'New'}])
+ mk('HP-202612-0001','Aoife Bell','aoife.bell@example.com','Lifeboat open day raises record funds',LOREM.lifeboat,'2026-12-01T09:12:00Z','Accepted',[P('Crew members with children at the lifeboat station','Aoife Bell, Hamish Orr, Tess Orr'),P('The cake stall just before it sold out','Priya Nair')],[sys('2026-12-01T09:12:00Z'),L('2026-12-03T14:30:00Z','New','In review'),acc('2026-12-05T10:05:00Z','January 2027 issue')]),
+ mk('HP-202612-0002','Callum Reid','callum.reid@example.com','Open day at the lifeboat station raises record funds',LOREM.lifeboat.replace('on Saturday 28 November','at the weekend'),'2026-12-02T18:40:00Z','New',[P('Raffle draw at the open day','Callum Reid, Jo Fennimore')],[sys('2026-12-02T18:40:00Z')]),
+ mk('HP-202612-0003','Jo Fennimore','jo.fennimore@example.com','A safe crossing for Mill Lane',LOREM.crossing,'2026-12-03T08:20:00Z','In review',[P('Pupil switching on the new crossing lights','Isla Brandt, Mrs Tilda Marsh',30,true)],[sys('2026-12-03T08:20:00Z'),L('2026-12-06T11:15:00Z','New','In review')]),
+ mk('HP-202612-0004','Dev Okafor','dev.okafor@example.com','Winter tea and soup morning at the allotments',LOREM.tea,'2026-12-07T08:10:00Z','Accepted',[P('Neighbours at the long tea table','Dev Okafor, Ana Silva, Peter Vance'),P('The bean quiz in full swing','Ana Silva')],[sys('2026-12-04T16:02:00Z'),acc('2026-12-07T09:45:00Z','January 2027 issue','New')]),
+ mk('HP-202612-0005','Isla Brandt','isla.brandt@example.com','Harbour Singers want new voices',LOREM.choir,'2026-12-05T12:30:00Z','Declined',[],[sys('2026-12-05T12:30:00Z'),{when:'2026-12-08T15:20:00Z',who:'Maren Holt',from:'New',to:'Declined',note:'Declined: We ran a story on the choir last month. Please send us news after the spring concert.'}]),
+ mk('HP-202612-0006','Tomasz Wren','tomasz.wren@example.com','Boxing Day dip: sign up now',LOREM.swim,'2026-12-07T19:10:00Z','New',[P('Last year\'s swimmers on the beach','Tomasz Wren, Gwen Hale, Ravi Shah, Bea Lund',180)],[sys('2026-12-07T19:10:00Z')]),
+ mk('HP-202612-0007','Hamish Orr','hamish.orr@example.com','Harbour wall repairs',LOREM.wall,'2026-12-08T07:55:00Z','In review',[P('Fenced section near the fish stalls','Hamish Orr',240)],[sys('2026-12-08T07:55:00Z'),L('2026-12-09T13:00:00Z','New','In review')]),
+ mk('HP-202612-0008','Hamish Orr','hamish.orr@example.com','Update on harbour wall repairs',LOREM.wall.replace('started this week','is now under way'),'2026-12-10T08:30:00Z','New',[P('Workers lifting the first stone','No people',22,true)],[sys('2026-12-10T08:30:00Z')]),
+ mk('HP-202612-0009','Gwen Hale','gwen.hale@example.com','Spring plant swap at the church hall',LOREM.plant,'2026-12-09T10:00:00Z','Accepted',[],[sys('2026-12-09T10:00:00Z'),acc('2026-12-10T09:00:00Z','February 2027 issue','New')]),
+ mk('HP-202611-0010','Ana Silva','ana.silva@example.com','Remembrance service at the war memorial',LOREM.memorial,'2026-11-09T08:00:00Z','Accepted',[],[sys('2026-11-09T08:00:00Z'),acc('2026-11-10T09:00:00Z','December 2026 issue','New')]),
+ mk('HP-202611-0011','Peter Vance','peter.vance@example.com','Christmas lights switch-on',LOREM.lights,'2026-11-28T10:00:00Z','Accepted',[],[sys('2026-11-28T10:00:00Z'),acc('2026-11-30T09:00:00Z','December 2026 issue','New')]),
+ mk('HP-202612-0012','Bea Lund','bea.lund@example.com','New opening hours at the library',LOREM.library,'2026-12-06T11:00:00Z','Accepted',[],[sys('2026-12-06T11:00:00Z'),acc('2026-12-08T09:30:00Z','January 2027 issue','New')]),
+ mk('HP-202612-0013','Ravi Shah','ravi.shah@example.com','Bin collection days over the holidays',LOREM.bins,'2026-12-06T12:00:00Z','Accepted',[],[sys('2026-12-06T12:00:00Z'),acc('2026-12-08T09:40:00Z','January 2027 issue','New')]),
+ mk('HP-202612-0014','Tess Orr','tess.orr@example.com','Knit and natter group starts again',LOREM.knit,'2026-12-09T14:00:00Z','Changes asked',[],[sys('2026-12-09T14:00:00Z'),{when:'2026-12-10T10:00:00Z',who:'Maren Holt',from:'New',to:'Changes asked',note:'Asked the writer for changes: Please add the day, the time and where you meet.'}])
  ];
- var CAT={'0001':'Events','0002':'Events','0003':'Community news','0004':'Clubs and groups','0005':'Clubs and groups','0006':'Events','0007':'Community news','0008':'Community news'};
- s.forEach(function(x){var k=x.ref.slice(-4);x.issueId='jan-2027';x.category=CAT[k];x.photos.forEach(function(p){p.credit=x.name;p.consent=!(k==='0003'||k==='0006')})});
+ var X={'0001':['jan-2027','Events',1.5,1],'0004':['jan-2027','Clubs and groups',1,2],'0012':['jan-2027','Community news',1.25,3],'0013':['jan-2027','Notices',0.75,4],'0009':['feb-2027','Events',1,1],'0010':['dec-2026','Community news',1,1],'0011':['dec-2026','Events',1,2]};
+ var CAT={'0002':'Events','0003':'Community news','0006':'Events','0007':'Community news','0008':'Community news','0005':'Clubs and groups','0014':'Clubs and groups'};
+ s.forEach(function(x){var k=x.ref.slice(-4),d=X[k];x.issueId=d?d[0]:null;x.category=d?d[1]:(CAT[k]||'');if(d){x.pages=d[2];x.order=d[3]}
+  if(k==='0005')x.declineReason='We ran a story on the choir last month. Please send us news after the spring concert.';
+  if(k==='0014')x.writerNote='Please add the day, the time and where you meet.';
+  x.photos.forEach(function(p){p.credit=x.name;p.consent=!(k==='0003'||k==='0006')})});
  return s;
 }
 
 /* ---------- state ---------- */
-var S,subs,photos,submitting,token,touched,sentOnce,D,curView='form';
+var S,subs,photos,submitting,token,touched,sentOnce,attempted,D,curView='form';
 function init(){
- S=HP.mergeSettings({});subs=seed();nextSeq=9;
+ S=HP.mergeSettings({});subs=seed();nextSeq=15;
  D={today:'2026-12-12',categories:['Community news','Events','Clubs and groups','Notices'],
-  issues:[{id:'jan-2027',name:'January 2027 issue',deadline:'2026-12-18',pages:6,status:'Open'},{id:'feb-2027',name:'February 2027 issue',deadline:'2027-01-22',pages:6,status:'Planned'}],
-  members:[{name:'Ilse Verhoeven',email:'ilse.verhoeven@example.com',role:'Admin'},{name:'Rhea Lindqvist',email:'rhea.lindqvist@example.com',role:'Editor-in-chief'},{name:'Sam Calder',email:'sam.calder@example.com',role:'Editorial team'},{name:'Jonas Pike',email:'jonas.pike@client.example.com',role:'Client team'}]};
- $('#today').value=D.today;fillWho('Ilse Verhoeven');recompute();resetForm();
+  issues:[{id:'dec-2026',name:'December 2026 issue',label:'December 2026',short:'Dec 2026',deadline:'2026-11-20',approvalDue:'2026-11-24',publishDate:'2026-12-02',publishedOn:'2026-12-02',pages:6,state:'Published'},
+   {id:'jan-2027',name:'January 2027 issue',label:'January 2027',short:'Jan 2027',deadline:'2026-12-18',approvalDue:'2026-12-22',publishDate:'2027-01-02',pages:6,state:'Open'},
+   {id:'feb-2027',name:'February 2027 issue',label:'February 2027',short:'Feb 2027',deadline:'2027-01-15',approvalDue:'2027-01-19',publishDate:'2027-02-01',pages:6,state:'Planned'}],
+  users:[{name:'Ilse Verhoeven',email:'ilse.verhoeven@example.com',role:'Admin',status:'Active',lastActive:'2026-12-11T09:00:00Z'},{name:'Maren Holt',email:'maren.holt@example.com',role:'Editor',status:'Active',lastActive:'2026-12-10T16:30:00Z'},{name:'Jonas Pike',email:'jonas.pike@client.example.com',role:'Client team',status:'Active',lastActive:'2026-12-09T11:15:00Z'},{name:'Priya Nair',email:'priya.nair@example.com',role:'Editor',status:'Removed',lastActive:'2026-11-20T10:00:00Z'}]};
+ tabT='inbox';issTab='jan-2027';fsv='all';openRef=null;moved='';decide={};showPrev={};issErr='';askIssue=false;issueText='';issueErr=null;writerRef=null;
+ sess=null;$('#today').value=D.today;recompute();resetForm();
 }
-function fillWho(sel){$('#who').innerHTML=D.members.map(function(m){return '<option'+(m.name===sel?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')}
-function me(){var n=$('#who').value;return D.members.filter(function(m){return m.name===n})[0]||D.members[0]}
-function openIssue(){return D.issues.filter(function(i){return i.status==='Open'})[0]||D.issues[0]}
-var nextSeq=9;
+function openIssue(){return D.issues.filter(function(i){return i.state==='Open'})[0]||D.issues.filter(function(i){return i.state==='Planned'})[0]||D.issues[0]}
+var nextSeq=15,tabT='inbox',issTab='jan-2027',fsv='all',openRef=null,moved='',decide={},showPrev={},issErr='',askIssue=false,issueText='',issueErr=null,writerRef=null;
 function recompute(){
  subs.forEach(function(s){s.flags=[];s.photos.forEach(function(p){if(p.blurConfirmed&&s.flags.indexOf('Soft on purpose')<0)s.flags.push('Soft on purpose')});s.repeats=HP.findRepeats(s,subs);if(s.photos.some(function(p){return HP.hasPeople(p.names)&&!p.consent}))s.flags.unshift('Consent')});
 }
-function resetForm(){photos=[];submitting=false;token='tok-'+Math.random().toString(36).slice(2);touched={};sentOnce=false;
+function resetForm(){photos=[];submitting=false;token='tok-'+Math.random().toString(36).slice(2);touched={};sentOnce=false;attempted=false;
  ['name','email','title','story'].forEach(function(k){$('#f-'+k).value=''});$('#f-reread').checked=false;$('#f-file').value='';$('#f-names').textContent='No photos added yet'}
 
+
+/* A heading that holds a figure is set wholly in Open Sans, so a heading never mixes fonts. */
+function figFix(root){
+ $$('h1,h2,h3,.brand,.slogan,.story-row .t,.np-title,.np-brand',root||document).forEach(function(el){var has=/\d/.test(el.textContent);if(has&&!el.classList.contains('figh'))el.classList.add('figh');else if(!has&&el.classList.contains('figh'))el.classList.remove('figh')})}
+var figT=null;new MutationObserver(function(){if(figT)return;figT=setTimeout(function(){figT=null;figFix()},0)}).observe(document.body,{childList:true,subtree:true,characterData:true});
+
 /* ---------- views ---------- */
-var VIEWS=['form','thanks','team','client','reports','admin'];
+var VIEWS=['form','thanks','team','client','reports','admin','users','signin','noaccess','writer'];
+var sess=null;
+function me(){var u=sess?HP.findUser(D.users,sess):null;return u&&u.status!=='Removed'?u:{name:'Visitor',email:'',role:'Contributor',status:'Active'}}
+function firstView(){var r=me().role;return r==='Client team'?'client':(r==='Editor'||r==='Admin')?'team':'form'}
+function renderAcct(){
+ var u=me();
+ $('#acct').innerHTML=sess&&u.role!=='Contributor'?'Signed in as <strong>'+esc(u.name)+'</strong>, '+esc(u.role)+' <span class="nowrap"><span class="sep" aria-hidden="true">&middot;</span> <a href="#signin" id="switch-role">Switch role</a></span>':'Not signed in <span class="nowrap"><span class="sep" aria-hidden="true">&middot;</span> <a href="#signin" id="staff-link">Staff sign in</a></span>';
+}
 function show(v){
- var navv=v==='thanks'?'form':v;
- if(!HP.canAccess(me().role,navv)){v='form';navv='form'}
+ if(sess&&!HP.findUser(D.users,sess)||sess&&HP.findUser(D.users,sess).status==='Removed')sess=null;
+ var real=v;
+ if(v==='signin'){fillSignin()}
+ else if(['form','thanks','noaccess','writer'].indexOf(v)<0&&!HP.canAccess(me().role,v)){v='noaccess';$('#noaccess-signin-wrap').hidden=me().role!=='Contributor';$('#noaccess-back').textContent=me().role==='Contributor'?'Back to Send a story':'Back to '+({form:'Send a story',team:'Editorial team',client:'Issue to approve'}[firstView()]);$('#noaccess-back').setAttribute('href','#'+firstView())}
  curView=v;
  VIEWS.forEach(function(x){$('#view-'+x).classList.toggle('hidden',x!==v)});
+ var navv=v==='thanks'?'form':v;
  $$('nav button').forEach(function(b){b.hidden=!HP.canAccess(me().role,b.dataset.view);var on=b.dataset.view===navv;if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- $$('.wholine').forEach(function(e){e.innerHTML='Signed in as <strong>'+esc(me().name)+'</strong>, '+esc(me().role)});
- if(v==='team')renderTeam();if(v==='client')renderClient();if(v==='form')updateAll();if(v==='reports')renderReports();if(v==='admin')renderAdmin();
- if(location.hash!=='#'+v&&v!=='thanks')history.replaceState(null,'','#'+v);
+ renderAcct();
+ document.body.classList.toggle('writer-mode',v==='writer');
+ var vis=$$('nav button').filter(function(b){return !b.hidden});$$('nav button').forEach(function(b){b.classList.remove('nav-last')});if(vis.length%2===1)vis[vis.length-1].classList.add('nav-last');
+ if(v==='team')renderTeam();if(v==='client')renderClient();if(v==='form')updateAll();if(v==='reports')renderReports();if(v==='admin')renderAdmin();if(v==='users')renderUsers();if(v==='writer')renderWriter();
+ var hv=v==='noaccess'?real:v;if(location.hash!=='#'+hv&&v!=='thanks')history.replaceState(null,'','#'+hv);
  window.scrollTo(0,0);
 }
+function fillSignin(){$('#signin-user').innerHTML='<option value="">Choose a person</option>'+D.users.map(function(u){return '<option value="'+esc(u.email)+'">'+esc(u.name)+', '+esc(u.role)+(u.status==='Removed'?' (removed)':'')+'</option>'}).join('');$('#signin-err').innerHTML=''}
+$('#f-signin').addEventListener('submit',function(e){e.preventDefault();var em=$('#signin-user').value;
+ if(!em){$('#signin-err').innerHTML='<div class="errbox" role="alert"><p><strong>Problem:</strong> Nobody is chosen. <span class="fix">Fix: choose a person from the list.</span></p></div>';return}
+ var r=HP.signIn(D.users,em,D.today+'T12:00:00Z');
+ if(!r.ok){$('#signin-err').innerHTML='<div class="errbox" role="alert"><p><strong>Problem:</strong> '+esc(r.message)+' <span class="fix">'+esc(r.fix)+'</span></p></div>';return}
+ sess=r.user.email;show(firstView())});
+$('#signin-back').addEventListener('click',function(){show('form')});
+document.addEventListener('click',function(e){var a=e.target.closest('#switch-role,#staff-link');if(a){e.preventDefault();if(a.id==='switch-role')sess=null;show('signin')}});
+window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','');if(VIEWS.indexOf(h)>=0&&h!=='thanks'&&h!==curView)show(h)});
 document.addEventListener('click',function(e){var b=e.target.closest('[data-view]');if(b){e.preventDefault();show(b.dataset.view)}});
 
 /* ---------- image helpers ---------- */
@@ -655,6 +869,8 @@ $('#f-file').addEventListener('change',function(e){var fs=Array.prototype.slice.
 
 /* ---------- form rendering ---------- */
 function formModel(){return {name:$('#f-name').value,email:$('#f-email').value,title:$('#f-title').value,story:$('#f-story').value,photos:photos,namesReread:$('#f-reread').checked}}
+var DETAIL={caption:1,names:1,credit:1,consent:1};
+function shownErr(k,p){return attempted||(p.touched&&p.touched[k])}
 function rowsFor(p,issues){
  var by={};issues.forEach(function(i){by[i.code]=i});var rows=[],okN=0;
  function R(cls,icon,text,fix){rows.push('<li class="'+cls+'"><span aria-hidden="true">'+icon+'</span> '+text+(fix?'<span class="fix">'+esc(fix)+'</span>':'')+'</li>')}
@@ -666,10 +882,10 @@ function rowsFor(p,issues){
  var sz=by.small||by.unreadable;
  if(sz){bad(sz)}else ok.push('pixel size');
  if(!sz){if(by.blur)bad(by.blur);else if(by['blur-confirmed'])R('flag','\u2691','<strong>Flagged for the team:</strong> '+esc(by['blur-confirmed'].message));else ok.push('sharp enough')}
- if(by.caption)bad(by.caption);else ok.push('caption');
- if(by.names)bad(by.names);else ok.push('names');
- if(by.credit)bad(by.credit);else ok.push('credit');
- if(HP.hasPeople(p.names)){if(by.consent)bad(by.consent);else ok.push('consent')}
+ if(by.caption){if(shownErr('caption',p))bad(by.caption);else R('hint','\u2022','Caption still to add.')}else ok.push('caption');
+ if(by.names){if(shownErr('names',p))bad(by.names);else R('hint','\u2022','Names still to add.')}else ok.push('names');
+ if(by.credit){if(shownErr('credit',p))bad(by.credit);else R('hint','\u2022','Photo credit still to add.')}else ok.push('credit');
+ if(HP.hasPeople(p.names)){if(by.consent){if(shownErr('consent',p))bad(by.consent);else R('hint','\u2022','Consent still to confirm.')}else ok.push('consent')}
  okN=ok.length;
  if(okN)rows.push('<li class="ok"><span aria-hidden="true">\u2714</span> '+okN+' check'+(okN>1?'s':'')+' passed ('+ok.join(', ')+')</li>');
  return rows.join('')
@@ -677,23 +893,25 @@ function rowsFor(p,issues){
 function firstBad(){var f=photos.filter(function(q){return photoIssueCount(q)>0})[0];return f?f.id:null}
 function photoOpen(p){return p.userSet?p.open:p.id===firstBad()}
 function photoIssueCount(p){return HP.checkPhoto(p,S).filter(function(i){return i.severity==='error'}).length}
+function photoShownCount(p){return HP.checkPhoto(p,S).filter(function(i){return i.severity==='error'&&(!DETAIL[i.code]||shownErr(i.code,p))}).length}
 function renderPhotos(){
  var fn=$('#f-names');if(fn)fn.textContent=photos.length?photos.length+(photos.length===1?' photo added':' photos added'):'No photos added yet';
  $('#photos').innerHTML=photos.map(function(p,i){
   var needBlur=p.typeCheck.ok&&typeof p.sharpness==='number'&&p.width>=S.minWidth&&p.height>=S.minHeight&&HP.isBlurry(p.sharpness,S);
   var thr=HP.blurThreshold(S),pct=typeof p.sharpness==='number'?Math.min(100,p.sharpness/(thr*3)*100):0;
-  return '<details class="photo" data-id="'+p.id+'"'+(photoOpen(p)?' open':'')+'><summary id="sm-'+p.id+'"></summary><div class="head">'+(p.thumb?'<img class="thumb" src="'+p.thumb+'" alt="Preview of photo '+(i+1)+'">':'<div class="thumb">No preview</div>')+
+  return '<details class="photo" data-id="'+p.id+'"'+(photoOpen(p)?' open':'')+'><summary id="sm-'+p.id+'"></summary><div class="pbody"><div class="head">'+(p.thumb?'<img class="thumb" src="'+p.thumb+'" alt="Preview of photo '+(i+1)+'">':'<div class="thumb">No preview</div>')+
   '<div style="flex:1;min-width:12rem">'+(typeof p.sharpness==='number'&&p.typeCheck.ok&&!needBlur?'<p class="sharp-ok"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#007B80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Sharp enough</p>':'')+
   '<button type="button" class="btn alt" data-remove="'+p.id+'">Remove this photo</button></div></div>'+
   (p.typeCheck.ok?'<div class="field"><label for="cap-'+p.id+'">Caption</label><input type="text" id="cap-'+p.id+'" data-cap="'+p.id+'" value="'+esc(p.caption)+'"></div><div class="field"><label for="cr-'+p.id+'">Photo credit</label><p class="hint" id="ch-'+p.id+'">Name of the person who took the photo.</p><input type="text" id="cr-'+p.id+'" data-cr="'+p.id+'" value="'+esc(p.credit||'')+'" aria-describedby="ch-'+p.id+'"></div><div class="field"><label for="nm-'+p.id+'">Names of the people in this photo</label><p class="hint" id="nh-'+p.id+'">Separate names with commas. Type "No people" if nobody is in it.</p><input type="text" id="nm-'+p.id+'" data-nm="'+p.id+'" value="'+esc(p.names)+'" aria-describedby="nh-'+p.id+'"></div><label class="chk hidden" id="cs-'+p.id+'"><input type="checkbox" data-consent="'+p.id+'" '+(p.consent?'checked':'')+'> The people shown agree to this photo being published (consent)</label>':'')+
   (needBlur?'<label class="chk"><input type="checkbox" data-blur="'+p.id+'" '+(p.blurConfirmed?'checked':'')+'> This is meant to look this way</label>':'')+
-  '<ul class="checks" id="ck-'+p.id+'" aria-live="polite"></ul></details>';
+  '<ul class="checks" id="ck-'+p.id+'" aria-live="polite"></ul></div></details>';
  }).join('');
 }
 $('#photos').addEventListener('click',function(e){var sm=e.target.closest('summary');if(!sm)return;var d=sm.parentNode,p=photos.filter(function(x){return x.id===d.dataset.id})[0];if(p){p.userSet=true;p.open=!d.open}});
 $('#photos').addEventListener('toggle',function(e){var d=e.target;if(d.dataset&&d.dataset.id)d.querySelector('summary').setAttribute('aria-expanded',d.open)},true);
+$('#photos').addEventListener('focusout',function(e){var t=e.target,id=t.dataset.cap||t.dataset.nm||t.dataset.cr;if(!id)return;var p=photos.filter(function(x){return x.id===id})[0];if(!p)return;p.touched=p.touched||{};p.touched[t.dataset.cap?'caption':t.dataset.cr?'credit':'names']=true;updateAll()});
 $('#photos').addEventListener('input',function(e){var t=e.target,id=t.dataset.cap||t.dataset.nm||t.dataset.cr;if(!id)return;var p=photos.filter(function(x){return x.id===id})[0];if(t.dataset.cap)p.caption=t.value;else if(t.dataset.cr)p.credit=t.value;else p.names=t.value;updateAll()});
-$('#photos').addEventListener('change',function(e){var d=e.target.dataset,id=d.blur||d.consent;if(!id)return;var p=photos.filter(function(x){return x.id===id})[0];if(d.blur)p.blurConfirmed=e.target.checked;else p.consent=e.target.checked;updateAll()});
+$('#photos').addEventListener('change',function(e){var d=e.target.dataset,id=d.blur||d.consent;if(!id)return;var p=photos.filter(function(x){return x.id===id})[0];if(d.blur)p.blurConfirmed=e.target.checked;else{p.consent=e.target.checked;p.touched=p.touched||{};p.touched.consent=true}updateAll()});
 $('#photos').addEventListener('click',function(e){var id=e.target.dataset.remove;if(!id)return;photos=photos.filter(function(x){return x.id!==id});$('#f-reread').checked=false;renderPhotos();updateAll()});
 ['name','email','title','story'].forEach(function(k){var el=$('#f-'+k);el.addEventListener('input',updateAll);el.addEventListener('blur',function(){touched[k]=true;updateAll()})});
 $('#f-reread').addEventListener('change',updateAll);
@@ -715,17 +933,17 @@ function updateAll(){
  });
  var fb=firstBad();
  photos.forEach(function(p,i){var iss=HP.checkPhoto(p,S),ul=$('#ck-'+p.id),cs=$('#cs-'+p.id);if(cs)cs.classList.toggle('hidden',!HP.hasPeople(p.names));if(!p.userSet&&ul&&ul.parentNode.open!==(p.id===fb))ul.parentNode.open=(p.id===fb);if(ul)ul.innerHTML=rowsFor(p,iss);
-  var n=iss.filter(function(x){return x.severity==='error'}).length,fl=iss.some(function(x){return x.severity==='flag'}),sm=$('#sm-'+p.id);
-  if(sm){sm.setAttribute('aria-expanded',sm.parentNode.open);sm.innerHTML='<span class="sttl">Photo '+(i+1)+': '+esc(p.name)+'</span>'+(n?'<span class="pill bad"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="#9B2335" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="#9B2335" stroke-width="2" stroke-linecap="round"/></svg> '+n+' thing'+(n>1?'s':'')+' to fix</span>':'<span class="pill '+(fl?'flag':'ok')+'"><span aria-hidden="true">'+(fl?'⚑':'✔')+'</span> '+(fl?'OK, flagged for the team':'OK')+'</span>')}});
+  var n=photoShownCount(p),pend=photoIssueCount(p)-n,fl=iss.some(function(x){return x.severity==='flag'}),sm=$('#sm-'+p.id);
+  if(sm){sm.setAttribute('aria-expanded',sm.parentNode.open);sm.innerHTML='<span class="sttl">Photo '+(i+1)+': '+esc(p.name)+'</span>'+(n?'<span class="pill bad"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="#9B2335" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="#9B2335" stroke-width="2" stroke-linecap="round"/></svg> '+n+' thing'+(n>1?'s':'')+' to fix</span>':pend>0?'<span class="pill flag"><span aria-hidden="true">\u2022</span> Details to add</span>':'<span class="pill '+(fl?'flag':'ok')+'"><span aria-hidden="true">'+(fl?'⚑':'✔')+'</span> '+(fl?'OK, flagged for the team':'OK')+'</span>')}});
  var nl=HP.nameReviewList(photos.filter(function(p){return p.typeCheck.ok}));
  $('#names-panel').classList.toggle('hidden',!nl.length);
  $('#names-list').innerHTML=nl.map(function(n){return '<li><strong>'+esc(n.name)+'</strong> <span class="hint">(photo '+n.photo+')</span>'+n.notes.map(function(t){return '<div class="note">Look again: '+esc(t)+'</div>'}).join('')+'</li>'}).join('');
  var sm=$('#summary');
- var started=Object.keys(touched).length>0||photos.length>0||sentOnce;
+ var started=attempted||sentOnce;
  if(!started&&r.errors.length){sm.className='summary hidden';sm.innerHTML=''}
  else if(r.errors.length){sm.className='summary';sm.innerHTML='<h3><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="#9B2335" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="#9B2335" stroke-width="2" stroke-linecap="round"/></svg> '+r.errors.length+' thing'+(r.errors.length>1?'s':'')+' to fix before you can send</h3><ul>'+(showAll?r.errors:r.errors.slice(0,3)).map(function(e){return '<li>'+esc(e.message)+'<span class="fixline">'+esc(e.fix)+'</span></li>'}).join('')+'</ul>'+(r.errors.length>3?'<button type="button" class="more" id="more" aria-expanded="'+showAll+'">'+(showAll?'Show fewer':'Show all '+r.errors.length)+'</button>':'')}
  else{sm.className='summary good';sm.innerHTML='<h3><span aria-hidden="true">✔</span> All checks passed</h3>'+(r.flags.length?'<p>For the team to see: '+r.flags.map(esc).join('; ')+'.</p>':'<p>You can send your story.</p>')}
- var btn=$('#send');btn.disabled=!r.canSubmit||submitting;
+ var btn=$('#send');btn.disabled=submitting||!S.submissionsOpen;btn.setAttribute('data-off',(!r.canSubmit)+'');btn.classList.toggle('looks-off',!r.canSubmit);
  $('#send-why').textContent=(r.canSubmit||!started)?'':'Sending is off until the '+r.errors.length+' thing'+(r.errors.length>1?'s':'')+' above '+(r.errors.length>1?'are':'is')+' fixed.';
 }
 
@@ -734,14 +952,14 @@ function doSubmit(e){
  if(e)e.preventDefault();
  if(submitting||sentOnce)return;
  var model=formModel(),r=HP.checkForm(model,S);
- if(!r.canSubmit){updateAll();return}
+ if(!r.canSubmit){attempted=true;['name','email','title','story'].forEach(function(k){touched[k]=true});renderPhotos();updateAll();var fe=$('.summary:not(.hidden)');if(fe)fe.scrollIntoView({block:'center'});return}
  submitting=true;$('#send').disabled=true;$('#send').textContent='Sending...';
  setTimeout(function(){
   if(subs.some(function(s){return s.token===token})){submitting=false;return}
   var now=new Date().toISOString(),ref=HP.makeReference(D.today+'T12:00:00Z',nextSeq++);
   var sub={ref:ref,token:token,name:HP.clean(model.name),email:HP.clean(model.email),title:HP.clean(model.title),story:model.story.trim(),submitted:now,status:'New',
    photos:photos.map(function(p){return {name:p.name,mime:p.mime,width:p.width,height:p.height,sharpness:p.sharpness,caption:HP.clean(p.caption),names:HP.parseNames(p.names).join(', '),credit:HP.clean(p.credit),consent:!!p.consent,blurConfirmed:!!p.blurConfirmed,thumb:p.thumb}}),
-   issueId:openIssue().id,category:'',
+   issueId:null,category:'',
    log:[{when:now,who:'System',from:'',to:'New'}],flags:[],repeats:[]};
   subs.push(sub);recompute();sentOnce=true;submitting=false;
   $('#thanks-ref').textContent=ref;
@@ -755,7 +973,6 @@ $('#form').addEventListener('submit',doSubmit);
 $('#another').addEventListener('click',function(){show('form')});
 
 /* ---------- team ---------- */
-var openRef=null,fsv='New',moved='',othersOpen=false;
 function fmt(iso){var d=new Date(iso);return d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC'}
 function fmts(iso){return new Date(iso).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})}
 function short(iso){return new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
@@ -763,92 +980,242 @@ function parseDmy(v){var m=/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(v||'');r
 function dmy(d){return short(d+'T00:00:00Z')}
 function stClass(s){return 'st-'+s.split(' ')[0]}
 function photoBlock(p){return '<div class="ph">'+(p.thumb?thumbHtml(p.thumb,p.caption,110,80):thumbHtml('',p.caption,110,80))+'<div><strong>'+esc(p.caption)+'</strong><br><span class="meta">Photo credit: '+esc(p.credit||'none given')+'<br>People: '+esc(p.names)+(HP.hasPeople(p.names)?'<br>Consent: '+(p.consent?'confirmed':'<strong class="errtxt">not confirmed</strong>'):'')+(p.blurConfirmed?'<br>Flag: contributor says the soft look is on purpose.':'')+'</span></div></div>'}
+function issById(id){return D.issues.filter(function(x){return x.id===id})[0]}
+function issName(id){var i=issById(id);return i?i.name:'No issue yet'}
+function editable(){return D.issues.filter(HP.issueEditable)}
+function freePages(i){return Math.max(0,i.pages-HP.issueSummary(i,subs).planned)}
+function pg(x){return HP.fmtPages(x)}
+var ICON={'New':'●','In review':'○','Changes asked':'✎','Accepted':'✓','Declined':'✕','Planned':'◇','Open':'●','Sent for approval':'➜','Approved':'✓','Published':'✓','Waiting':'○'};
+var CLS={'New':'st-New','In review':'st-In','Changes asked':'st-Changes','Accepted':'st-Accepted','Declined':'st-Declined','Planned':'st-Info','Open':'st-New','Sent for approval':'st-In','Approved':'st-Accepted','Published':'st-Accepted','Waiting':'st-Declined','Change asked':'st-Changes'};
+function chip(kind,label){return '<span class="chip pillgap '+(CLS[kind]||'st-Info')+'"><span aria-hidden="true">'+(ICON[kind]||'●')+'</span><span>'+esc(label||kind)+'</span></span>'}
+function storyChip(s){return chip(s.status,HP.statusLabel(s,D.issues))}
 function active(s){return s.status==='New'||s.status==='In review'}
+function inInbox(s){return active(s)||s.status==='Changes asked'}
+var RANK={'New':0,'In review':1,'Changes asked':2};
+function ordBtns(s){var iss=issById(s.issueId);if(s.status!=='Accepted'||!HP.issueEditable(iss))return '';var l=HP.orderStories(subs,s.issueId,D.categories),i=l.indexOf(s);
+ var upOk=i>0&&(l[i-1].category||'')===(s.category||''),dnOk=i<l.length-1&&(l[i+1].category||'')===(s.category||'');
+ var why=(upOk?'':'First in its section, so it cannot move up.')+(upOk||dnOk?'':' ')+(dnOk?'':'Last in its section, so it cannot move down.');
+ return '<div class="field"><span class="lbl">Order in the issue</span><div class="btnrow"><button type="button" class="btn alt" data-up="'+s.ref+'"'+(upOk?'':' disabled title="First in its section"')+'>Move up</button><button type="button" class="btn alt" data-down="'+s.ref+'"'+(dnOk?'':' disabled title="Last in its section"')+'>Move down</button></div>'+(why?'<p class="hint">'+why+'</p>':'')+'</div>'}
+function noteForm(s,d){var m=d.mode,ch=m==='changes';
+ return '<form class="askform" data-noteform="'+s.ref+'" novalidate><div class="field"><label for="nt-'+s.ref+'">'+(ch?'What should the writer change?':'Why are you declining? The writer is told.')+'</label><textarea id="nt-'+s.ref+'" aria-describedby="ne-'+s.ref+'">'+esc(d.text||'')+'</textarea>'+(d.err?'<p class="err" id="ne-'+s.ref+'" role="alert"><strong>Problem:</strong> '+esc(d.err.message)+' <span class="fix">'+esc(d.err.fix)+'</span></p>':'')+'</div><div class="btnrow"><button type="submit" class="btn">'+(ch?'Send to the writer':'Decline and tell the writer')+'</button><button type="button" class="btn alt" data-cancel-note="'+s.ref+'">Cancel</button></div></form>'}
+function decisionHtml(s){
+ var d=decide[s.ref]||(decide[s.ref]={}),h='';
+ if(active(s)){
+  var eds=editable(),cur=d.issue&&issById(d.issue)&&HP.issueEditable(issById(d.issue))?d.issue:(eds.filter(function(x){return x.state==='Open'})[0]||eds[0]||{}).id,is=issById(cur);
+  h='<div class="decide"><h3>Your decision</h3>'+(s.status==='New'?'<div class="btnrow"><button type="button" class="btn alt" data-start="'+s.ref+'">Start review</button></div><p class="hint">Starting a review tells the team you are reading it. You can decide straight away too.</p>':'')+
+  (is?'<div class="field"><label for="ds-'+s.ref+'">Section</label><select id="ds-'+s.ref+'" data-nochange="1"><option value="">No section yet</option>'+D.categories.map(function(c){return '<option'+(c===s.category?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div><div class="field"><label for="dp-'+s.ref+'">Planned space (pages)</label><input type="number" id="dp-'+s.ref+'" data-nochange="1" min="0.25" max="20" step="0.25" value="'+HP.fmtPages(HP.estimatePages(s))+'"></div><div class="field"><label for="ai-'+s.ref+'">Issue</label><select id="ai-'+s.ref+'" data-ai="'+s.ref+'">'+eds.map(function(x){return '<option value="'+x.id+'"'+(x.id===cur?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select><p class="hint">Story deadline '+dmy(is.deadline)+'. '+pg(freePages(is))+' of '+pg(is.pages)+' pages free.</p></div>':'<p class="notebox flagbox"><span aria-hidden="true">⚑</span><span>No issue is open for stories. Ask an admin to add one.</span></p>')+
+  '<div class="btnrow">'+(is?'<button type="button" class="btn" data-accept="'+s.ref+'" data-issue="'+cur+'">Accept for '+esc(is.short)+'</button>':'')+'<button type="button" class="btn alt" data-mode="changes" data-ref="'+s.ref+'">Ask the writer for changes</button><button type="button" class="btn alt" data-mode="decline" data-ref="'+s.ref+'">Decline</button></div>'+(d.mode?noteForm(s,d):'')+'</div>';
+ }else if(s.status==='Changes asked'){
+  h='<div class="decide"><h3>Waiting for the writer</h3><p class="notebox flagbox"><span aria-hidden="true">✎</span><span>You asked: “'+esc(s.writerNote||'')+'”</span></p><p>The writer has a private link to change the story and send it again. It then comes back to the Inbox as New.</p><div class="btnrow"><button type="button" class="btn alt" data-writer="'+s.ref+'">Open the writer’s page</button></div></div>';
+ }else if(s.status==='Declined'){
+  h='<div class="decide"><h3>Declined</h3><p class="notebox"><span aria-hidden="true">✕</span><span>Reason sent to the writer: “'+esc(s.declineReason||'')+'”</span></p></div>';
+ }else if(s.status==='Accepted'){
+  var iss=issById(s.issueId),others=editable().filter(function(x){return x.id!==s.issueId});
+  h='<div class="decide"><h3>In '+esc(iss?iss.name:'no issue')+'</h3>'+(HP.issueEditable(iss)?(others.length?'<div class="field"><label for="mv-'+s.ref+'">Move to another issue</label><select id="mv-'+s.ref+'" data-mv="'+s.ref+'">'+others.map(function(x){return '<option value="'+x.id+'">'+esc(x.name)+'</option>'}).join('')+'</select></div><div class="btnrow"><button type="button" class="btn alt" data-move="'+s.ref+'">Move story</button></div>':'<p class="hint">No other issue is open for stories.</p>')+(d.err?'<p class="err" role="alert"><strong>Problem:</strong> '+esc(d.err.message)+' <span class="fix">'+esc(d.err.fix)+'</span></p>':''):'<p class="notebox"><span aria-hidden="true">✓</span><span>'+esc(iss?iss.name:'This issue')+' is locked, so this story cannot move.</span></p>')+'</div>';
+ }
+ return h}
+function flagTool(s){var f=HP.storyFlags(s);
+ if(s.flagsChecked)return '<p class="notebox okbox"><span aria-hidden="true">\u2713</span><span>Photo flags checked.</span></p>';
+ if(!f.length||s.status!=='Accepted'||!HP.issueEditable(issById(s.issueId)))return '';
+ return '<div class="notebox flagbox"><span aria-hidden="true">\u2691</span><span>'+f.join(' and ')+'. This must be settled before the issue goes to the client.<br><button type="button" class="btn alt" data-flagok="'+s.ref+'">Mark photos as checked</button></span></div>'}
+function lastLogDate(s){var l=s.log.filter(function(x){return x.to==='Declined'})[0];return l?short(l.when):short(s.submitted)}
 function rowHtml(s){
-  var flag=s.clientAnswer?'<span class="flag-s '+(s.clientAnswer.answer==='approved'?'okc':'chg')+'"><span aria-hidden="true">'+(s.clientAnswer.answer==='approved'?'\u2713':'\u270E')+'</span> '+(s.clientAnswer.answer==='approved'?'Client approved':'Change asked')+'</span>':s.flags.indexOf('Consent')>=0?'<span class="flag-s"><span aria-hidden="true">\u2691</span> Consent</span>':s.flags.length?'<span class="flag-s"><span aria-hidden="true">\u2691</span> Photo</span>':(s.repeats.length?'<span class="flag-s rep"><span aria-hidden="true">\u21BB</span> Repeat</span>':'<span class="flag-s"></span>');
-  return '<details class="story-row" data-ref="'+s.ref+'"'+(openRef===s.ref?' open':'')+'><summary><span class="t" title="'+esc(s.title)+'">'+esc(s.title)+'</span><span class="by">'+esc(s.name)+' &middot; '+short(s.submitted)+'</span><span class="chip '+stClass(s.status)+'">'+s.status+'</span>'+flag+'</summary><div class="inner">'+
-  '<h3>'+esc(s.title)+'</h3><p class="meta"><span class="nw">'+s.ref+'</span> &middot; '+esc(issName(s.issueId))+' &middot; '+esc(s.category||'Unassigned')+' &middot; sent '+fmt(s.submitted)+' &middot; '+esc(s.email)+'</p>'+
-  (s.clientAnswer?'<p class="notebox '+(s.clientAnswer.answer==='approved'?'okbox':'flagbox')+'"><span aria-hidden="true">'+(s.clientAnswer.answer==='approved'?'\u2713':'\u270E')+'</span><span>'+(s.clientAnswer.answer==='approved'?'Client approved':'Client asked for a change')+' on '+short(s.clientAnswer.when)+(s.clientAnswer.comment?': \u201C'+esc(s.clientAnswer.comment)+'\u201D':'.')+'</span></p>':'')+
-  (s.repeats.length?'<p class="notebox rep"><span aria-hidden="true">\u21BB</span><span>Possible repeat of <span class="nw">'+s.repeats.join('</span>, <span class="nw">')+'</span>. Check before choosing.</span></p>':'')+
-  (s.flags.length?'<p class="notebox flagbox"><span aria-hidden="true">\u2691</span><span>Photo check: '+s.flags.map(esc).join(', ')+'.</span></p>':'')+
-  '<p class="story">'+esc(s.story)+'</p>'+s.photos.map(photoBlock).join('')+
-  '<div class="field"><label for="st-'+s.ref+'">Change status</label><select id="st-'+s.ref+'" data-st="'+s.ref+'">'+HP.STATUSES.map(function(t){var ok=t===s.status||HP.canChangeStatus(me().role,t);return '<option'+(t===s.status?' selected':'')+(ok?'':' disabled')+'>'+t+(ok?'':' (editor-in-chief only)')+'</option>'}).join('')+'</select></div>'+
-  '<div class="field"><label for="is-'+s.ref+'">Issue</label><select id="is-'+s.ref+'" data-is="'+s.ref+'">'+D.issues.map(function(i){return '<option value="'+i.id+'"'+(i.id===s.issueId?' selected':'')+'>'+esc(i.name)+'</option>'}).join('')+'</select></div>'+
-  '<div class="field"><label for="ct-'+s.ref+'">Section</label><select id="ct-'+s.ref+'" data-ct="'+s.ref+'"><option value="">Unassigned</option>'+D.categories.map(function(c){return '<option'+(c===s.category?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div>'+
-  '<div class="field"><label for="pg-'+s.ref+'">Planned space (pages)</label><input type="number" id="pg-'+s.ref+'" data-pg="'+s.ref+'" min="0.25" max="20" step="0.25" value="'+HP.estimatePages(s)+'"></div>'+
-  '<details class="logbox"><summary>Status change log ('+s.log.length+')</summary><table class="logt"><colgroup><col class="c-when"><col class="c-who"><col></colgroup><thead><tr><th scope="col">When (UTC)</th><th scope="col">Who</th><th scope="col">Change</th></tr></thead><tbody>'+s.log.map(function(l){return '<tr><td data-l="When">'+fmts(l.when)+'</td><td data-l="Who">'+esc(l.who)+'</td><td data-l="Change">'+(l.note?esc(l.note):l.from?l.from+' to '+l.to:'Received as '+l.to)+'</td></tr>'}).join('')+'</tbody></table></details></div></details>'}
+  var fl=[];
+  if(s.clientAnswer)fl.push('<span class="fl '+(s.clientAnswer.answer==='approved'?'okc':'chg')+'"><span aria-hidden="true">'+(s.clientAnswer.answer==='approved'?'\u2713':'\u270E')+'</span> '+(s.clientAnswer.answer==='approved'?'Approved by client':'Change asked')+'</span>');
+  if(s.flags.indexOf('Consent')>=0)fl.push('<span class="fl"><span aria-hidden="true">\u2691</span> Consent</span>');
+  if(s.flags.some(function(f){return f!=='Consent'}))fl.push('<span class="fl"><span aria-hidden="true">\u2691</span> Photo</span>');
+  if(s.repeats.length&&inInbox(s))fl.push('<span class="fl rep"><span aria-hidden="true">\u21BB</span> Repeat</span>');
+  var flag='<span class="flag-s">'+fl.join('')+'</span>';
+  var edit=s.status==='Accepted'&&HP.issueEditable(issById(s.issueId));
+  return '<details class="story-row" data-ref="'+s.ref+'"'+(openRef===s.ref?' open':'')+'><summary><span class="t" title="'+esc(s.title)+'">'+esc(s.title)+'</span><span class="by">'+esc(s.name)+' &middot; '+(s.status==='Declined'?'Declined, '+lastLogDate(s):short(s.submitted))+'</span>'+storyChip(s)+flag+'</summary><div class="inner">'+
+  '<h3>'+esc(s.title)+'</h3><p class="meta"><span class="nw">'+s.ref+'</span> &middot; '+esc(s.issueId?issName(s.issueId):(s.status==='Declined'?'Declined':'In the Inbox'))+' &middot; '+esc(s.category||'No section yet')+' &middot; sent '+fmt(s.submitted)+' &middot; '+esc(s.email)+'</p>'+
+  (s.clientAnswer?'<p class="notebox '+(s.clientAnswer.answer==='approved'?'okbox':'flagbox')+'"><span aria-hidden="true">'+(s.clientAnswer.answer==='approved'?'✓':'✎')+'</span><span>'+(s.clientAnswer.answer==='approved'?'Client approved':'Client asked for a change')+' on '+short(s.clientAnswer.when)+(s.clientAnswer.comment?': “'+esc(s.clientAnswer.comment)+'”':'.')+'</span></p>':'')+
+  (s.repeats.length&&inInbox(s)?'<div class="notebox rep"><span aria-hidden="true">↻</span><span>'+s.repeats.map(function(r){var o=find(r);return 'Possible repeat of \u201C'+esc(o?o.title:r)+'\u201D <button type="button" class="linkbtn" data-goto="'+r+'">Open this story</button>'}).join('<br>')+'<br>Check before accepting.</span></div>':'')+
+  (s.flags.length?'<p class="notebox flagbox"><span aria-hidden="true">⚑</span><span>Photo check: '+s.flags.map(esc).join(', ')+'.</span></p>':'')+flagTool(s)+
+  '<p class="story">'+esc(s.story)+'</p>'+s.photos.map(photoBlock).join('')+decisionHtml(s)+
+  (edit?'<div class="field"><label for="ct-'+s.ref+'">Section</label><select id="ct-'+s.ref+'" data-ct="'+s.ref+'"><option value="">No section yet</option>'+D.categories.map(function(c){return '<option'+(c===s.category?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div>'+
+  '<div class="field"><label for="pg-'+s.ref+'">Planned space (pages)</label><input type="number" id="pg-'+s.ref+'" data-pg="'+s.ref+'" min="0.25" max="20" step="0.25" value="'+HP.fmtPages(HP.estimatePages(s))+'"></div>':'')+ordBtns(s)+
+  '<details class="logbox"><summary>Decision log ('+s.log.length+')</summary><table class="logt"><colgroup><col class="c-when"><col class="c-who"><col></colgroup><thead><tr><th scope="col">When (UTC)</th><th scope="col">Who</th><th scope="col">What happened</th></tr></thead><tbody>'+s.log.map(function(l){return '<tr><td data-l="When">'+fmts(l.when)+'</td><td data-l="Who">'+esc(l.who)+'</td><td data-l="What happened">'+(l.note?esc(l.note):l.from?l.from+' to '+l.to:'Received as '+l.to)+'</td></tr>'}).join('')+'</tbody></table></details></div></details>'}
+function newsHtml(is){
+ var l=HP.orderStories(subs,is.id,D.categories),h='<article class="np" aria-label="Newsletter preview"><div class="np-mast"><p class="np-brand">The Harbour Post</p><h2 class="np-issue">'+esc(is.label||is.name)+'</h2><p class="np-date">'+(is.state==='Published'?'Published on '+dmy(is.publishedOn):'To be published on '+dmy(is.publishDate))+'</p></div>';
+ if(!l.length)return h+'<p class="np-empty">No stories yet.</p></article>';
+ var last=null;
+ l.forEach(function(s){var c=s.category||'No section yet';if(c!==last){h+='<p class="np-sec">'+esc(c)+'</p>';last=c}
+  h+='<section class="np-story"><h3 class="np-title">'+esc(s.title)+'</h3><p class="np-by">By '+esc(s.name)+'</p><p class="np-text">'+esc(s.story)+'</p>'+(s.photos.length?'<div class="cphotos">'+s.photos.map(function(p){return '<figure class="cphoto"><span class="cimg"><img src="'+esc(p.thumb||'')+'" alt="'+esc(p.caption)+'" onerror="this.parentNode.classList.add(\'missing\');this.remove()"><span class="ph-icon" aria-hidden="true">'+IMG_ICON+'</span></span><figcaption>'+esc(p.caption)+' <span class="meta">Photo: '+esc(p.credit||'')+'</span></figcaption></figure>'}).join('')+'</div>':'')+'</section>'});
+ return h+'</article>'}
+function toDmy(iso){return iso.slice(8,10)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4)}
+var pubConfirm=null,pubErr=null,copyMsg='',pubWarn=null;
+function newsActions(is){return '<div class="btnrow wide"><button type="button" class="btn alt" data-pdf="'+is.id+'">Download as PDF</button><button type="button" class="btn alt" data-copyhtml="'+is.id+'">Copy as HTML for the email tool</button></div>'+(copyMsg?'<p class="notebox okbox" role="status"><span aria-hidden="true">✓</span><span>'+esc(copyMsg)+'</span></p>':'')}
+function emailHtml(is){
+ var l=HP.orderStories(subs,is.id,D.categories),h='<table width="600" cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;color:#262626;background:#ffffff"><tr><td style="background:#111D36;color:#F5D698;padding:24px;font-size:28px;font-family:Georgia,serif">The Harbour Post<br><span style="color:#ffffff;font-size:18px">'+esc(is.label||is.name)+'</span></td></tr>',last=null;
+ l.forEach(function(s){var c=s.category||'';if(c!==last){h+='<tr><td style="padding:16px 24px 0;color:#007B80;font-weight:bold;text-transform:uppercase;font-size:13px;border-bottom:2px solid #F5D698">'+esc(c)+'</td></tr>';last=c}
+  h+='<tr><td style="padding:16px 24px"><h2 style="margin:0 0 4px;font-family:Georgia,serif;color:#111D36;font-size:22px">'+esc(s.title)+'</h2><p style="margin:0 0 8px;font-size:14px">By '+esc(s.name)+'</p><p style="margin:0 0 8px;font-size:16px;line-height:1.5">'+esc(s.story)+'</p>'+s.photos.map(function(p){return '<img src="'+esc(p.thumb||'')+'" alt="'+esc(p.caption)+'" width="552" style="display:block;max-width:100%;margin:8px 0 0"><p style="margin:4px 0 0;font-size:14px">'+esc(p.caption)+' (photo: '+esc(p.credit||'')+')</p>'}).join('')+'</td></tr>'});
+ return h+'</table>'}
+function needsHtml(){
+ var c=HP.inboxCounts(subs),nFl=subs.filter(function(x){return inInbox(x)&&x.flags.length}).length,nRep=subs.filter(function(x){return inInbox(x)&&x.repeats.length}).length,parts=[];
+ if(c.newCount)parts.push(c.newCount+' new '+(c.newCount===1?'story is':'stories are')+' waiting in the Inbox.');if(nFl)parts.push(nFl+' '+(nFl===1?'story in the Inbox has a photo flagged.':'stories in the Inbox have photos flagged.'));if(nRep)parts.push(nRep+' possible '+(nRep===1?'repeat':'repeats')+' in the Inbox.');
+ D.issues.forEach(function(i){if(i.state==='Approved')parts.push((i.label||i.name)+' is approved. Mark it as published when it goes out.');if(i.state==='Open'&&i.issueAnswer&&i.issueAnswer.answer==='change')parts.push('The client asked for a change to '+(i.label||i.name)+'.')});
+ return '<h2>What needs you</h2>'+(parts.length?'<p class="big">'+parts.join(' ')+'</p>':'<p class="big">Nothing needs you right now.</p>')}
+function newsHtmlBlock(is){return '<div class="sec newsblock">'+newsActions(is)+newsHtml(is)+'</div>'}
+function renderIssue(){
+ var is=issById(issTab)||D.issues[0],dr=HP.deadlineRisk(is,subs,D.today),list=HP.orderStories(subs,is.id,D.categories),h='';
+ $('#issue-tabs').innerHTML=D.issues.map(function(i){return '<button type="button" class="tab" data-iss="'+i.id+'" aria-pressed="'+(i.id===is.id)+'">'+esc(i.short)+'</button>'}).join('');
+ var pub=is.state==='Published',err=issErr;
+ h+='<div class="sec"><div class="card issuebox"><h2>'+esc(is.name)+'</h2><p class="big">'+(pub?'Published on '+dmy(is.publishedOn)+'. '+list.length+' '+(list.length===1?'story':'stories')+'.':esc(HP.issueLine(is,subs,D.today))+'.')+'</p><p class="chiprow">'+chip(is.state,HP.issueStateLabel(is))+(pub||is.state==='Approved'||is.state==='Sent for approval'?'':riskPill(dr.level))+'</p>'+
+  '<p class="meta">Story deadline '+dmy(is.deadline)+' &middot; Client approval due '+dmy(is.approvalDue)+' &middot; Publish date '+dmy(is.publishDate)+'</p>'+
+  (is.state==='Open'||is.state==='Planned'?'<p>'+esc(dr.why)+'</p>':'')+
+  (is.issueAnswer&&is.state==='Open'&&is.issueAnswer.answer==='change'?'<p class="notebox flagbox"><span aria-hidden="true">✎</span><span>The client asked for a change on '+short(is.issueAnswer.when)+': “'+esc(is.issueAnswer.comment)+'” Change the issue, then send it again.</span></p>':'')+
+  (is.state==='Sent for approval'?'<p class="notebox"><span aria-hidden="true">➜</span><span>Sent to the client team on '+short(is.sentOn+'T00:00:00Z')+'. The issue is locked until they answer.</span></p>':'')+
+  (is.state==='Approved'?'<p class="notebox okbox"><span aria-hidden="true">✓</span><span>'+esc(is.issueAnswer.who)+' approved this issue on '+short(is.issueAnswer.when)+'. It is locked.</span></p>':'')+
+  (pub?'<p class="notebox okbox"><span aria-hidden="true">✓</span><span>This issue is in the archive. It is locked.</span></p>':'')+
+  '<div class="btnrow"><button type="button" class="btn alt" data-prev="'+is.id+'" aria-expanded="'+(!!showPrev[is.id])+'">'+(showPrev[is.id]?'Hide the preview':'Preview the newsletter')+'</button>'+
+  (is.state==='Open'?'<button type="button" class="btn" data-sendiss="'+is.id+'"'+(list.length?'':' disabled')+'>Send issue for approval</button>':'')+
+  (is.state==='Approved'&&pubConfirm!==is.id?'<button type="button" class="btn" data-publish="'+is.id+'">Mark as published</button>':'')+'</div>'+
+  (is.state==='Open'&&!list.length?'<p class="hint">Accept at least one story from the Inbox first.</p>':'')+
+  (err&&err.blockers?'<div class="errbox" role="alert"><p><strong>Problem:</strong> '+esc(err.message)+' <span class="fix">'+esc(err.fix)+'</span></p><ul class="blockers">'+err.blockers.map(function(b){return '<li><span>“'+esc(b.title)+'”: '+esc(b.reason)+'</span> <button type="button" class="linkbtn" data-goto="'+b.ref+'">Open this story</button></li>'}).join('')+'</ul></div>':err?'<p class="err" role="alert"><strong>Problem:</strong> '+esc(err.message)+' <span class="fix">'+esc(err.fix)+'</span></p>':'')+
+  (pubConfirm===is.id&&is.state==='Approved'?'<div class="decide" id="pub-confirm"><h3>Publish this issue</h3><p>The planned publish date is '+dmy(is.publishDate)+'. The date below is today. Change it if the issue went out on another day.</p><div class="field"><label for="pub-date">Publish date</label><input id="pub-date" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off" value="'+toDmy(pubDate||D.today)+'"></div>'+(pubWarn?'<p class="notebox flagbox" role="alert"><span aria-hidden="true">\u2691</span><span>This date is in the future. Publish anyway?</span></p>':'')+(pubErr?'<p class="err" role="alert"><strong>Problem:</strong> '+esc(pubErr.message)+' <span class="fix">'+esc(pubErr.fix)+'</span></p>':'')+'<div class="btnrow"><button type="button" class="btn" data-pubgo="'+is.id+'">'+(pubWarn?'Publish anyway':'Confirm and publish')+'</button><button type="button" class="btn alt" data-pubcancel="1">Cancel</button></div></div>':'')+
+  '</div></div>';
+ if(showPrev[is.id])h+=newsHtmlBlock(is);
+ h+='<div class="sec"><h2>Stories in the issue</h2>';
+ if(!list.length)h+='<p class="card">No stories are accepted for this issue yet. Accept stories from the Inbox.</p>';
+ else{h+='<div class="listhead" aria-hidden="true"><span>Story and byline</span><span>Status</span><span>Flag</span></div><div id="list-iss">';var last=null;
+  list.forEach(function(s){var c=s.category||'No section yet';if(c!==last){h+='<h3 class="secname">'+esc(c)+'</h3>';last=c}h+=rowHtml(s)});h+='</div>'}
+ $('#issue-body').innerHTML=h+'</div>'}
+var pubDate=null;
 function renderTeam(){
- $('#fs').innerHTML='<option value="all">All statuses</option>'+HP.STATUSES.map(function(s){return '<option>'+s+'</option>'}).join('');
- $('#fs').value=fsv;
- var nNew=subs.filter(function(x){return x.status==='New'}).length,nFl=subs.filter(function(x){return active(x)&&x.flags.length}).length,nRep=subs.filter(function(x){return active(x)&&x.repeats.length}).length;
- var parts=[];if(nNew)parts.push(nNew+' new '+(nNew===1?'story':'stories')+' to look at.');if(nFl)parts.push(nFl+' '+(nFl===1?'story has a photo':'stories have photos')+' flagged.');if(nRep)parts.push(nRep+' possible '+(nRep===1?'repeat':'repeats')+'.');
- $('#needs').innerHTML='<h2>What needs you</h2>'+(parts.length?'<p class="big">'+parts.join(' ')+'</p>':'<p class="big">Nothing needs you right now.</p>');
- $('#tabs').innerHTML=HP.STATUSES.concat(['all']).map(function(s){var n=s==='all'?subs.length:subs.filter(function(x){return x.status===s}).length;return '<button type="button" class="tab" data-tab="'+s+'" aria-pressed="'+(fsv===s)+'">'+(s==='all'?'All':s)+' ('+n+')</button>'}).join('');
- var list=HP.filterSubs(subs,{text:$('#q').value,status:fsv,repeatOnly:$('#frep').checked,flaggedOnly:$('#fflag').checked}).sort(function(a,b){return a.submitted<b.submitted?1:-1});
- var act=($('#q').value?1:0)+($('#frep').checked?1:0)+($('#fflag').checked?1:0);$('#filters-label').textContent='Search and filter ('+(act?act+' active':'none active')+')';
- $('#listcount').textContent=(moved?moved+' ':'')+'Showing '+list.length+' '+(fsv==='all'?'':fsv.toLowerCase()+' ')+(list.length===1?'story':'stories')+' of '+subs.length+'.';
- var rows=function(l){return l.map(rowHtml).join('')};
- $('#list').innerHTML=list.length?rows(list):'<p class="card">No stories here. <strong>Fix:</strong> pick another tab, or clear the search in "Search and filter".</p>';
- var inList={};list.forEach(function(x){inList[x.ref]=1});
- var others=fsv==='all'?[]:HP.filterSubs(subs,{text:$('#q').value,status:'all',repeatOnly:$('#frep').checked,flaggedOnly:$('#fflag').checked}).filter(function(x){return !inList[x.ref]}).sort(function(a,b){return a.submitted<b.submitted?1:-1});
- $('#list').innerHTML+=others.length?'<details class="card calm others" id="others-box"'+(othersOpen?' open':'')+'><summary><strong>Other stories ('+others.length+')</strong></summary><div class="otherlist">'+rows(others)+'</div></details>':'';
+ var c=HP.inboxCounts(subs),inb=HP.inbox(subs),dec=subs.filter(function(x){return x.status==='Declined'});
+ $('#needs').innerHTML=needsHtml();
+ $('#tabs').innerHTML=[['inbox','Inbox ('+c.total+')'],['issues','Issues'],['declined','Declined ('+c.declined+')']].map(function(t){return '<button type="button" class="tab" data-tab="'+t[0]+'" aria-pressed="'+(tabT===t[0])+'">'+t[1]+'</button>'}).join('');
+ $('#pane-inbox').classList.toggle('hidden',tabT!=='inbox');$('#pane-issues').classList.toggle('hidden',tabT!=='issues');$('#pane-declined').classList.toggle('hidden',tabT!=='declined');
+ if(tabT==='inbox'){
+  $('#fs').innerHTML='<option value="all">All in the inbox</option>'+['New','In review','Changes asked'].map(function(s){return '<option>'+s+'</option>'}).join('');$('#fs').value=fsv;
+  var list=HP.filterSubs(inb,{text:$('#q').value,status:fsv,repeatOnly:$('#frep').checked,flaggedOnly:$('#fflag').checked}).sort(function(a,b){return RANK[a.status]-RANK[b.status]||(a.submitted<b.submitted?1:-1)});
+  var act=($('#q').value?1:0)+($('#frep').checked?1:0)+($('#fflag').checked?1:0)+(fsv!=='all'?1:0);$('#filters-label').textContent='Search and filter ('+(act?act+' active':'none active')+')';
+  $('#listcount').textContent=(moved?moved+' ':'')+'Showing '+list.length+' '+(list.length===1?'story':'stories')+' of '+c.total+' in the Inbox ('+c.waiting+' waiting for a decision, '+c.changes+' waiting for the writer).';
+  $('#list').innerHTML=list.length?list.map(rowHtml).join(''):'<p class="card">The Inbox is empty here. <strong>Fix:</strong> clear the search in "Search and filter", or look in the Issues tab.</p>';
+ }else if(tabT==='issues')renderIssue();
+ else{var rows=dec.map(rowHtml).join('');$('#declined-list').innerHTML=dec.length?'<div class="listhead" aria-hidden="true"><span>Story and byline</span><span>Status</span><span>Flag</span></div><div>'+rows+'</div>':'<p class="card">No stories have been declined.</p>'}
 }
+function find(ref){return subs.filter(function(x){return x.ref===ref})[0]}
+function nowIso(){return D.today+'T12:00:00Z'}
+function after(s,msg){moved=msg;openRef=null;delete decide[s.ref];recompute();renderTeam()}
+function goTo(ref){var s=find(ref);if(!s)return;moved='';
+ if(s.status==='Accepted'){tabT='issues';issTab=s.issueId}else if(s.status==='Declined')tabT='declined';else{tabT='inbox';fsv='all';$('#q').value='';$('#frep').checked=false;$('#fflag').checked=false}
+ openRef=s.ref;renderTeam();var r=$('.story-row[data-ref="'+ref+'"]');if(r){r.open=true;r.scrollIntoView({block:'start'})}}
+$('#view-team').addEventListener('click',function(e){var t=e.target.closest('button');if(!t||t.disabled)return;var me_=me().name,s;
+ if(t.dataset.goto){goTo(t.dataset.goto);return}
+ if(t.dataset.tab){tabT=t.dataset.tab;moved='';renderTeam();return}
+ if(t.dataset.iss){issTab=t.dataset.iss;issErr='';pubConfirm=null;copyMsg='';openRef=null;renderTeam();return}
+ if(t.dataset.start){s=find(t.dataset.start);HP.startReview(s,me_,nowIso());openRef=s.ref;renderTeam();return}
+ if(t.dataset.accept){s=find(t.dataset.accept);var is=issById(t.dataset.issue),r=HP.acceptStory(s,is,subs,me_,nowIso(),{category:$('#ds-'+s.ref).value,pages:$('#dp-'+s.ref).value});if(r.ok)after(s,'Accepted for '+is.short+'. Find it in the Issues tab.');else{(decide[s.ref]=decide[s.ref]||{}).err=r;openRef=s.ref;renderTeam()}return}
+ if(t.dataset.flagok){s=find(t.dataset.flagok);HP.resolveFlags(s,me_,nowIso());recompute();openRef=s.ref;issErr='';renderTeam();return}
+ if(t.dataset.mode){var d=decide[t.dataset.ref]=decide[t.dataset.ref]||{};d.mode=t.dataset.mode;d.err=null;d.text='';openRef=t.dataset.ref;renderTeam();var ta=$('#nt-'+t.dataset.ref);if(ta)ta.focus();return}
+ if(t.dataset.cancelNote){var d2=decide[t.dataset.cancelNote]||{};d2.mode=null;d2.err=null;renderTeam();return}
+ if(t.dataset.move){s=find(t.dataset.move);var to=issById($('#mv-'+s.ref).value),from=issById(s.issueId),r2=HP.moveStory(s,to,from,subs,me_,nowIso());if(r2.ok){openRef=null;renderTeam()}else{(decide[s.ref]=decide[s.ref]||{}).err=r2;renderTeam()}return}
+ if(t.dataset.up||t.dataset.down){var ref=t.dataset.up||t.dataset.down;s=find(ref);HP.moveInOrder(subs,s.issueId,D.categories,ref,t.dataset.up?-1:1);openRef=ref;renderTeam();return}
+ if(t.dataset.prev){showPrev[t.dataset.prev]=!showPrev[t.dataset.prev];copyMsg='';renderTeam();return}
+ if(t.dataset.sendiss){var r3=HP.sendIssueForApproval(issById(t.dataset.sendiss),subs,me_,nowIso());issErr=r3.ok?'':r3;renderTeam();return}
+ if(t.dataset.publish){pubConfirm=t.dataset.publish;pubErr=null;pubWarn=null;pubDate=null;renderTeam();var pd=$('#pub-date');if(pd)pd.focus();return}
+ if(t.dataset.pubcancel){pubConfirm=null;pubErr=null;pubWarn=null;renderTeam();return}
+ if(t.dataset.pubgo){var iso=parseDmy($('#pub-date').value);pubDate=iso||null;if(iso&&iso>D.today&&pubWarn!==iso){pubWarn=iso;pubErr=null;renderTeam();return}var r4=iso?HP.publishIssue(issById(t.dataset.pubgo),iso+'T12:00:00Z'):{ok:false,message:'The publish date is not a valid date.',fix:'Fix: type the date as dd/mm/yyyy, for example 02/01/2027.'};
+  if(r4.ok){pubConfirm=null;pubErr=null;pubWarn=null;showPrev[t.dataset.pubgo]=true;issErr=''}else pubErr=r4;renderTeam();return}
+ if(t.dataset.pdf){document.body.classList.add('printing-np');try{window.print()}catch(x){}setTimeout(function(){document.body.classList.remove('printing-np')},300);return}
+ if(t.dataset.copyhtml){var html=emailHtml(issById(t.dataset.copyhtml));var done=function(){copyMsg='Copied. Paste it into the email tool.';renderTeam()},fail=function(){var ta2=document.createElement('textarea');ta2.value=html;document.body.appendChild(ta2);ta2.select();try{document.execCommand('copy');copyMsg='Copied. Paste it into the email tool.'}catch(x){copyMsg='Copy did not work here. Select the page and copy it by hand.'}ta2.remove();renderTeam()};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(html).then(done,fail);else fail();return}
+ if(t.dataset.writer){writerRef=t.dataset.writer;writerDone=false;show('writer')}
+});
+$('#view-team').addEventListener('submit',function(e){e.preventDefault();var ref=e.target.dataset.noteform;if(!ref)return;var s=find(ref),d=decide[ref],r=d.mode==='changes'?HP.askChanges(s,d.text,me().name,nowIso()):HP.declineStory(s,d.text,me().name,nowIso());
+ if(r.ok)after(s,d.mode==='changes'?'The writer has been asked for changes.':'Declined. The writer has been told.');else{d.err=r;openRef=ref;renderTeam();var ta=$('#nt-'+ref);if(ta)ta.focus()}});
 $('#view-team').addEventListener('change',function(e){
  var t=e.target;
- if(t.dataset.st){var s=subs.filter(function(x){return x.ref===t.dataset.st})[0];var from=s.status;if(!HP.canChangeStatus(me().role,t.value)){renderTeam();return}var r=HP.changeStatus(s,t.value,$('#who').value,new Date().toISOString());if(!r.ok){alert(r.message)}else if(fsv!=='all'&&fsv!==s.status){moved=s.ref+' moved to "'+s.status+'".';openRef=null}else{moved=s.ref+' is now "'+s.status+'".'}renderTeam();return}
- var ed=t.dataset.is||t.dataset.ct||t.dataset.pg;
- if(ed){var s2=subs.filter(function(x){return x.ref===ed})[0],note;
-  if(t.dataset.is){s2.issueId=t.value;note='Issue set to '+issName(t.value)}
-  else if(t.dataset.ct){s2.category=t.value;note='Section set to '+(t.value||'Unassigned')}
-  else{var v=Math.round(Number(t.value)*4)/4;if(!(v>=0.25&&v<=20)){renderTeam();return}s2.pages=v;note='Planned space set to '+v+' pages'}
-  s2.log=s2.log.concat([{when:new Date().toISOString(),who:$('#who').value,note:note}]);openRef=s2.ref;renderTeam();return}
+ if(t.tagName==='TEXTAREA'||t.id==='q'||t.dataset.nochange||t.id==='pub-date')return;
+ if(t.dataset.ai){(decide[t.dataset.ai]=decide[t.dataset.ai]||{}).issue=t.value;openRef=t.dataset.ai;renderTeam();return}
+ var ed=t.dataset.ct||t.dataset.pg;
+ if(ed){var s2=find(ed),note;
+  if(t.dataset.ct){s2.category=t.value;note='Section set to '+(t.value||'none')}
+  else{var v=Math.round(Number(t.value)*4)/4;if(!(v>=0.25&&v<=20)){renderTeam();return}s2.pages=v;note='Planned space set to '+HP.pagesText(v)}
+  s2.log=s2.log.concat([{when:new Date().toISOString(),who:me().name,note:note}]);openRef=s2.ref;renderTeam();return}
  if(t.id==='fs'){fsv=t.value;moved=''}
+ if(t.dataset.mv)return;
  renderTeam();
 });
-$('#view-team').addEventListener('click',function(e){var b=e.target.closest('[data-tab]');if(b){fsv=b.dataset.tab;moved='';renderTeam()}});
-$('#view-team').addEventListener('input',function(e){if(e.target.id==='q')renderTeam()});
-$('#view-team').addEventListener('toggle',function(e){if(e.target.id==='others-box')othersOpen=e.target.open},true);
-// Only one story open at a time.
+$('#view-team').addEventListener('input',function(e){if(e.target.id==='q')renderTeam();if(e.target.tagName==='TEXTAREA'&&e.target.id.indexOf('nt-')===0){var r=e.target.id.slice(3);(decide[r]=decide[r]||{}).text=e.target.value}});
 $('#view-team').addEventListener('toggle',function(e){var d=e.target;if(!d.classList||!d.classList.contains('story-row'))return;
  if(d.open){openRef=d.dataset.ref;$$('.story-row').forEach(function(o){if(o!==d)o.open=false})}else if(openRef===d.dataset.ref)openRef=null},true);
-function issName(id){var i=D.issues.filter(function(x){return x.id===id})[0];return i?i.name:'No issue'}
+/* ---------- writer (private link) ---------- */
+function renderWriter(){
+ var s=writerRef?find(writerRef):null,h;
+ if(!s||s.status!=='Changes asked'){$('#writer-body').innerHTML='<div class="card"><p>'+(writerDone?'Thank you. Your new version is with the editorial team.':'This link is not in use any more.')+'</p><div class="btnrow"><button type="button" class="btn alt" data-view="form">Back to Send a story</button></div></div>';return}
+ $('#writer-body').innerHTML='<p class="meta"><span class="notebox flagbox"><span aria-hidden="true">✎</span><span>This page is private to you. The editor asked: “'+esc(s.writerNote)+'”</span></span></p>'+
+ '<form class="card sec" id="f-writer" novalidate><div class="field"><label for="w-title">Title</label><input id="w-title" type="text" value="'+esc(s.title)+'"></div><div class="field"><label for="w-story">Your story</label><textarea id="w-story">'+esc(s.story)+'</textarea></div><div id="w-err"></div><div class="btnrow"><button class="btn" type="submit">Send my changes</button></div></form>'}
+var writerDone=false;
+new MutationObserver(function(){growW()}).observe(document.getElementById('writer-body'),{childList:true,subtree:true});
+window.addEventListener('resize',function(){growW()});
+function growW(){var t=$('#w-story');if(t){t.style.height='auto';t.style.height=t.scrollHeight+6+'px'}}
+$('#view-writer').addEventListener('input',function(e){if(e.target.id==='w-story')growW()});
+$('#view-writer').addEventListener('submit',function(e){e.preventDefault();var s=find(writerRef),r=HP.resendStory(s,{title:$('#w-title').value,story:$('#w-story').value},nowIso());
+ if(r.ok){writerDone=true;renderWriter()}else $('#w-err').innerHTML='<div class="errbox" role="alert"><p><strong>Problem:</strong> '+esc(r.message)+' <span class="fix">'+esc(r.fix)+'</span></p></div>'});
 
-/* ---------- client ---------- */
 /* ---------- tables ---------- */
 function tbl(cols,rows,cap){
  return '<table class="logt gen"><caption class="sr">'+esc(cap||'')+'</caption><colgroup>'+cols.map(function(c){return '<col'+(c.w?' class="'+c.w+'"':'')+'>'}).join('')+'</colgroup><thead><tr>'+cols.map(function(c){return '<th scope="col"'+(c.num?' class="num"':'')+'>'+c.h+'</th>'}).join('')+'</tr></thead><tbody>'+
- (rows.length?rows.map(function(r){return '<tr>'+r.map(function(v,i){return '<td data-l="'+esc(cols[i].h)+'"'+(/^<strong>(Planned total|Space in the issue|Still empty)/.test(String(r[0]))&&i===0?' data-nolabel="1"':'')+(cols[i].num?' class="num"':'')+(v===''?' data-empty="1"':'')+'>'+v+'</td>'}).join('')+'</tr>'}).join(''):'<tr><td colspan="'+cols.length+'">Nothing to show.</td></tr>')+'</tbody></table>';
+ (rows.length?rows.map(function(r){return '<tr>'+r.map(function(v,i){return '<td data-l="'+esc(cols[i].h)+'"'+(cols[i].h===''?' data-nolabel="1"':'')+(/^<strong>(Planned total|Space in the issue|Still empty)/.test(String(r[0]))&&i===0?' data-nolabel="1"':'')+(cols[i].num?' class="num"':'')+(v===''?' data-empty="1"':'')+'>'+v+'</td>'}).join('')+'</tr>'}).join(''):'<tr><td colspan="'+cols.length+'">Nothing to show.</td></tr>')+'</tbody></table>';
 }
-function plain(title,text,decision){return '<div class="sec"><div class="card needs"><h2>'+title+'</h2><p class="big">'+text+'</p><p class="decision"><strong>Decision it supports:</strong> '+decision+'</p></div></div>'}
+function plain(title,text){return '<div class="sec"><div class="card needs">'+(title?'<h2>'+title+'</h2>':'')+'<p class="big">'+text+'</p></div></div>'}
 function kpi(n,l,sub,attn){return '<div class="kpi"><div class="blk'+(attn?' attn':'')+'">'+(attn?'<svg class="ico warn" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="#111D36" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="#111D36" stroke-width="2" stroke-linecap="round"/></svg>':'')+n+'</div><div class="lbl">'+l+'</div>'+(sub?'<div class="ksub">'+sub+'</div>':'')+'</div>'}
 function kpis(a){return '<div class="sec"><div class="kpis">'+a.join('')+'</div></div>'}
-function pill(st,label){return '<span class="chip '+stClass(st)+'">'+(label||st)+'</span>'}
-function n2(x){return (Math.round(x*100)/100).toFixed(2)}
-function riskPill(l){var ic=l==='At risk'?'⚠':l==='Watch'?'●':'✓';return '<span class="chip pillgap '+(l==='On track'?'st-Selected':'st-In')+'"><span aria-hidden="true">'+ic+'</span><span>'+l+'</span></span>'}
+function pill(st,label){return chip(st,label)}
+function n2(x){return HP.fmtPages(x)}
+function riskPill(l){var ic=l==='At risk'?'⚠':l==='Watch'?'●':'✓';return '<span class="chip pillgap '+(l==='On track'?'st-Accepted':'st-In')+'"><span aria-hidden="true">'+ic+'</span><span>'+l+'</span></span>'}
 
 /* ---------- client ---------- */
 var askRef=null,askErr='',askText='';
-function ansPill(a){return a==='approved'?pill('Approved','Approved'):pill('Change asked','Change asked')}
+function ansPill(a){return a==='approved'?chip('Approved','Approved'):chip('Change asked','Change asked')}
+function clientIssue(){var f=function(st){return D.issues.filter(function(i){return i.state===st})[0]};return f('Sent for approval')||f('Approved')||f('Open')||f('Planned')||D.issues.filter(function(i){return i.state==='Published'}).slice(-1)[0]||D.issues[0]}
+var pubOpen=null;
 function renderClient(){
- var l=HP.clientView(subs),can=HP.canAnswerClient(me().role),pr=HP.clientProgress(subs,openIssue().id);
+ var is=clientIssue(),l=HP.clientView(subs,is.id,D.categories),can=HP.canAnswerClient(me().role),pr=HP.clientProgress(subs,is.id),st=is.state,live=st==='Open'||st==='Sent for approval',sent=st==='Sent for approval',ac=HP.approvalCheck(is,subs);
  $('#client-preview').innerHTML=can?'':'<div class="sec"><p class="previewbar" role="status"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3" fill="none" stroke="#111D36" stroke-width="2"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" fill="none" stroke="#111D36" stroke-width="2"/></svg> <strong>Previewing the client view</strong></p></div>';
- var msg=!pr.total?'No stories are selected yet.':pr.allApproved?'All stories approved. The editorial team can lay out the issue.':pr.approved+' of '+pr.total+' stories approved. '+(pr.waiting?pr.waiting+' waiting.':'')+(pr.change?' '+pr.change+' '+(pr.change===1?'change':'changes')+' asked.':'');
- $('#client-intro').innerHTML=plain('This issue',esc(msg).trim(),'Which stories to approve, and what to change first.');
+ var msg;
+ if(st==='Sent for approval')msg=esc(is.label)+' is ready for you. Please approve it by '+dmy(is.approvalDue)+'. '+(pr.allApproved?'All stories approved.':pr.approved+' of '+pr.total+' stories approved.'+(pr.waiting?' '+pr.waiting+' waiting.':'')+(pr.change?' '+pr.change+' '+(pr.change===1?'change':'changes')+' asked.':''));
+ else if(st==='Approved')msg=esc(is.label)+' is approved and locked. The editorial team will publish it on '+dmy(is.publishDate)+'.';
+ else if(st==='Published')msg=esc(is.label)+' was published on '+dmy(is.publishedOn)+'.';
+ else msg=esc(is.label)+' is still being put together ('+pr.total+' '+(pr.total===1?'story':'stories')+' so far). The editorial team will send it to you for approval.'+(is.issueAnswer&&is.issueAnswer.answer==='change'?' You asked for a change: “'+esc(is.issueAnswer.comment)+'”':'');
+ $('#client-intro').innerHTML=plain(esc(is.label),msg);
+ var ih='';
+ if(st==='Sent for approval'){
+  ih='<div class="sec"><div class="card issuebox"><h2>Your answer for '+esc(is.label)+'</h2>'+(askIssue&&can?'<form class="askform" id="f-issue-ask" novalidate><div class="field"><label for="ia-text">What should change?</label><textarea id="ia-text" aria-describedby="ia-err">'+esc(issueText)+'</textarea>'+(issueErr?'<p class="err" id="ia-err" role="alert"><strong>Problem:</strong> '+esc(issueErr.message)+' <span class="fix">'+esc(issueErr.fix)+'</span></p>':'')+'</div><div class="btnrow"><button type="submit" class="btn">Send</button><button type="button" class="btn alt" data-iss-cancel="1">Cancel</button></div></form>':'<div class="btnrow"><button type="button" class="btn" data-iss-ok="1"'+(can&&ac.ok?'':' disabled')+'>Approve issue</button><button type="button" class="btn alt" data-iss-ask="1"'+(can?'':' disabled')+'>Ask for a change</button></div>'+(!can?'<p class="hint">Only the client team can approve</p>':ac.ok?'':'<p class="hint">'+esc(ac.reason?ac.reason.charAt(0).toUpperCase()+ac.reason.slice(1)+'.':'There are no stories yet.')+' Approve each story first, or ask for a change.</p>'))+'</div></div>';
+ }else if(st==='Approved'||st==='Published'){
+  ih='<div class="sec"><p class="notebox okbox"><span aria-hidden="true">✓</span><span>Approved by '+esc(is.issueAnswer?is.issueAnswer.who:'the client team')+(is.issueAnswer?' on '+short(is.issueAnswer.when):'')+'. This issue is locked.</span></p></div>';
+ }
+ ih+='<div class="sec"><details class="card calm" id="np-details"'+(npOpen?' open':'')+'><summary><strong>Preview the whole issue ('+l.length+' '+(l.length===1?'story':'stories')+')</strong></summary>'+newsHtml(is)+'</details></div>';
+ var pubs=D.issues.filter(function(i){return i.state==='Published'});
+ ih+=pubs.length?'<div class="sec"><details class="card calm" id="pub-list"'+(pubOpen?' open':'')+'><summary><strong>Published issues ('+pubs.length+')</strong></summary><div class="pubrows">'+pubs.map(function(i){return '<div class="pubrow"><span><strong>'+esc(i.name)+'</strong><br><span class="meta">Published on '+dmy(i.publishedOn)+'</span></span><button type="button" class="btn alt" data-openpub="'+i.id+'" aria-expanded="'+(pubView===i.id)+'">'+(pubView===i.id?'Close':'Open')+'</button></div>'+(pubView===i.id?newsHtml(i):'')}).join('')+'</div></details></div>':'';
+ $('#client-issue').innerHTML=ih;
  $('#client-list').innerHTML=l.length?l.map(function(s){
   var ans=s.clientAnswer,foot;
-  if(ans){foot='<div class="answer"><p class="arow">'+ansPill(ans.answer)+'<span class="meta">'+short(ans.when)+'</span></p>'+(ans.comment?'<p class="acomment">'+esc(ans.comment)+'</p>':'')+'<button type="button" class="btn alt" data-undo="'+s.ref+'"'+(can?'':' disabled')+'>Change my answer</button></div>'}
+  if(!live)foot=ans?'<div class="answer"><p class="arow">'+ansPill(ans.answer)+'<span class="meta">'+short(ans.when)+'</span></p></div>':'';
+  else if(ans){foot='<div class="answer"><p class="arow">'+ansPill(ans.answer)+'<span class="meta">'+short(ans.when)+'</span></p>'+(ans.comment?'<p class="acomment">'+esc(ans.comment)+'</p>':'')+'<div class="btnrow"><button type="button" class="btn alt" data-undo="'+s.ref+'"'+(can?'':' disabled')+'>Change my answer</button></div></div>'}
   else if(askRef===s.ref&&can){foot='<form class="askform" data-askform="'+s.ref+'" novalidate><div class="field"><label for="ask-'+s.ref+'">What should change?</label><textarea id="ask-'+s.ref+'" aria-describedby="aerr-'+s.ref+'">'+esc(askText)+'</textarea>'+(askErr?'<p class="err" id="aerr-'+s.ref+'" role="alert"><strong>Problem:</strong> '+esc(askErr.message)+' <span class="fix">'+esc(askErr.fix)+'</span></p>':'')+'</div><div class="btnrow"><button type="submit" class="btn">Send</button><button type="button" class="btn alt" data-cancel="1">Cancel</button></div></form>'}
-  else foot='<div class="btnrow"><button type="button" class="btn" data-ok="'+s.ref+'"'+(can?'':' disabled')+'>Approve</button><button type="button" class="btn alt" data-ask="'+s.ref+'"'+(can?'':' disabled')+'>Ask for a change</button></div>'+(can?'':'<p class="hint">Only the client team can approve</p>');
-  return '<article class="card sec"><h2>'+esc(s.title)+'</h2><p class="meta">Byline: '+esc(s.name)+'</p><p class="story">'+esc(s.story)+'</p>'+'<div class="cphotos">'+s.photos.map(function(p){return '<figure class="cphoto"><span class="cimg"><img src="'+esc(p.thumb||'')+'" alt="'+esc(p.caption)+'" onerror="this.parentNode.classList.add(\'missing\');this.remove()"><span class="ph-icon" aria-hidden="true">'+IMG_ICON+'</span></span><figcaption><strong>'+esc(p.caption)+'</strong><span class="meta">Photo credit: '+esc(p.credit||'none given')+'</span><span class="meta">People: '+esc(p.names)+'</span></figcaption></figure>'}).join('')+'</div>'+foot+'</article>'}).join(''):'<p class="card">Nothing has been selected yet. Stories appear here once the editor-in-chief marks them "Selected".</p>';
+  else foot='<div class="btnrow"><button type="button" class="btn" data-ok="'+s.ref+'"'+(can&&sent?'':' disabled')+'>Approve</button><button type="button" class="btn alt" data-ask="'+s.ref+'"'+(can&&sent?'':' disabled')+'>Ask for a change</button></div>'+(!can?'<p class="hint">Only the client team can approve</p>':sent?'':'<p class="hint">You can answer once the editor sends this issue to you.</p>');
+  return '<article class="card sec"><h2>'+esc(s.title)+'</h2><p class="meta">Byline: '+esc(s.name)+' &middot; '+esc(s.category||'No section')+'</p><p class="story">'+esc(s.story)+'</p>'+'<div class="cphotos">'+s.photos.map(function(p){return '<figure class="cphoto"><span class="cimg"><img src="'+esc(p.thumb||'')+'" alt="'+esc(p.caption)+'" onerror="this.parentNode.classList.add(\'missing\');this.remove()"><span class="ph-icon" aria-hidden="true">'+IMG_ICON+'</span></span><figcaption><strong>'+esc(p.caption)+'</strong><span class="meta">Photo credit: '+esc(p.credit||'none given')+'</span><span class="meta">People: '+esc(p.names)+'</span></figcaption></figure>'}).join('')+'</div>'+foot+'</article>'}).join(''):'<p class="card">No stories are accepted for this issue yet. They appear here as soon as the editorial team accepts them.</p>';
 }
+var npOpen=false,pubView=null;
 function clientAct(ref,fn){var x=subs.filter(function(q){return q.ref===ref})[0];if(!x||!HP.canAnswerClient(me().role))return;fn(x);renderClient()}
-$('#view-client').addEventListener('click',function(e){var t=e.target.closest('button');if(!t||t.disabled)return;var now=D.today+'T12:00:00Z';
+$('#view-client').addEventListener('toggle',function(e){if(e.target.id==='np-details')npOpen=e.target.open;if(e.target.id==='pub-list')pubOpen=e.target.open},true);
+$('#view-client').addEventListener('click',function(e){var t=e.target.closest('button');if(!t||t.disabled)return;var now=D.today+'T12:00:00Z',is=clientIssue();
+ if(t.dataset.issOk){if(HP.canAnswerClient(me().role)){HP.answerIssue(is,'approved','',me().name,now,subs);askIssue=false;renderClient()}return}
+ if(t.dataset.openpub){pubView=pubView===t.dataset.openpub?null:t.dataset.openpub;pubOpen=true;renderClient();return}
+ if(t.dataset.issAsk){askIssue=true;issueErr=null;issueText='';renderClient();var ia=$('#ia-text');if(ia)ia.focus();return}
+ if(t.dataset.issCancel){askIssue=false;issueErr=null;renderClient();return}
  if(t.dataset.ok)clientAct(t.dataset.ok,function(x){HP.setClientAnswer(x,'approved','',me().name,now);askRef=null});
  else if(t.dataset.ask){askRef=t.dataset.ask;askErr='';askText='';renderClient();var ta=$('#ask-'+askRef);if(ta)ta.focus()}
  else if(t.dataset.cancel){askRef=null;askErr='';renderClient()}
  else if(t.dataset.undo)clientAct(t.dataset.undo,function(x){HP.clearClientAnswer(x,me().name,now)})});
-$('#view-client').addEventListener('input',function(e){if(e.target.tagName==='TEXTAREA')askText=e.target.value});
-$('#view-client').addEventListener('submit',function(e){e.preventDefault();var ref=e.target.dataset.askform,now=D.today+'T12:00:00Z';
+$('#view-client').addEventListener('input',function(e){if(e.target.id==='ia-text')issueText=e.target.value;else if(e.target.tagName==='TEXTAREA')askText=e.target.value});
+$('#view-client').addEventListener('submit',function(e){e.preventDefault();var now=D.today+'T12:00:00Z';
+ if(e.target.id==='f-issue-ask'){if(!HP.canAnswerClient(me().role))return;var r=HP.answerIssue(clientIssue(),'change',issueText,me().name,now,subs);if(r.ok){askIssue=false;issueErr=null;issueText=''}else issueErr=r;renderClient();return}
+ var ref=e.target.dataset.askform;
  clientAct(ref,function(x){var r=HP.setClientAnswer(x,'change',askText,me().name,now);if(r.ok){askRef=null;askErr='';askText=''}else askErr=r})});
 
 /* ---------- reports ---------- */
@@ -859,26 +1226,28 @@ function renderReports(){
  $('#r-issue').innerHTML=D.issues.map(function(i){return '<option value="'+i.id+'"'+(i.id===rIssue?' selected':'')+'>'+esc(i.name)+'</option>'}).join('');
  $('#r-tabs').innerHTML=RTABS.map(function(t){return '<button type="button" class="tab" data-rt="'+t[0]+'" aria-pressed="'+(rTab===t[0])+'">'+t[1]+'</button>'}).join('');
  var is=curIssue(),sm=HP.issueSummary(is,subs),h='';
- var mine=subs.filter(function(x){return x.issueId===is.id});
+ var mine=subs.filter(function(x){return x.issueId===is.id&&x.status==='Accepted'});
  if(rTab==='planning'){
-  var sel=mine.filter(function(x){return x.status==='Selected'});
-  h=plain('Free space',sm.selectedCount+' selected '+(sm.selectedCount===1?'story fills':'stories fill')+' '+n2(sm.planned)+' of '+is.pages+' pages. '+(sm.over?n2(sm.over)+' pages are over.':n2(sm.gap)+' pages are still empty.'),'Which stories to choose next, and whether to ask for more.')+
-  kpis([kpi(n2(sm.planned),'Pages planned',sm.selectedCount+' selected '+(sm.selectedCount===1?'story':'stories')),kpi(n2(is.pages),'Pages in the issue',esc(is.name)),kpi(n2(sm.over||sm.gap),sm.over?'Pages over':'Pages still empty',sm.over?'Over the space':'Still to fill',HP.deadlineRisk(is,subs,D.today).level==='At risk')])+'<div class="sec">'+tbl([{h:'Submission'},{h:'Section',w:'c-med'},{h:'Pages',w:'c-nar',num:1}],sel.map(function(x){return [esc(x.title),esc(x.category||'Unassigned'),n2(HP.estimatePages(x))]}).concat([['<strong>Planned total</strong>','','<strong>'+n2(sm.planned)+'</strong>'],['<strong>Space in the issue</strong>','','<strong>'+n2(is.pages)+'</strong>'],['<strong>Still empty</strong>','','<strong>'+n2(sm.gap)+'</strong>']]),'Selected stories and planned pages')+'</div>';
+  var sel=HP.orderStories(subs,is.id,D.categories);
+  h=plain(null,sm.acceptedCount+' accepted '+(sm.acceptedCount===1?'story fills':'stories fill')+' '+HP.pagesText(sm.planned)+' of '+HP.pagesText(is.pages)+'. '+(sm.over?HP.pagesText(sm.over)+' over.':HP.pagesText(sm.gap)+' still empty.'))+
+  kpis([kpi(n2(sm.planned),'Pages planned',sm.acceptedCount+' accepted '+(sm.acceptedCount===1?'story':'stories')),kpi(n2(is.pages),'Pages in the issue',esc(is.name)),kpi(n2(sm.over||sm.gap),sm.over?'Pages over':'Pages still empty',sm.over?'Over the space':'Still to fill',HP.deadlineRisk(is,subs,D.today).level==='At risk')])+'<div class="sec">'+tbl([{h:'Story'},{h:'Section',w:'c-med'},{h:'Pages',w:'c-nar',num:1}],sel.map(function(x){return [esc(x.title),esc(x.category||'No section yet'),n2(HP.estimatePages(x))]}).concat([['<strong>Planned total</strong>','','<strong>'+n2(sm.planned)+'</strong>'],['<strong>Space in the issue</strong>','','<strong>'+n2(is.pages)+'</strong>'],['<strong>Still empty</strong>','','<strong>'+n2(sm.gap)+'</strong>']]),'Accepted stories and planned pages')+'</div>';
  }else if(rTab==='status'){
-  h=plain('Where stories are up to','Where every submission for '+esc(is.name)+' stands today, and what the client has answered.','Where to spend review time.')+
-  '<div class="sec">'+tbl([{h:'Status'},{h:'Stories',w:'c-nar',num:1},{h:'Planned pages',w:'c-med',num:1}],HP.STATUSES.map(function(st){var m=mine.filter(function(x){return x.status===st});return [pill(st),String(m.length),n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]}),'Stories by status')+'</div>'+
-  (function(){var pr=HP.clientProgress(subs,is.id);return '<div class="sec"><h2>Client answers on selected stories</h2>'+tbl([{h:'Answer'},{h:'Stories',w:'c-nar',num:1}],[[pill('Approved','Approved'),String(pr.approved)],[pill('Change asked','Change asked'),String(pr.change)],[pill('Waiting','Waiting for the client'),String(pr.waiting)]],'Client answers')+'</div>'})();
+  var ic=HP.inboxCounts(subs);
+  h=plain('Where stories are up to','Where every story stands today, and what the client has answered for '+esc(is.name)+'. The Inbox holds '+ic.total+' '+(ic.total===1?'story':'stories')+': '+ic.waiting+' waiting for a decision and '+ic.changes+' waiting for the writer.')+
+  '<div class="sec">'+tbl([{h:'Status'},{h:'Stories',w:'c-nar',num:1},{h:'Planned pages',w:'c-med',num:1}],HP.STATUSES.map(function(st){var m=st==='Accepted'?mine:subs.filter(function(x){return x.status===st});return [pill(st,st==='Accepted'?'Accepted: '+is.short:st),String(m.length),n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]}),'Stories by status')+'</div>'+
+  (function(){var pr=HP.clientProgress(subs,is.id);return '<div class="sec"><h2>Client answers on accepted stories</h2>'+tbl([{h:'Answer'},{h:'Stories',w:'c-nar',num:1}],[[pill('Approved','Approved'),String(pr.approved)],[pill('Change asked','Change asked'),String(pr.change)],[pill('Waiting','Waiting for the client'),String(pr.waiting)]],'Client answers')+'</div>'})();
  }else if(rTab==='deadline'){
-  var dr=HP.deadlineRisk(is,subs,D.today),und=mine.filter(function(x){return x.status==='New'||x.status==='In review'}).sort(function(a,b){return a.submitted<b.submitted?-1:1});
-  h=plain('Will we meet the deadline?',esc(is.name)+' closes on '+dmy(is.deadline)+'. '+(dr.daysLeft>=0?dr.daysLeft+' days left. ':'It has passed. ')+dr.why,'Whether to chase contributors or move the deadline.')+
-  kpis([kpi(String(dr.daysLeft),'Days left','Closes '+dmy(is.deadline)),kpi(n2(sm.maybe),'Pages in waiting stories',sm.undecidedCount+' stories, New or In review'),kpi(n2(sm.gap),'Pages still empty','Before any choice',dr.level==='At risk')])+'<div class="sec"><p>Sum: '+n2(sm.gap)+' empty pages minus '+n2(sm.maybe)+' waiting pages = '+n2(dr.shortfall)+' pages that stay empty even if every waiting story is chosen.</p><p>Status: '+riskPill(dr.level)+'</p></div><div class="sec"><h2>Waiting for a decision</h2>'+tbl([{h:'Submission'},{h:'Status',w:'c-med'},{h:'Sent',w:'c-nar'}],und.map(function(x){return [esc(x.title),pill(x.status),short(x.submitted)]}),'Stories waiting for a decision, oldest first')+'</div>';
+  var dr=HP.deadlineRisk(is,subs,D.today),und=subs.filter(active).sort(function(a,b){return a.submitted<b.submitted?-1:1});
+  h=plain('Will we meet the deadline?',esc(is.name)+' closes on '+dmy(is.deadline)+'. '+(dr.daysLeft>=0?(dr.daysLeft===1?'1 day left.':dr.daysLeft+' days left.'):'The deadline has passed.'))+
+  kpis([kpi(String(dr.daysLeft),'Days left','Closes '+dmy(is.deadline)),kpi(n2(sm.maybe),'Pages in waiting stories',sm.undecidedCount+' '+(sm.undecidedCount===1?'story':'stories')+' waiting for a decision'),kpi(n2(sm.gap),'Pages still empty','Before any decision',dr.level==='At risk')])+
+  '<div class="sec"><p class="notebox"><span aria-hidden="true">\u2139</span><span>'+esc(dr.sum)+'</span></p></div><div class="sec"><p class="chiprow">Status: '+riskPill(dr.level)+'</p><p class="notebox"><span aria-hidden="true">\u2139</span><span>'+esc(HP.RISK_RULE)+'</span></p></div><div class="sec"><h2>Waiting for a decision</h2>'+tbl([{h:'Story'},{h:'Status',w:'c-med'},{h:'Sent',w:'c-nar'}],und.map(function(x){return [esc(x.title),pill(x.status),short(x.submitted)]}),'Stories waiting for a decision, oldest first')+'</div>';
  }else if(rTab==='consent'){
-  var g=HP.consentGaps(mine);
-  h=plain('Photos missing consent',g.length?g.length+' '+(g.length===1?'submission has':'submissions have')+' photos of people without consent.':'Every photo of people has consent.','Which photos must not be printed yet.')+
-  '<div class="sec">'+tbl([{h:'Submission'},{h:'Byline',w:'c-med'},{h:'Status',w:'c-med'},{h:'Photos',w:'c-nar',num:1}],g.map(function(x){return [esc(x.title),esc(x.name),pill(x.status),String(x.photos.length)]}),'Photos without consent')+'</div>';
+  var g=HP.consentGaps(mine.concat(HP.inbox(subs)));
+  h=plain(null,g.length?g.length+' '+(g.length===1?'story has':'stories have')+' photos of people without consent.':'Every photo of people has consent.')+
+  '<div class="sec">'+tbl([{h:'Story'},{h:'Byline',w:'c-med'},{h:'Status',w:'c-med'},{h:'Photos',w:'c-nar',num:1}],g.map(function(x){return [esc(x.title),esc(x.name),pill(x.status),String(x.photos.length)]}),'Photos without consent')+'</div>';
  }else{
-  h=plain('Who sends stories','Who sends stories, and how many are chosen.','Who to thank, and who to invite again.')+
-  '<div class="sec">'+tbl([{h:'Byline'},{h:'Sent',w:'c-nar',num:1},{h:'Selected',w:'c-nar',num:1},{h:'Not this issue',w:'c-med',num:1},{h:'Latest',w:'c-nar'}],HP.contributorActivity(mine).map(function(c){return [esc(c.name),String(c.submissions),String(c.selected),String(c.notThisIssue),short(c.latest)]}),'Contributor activity')+'</div>';
+  h=plain('Who sends stories','Writers ranked by stories accepted, then stories sent.')+
+  '<div class="sec">'+tbl([{h:'Writer'},{h:'Accepted',w:'c-nar',num:1},{h:'Sent',w:'c-nar',num:1},{h:'Declined',w:'c-med',num:1},{h:'Latest',w:'c-nar'}],HP.contributorActivity(subs).map(function(c){return [esc(c.name),String(c.accepted),String(c.submissions),String(c.declined),short(c.latest)]}),'Writers')+'</div>';
  }
  $('#r-body').innerHTML=h;
 }
@@ -886,27 +1255,25 @@ $('#view-reports').addEventListener('click',function(e){var b=e.target.closest('
 $('#r-issue').addEventListener('change',function(e){rIssue=e.target.value;renderReports()});
 
 /* ---------- admin ---------- */
-var aTab='issues',aErr={},aMsg='';
-var ATABS=[['issues','Issues and deadlines'],['cats','Story sections'],['team','People and access'],['checks','Photo and story checks']];
+var aTab='issues',aErr={},aMsg='',aOk='',editIss=null;
+var ATABS=[['issues','Issues and deadlines'],['cats','Story sections'],['checks','Photo and story checks']];
 function errBox(list){return list&&list.length?'<div class="errbox" role="alert">'+list.map(function(e){return '<p><strong>Problem:</strong> '+esc(e.message)+' <span class="fix">'+esc(e.fix)+'</span></p>'}).join('')+'</div>':''}
 function renderAdmin(){
  $('#a-tabs').innerHTML=ATABS.map(function(t){return '<button type="button" class="tab" data-at="'+t[0]+'" aria-pressed="'+(aTab===t[0])+'">'+t[1]+'</button>'}).join('');
  var h='',e=aErr[aTab]||[];
  if(aTab==='issues'){
-  h=plain('Issues and deadlines','Each issue has a name, a deadline and a page count. Stories are planned against these.','When submissions close, and how much space there is to fill.')+
-  '<div class="sec">'+tbl([{h:'Issue'},{h:'Deadline',w:'c-med'},{h:'Pages',w:'c-nar',num:1},{h:'Status',w:'c-med'}],D.issues.map(function(i){return [esc(i.name),dmy(i.deadline),String(i.pages),pill(i.status==='Open'?'New':'In review',i.status)]}),'Issues')+'</div>'+
+  h=plain(null,'Each issue has a story deadline, a client approval date, a publish date and a page budget. Stories are planned against these.')+
+  '<div class="sec">'+tbl([{h:'Issue',w:'c-issue'},{h:'Story deadline',w:'c-date'},{h:'Client approval',w:'c-date'},{h:'Publish date',w:'c-date'},{h:'Pages',w:'c-pg',num:1},{h:'State'}],D.issues.map(function(i){return [esc(i.name),dmy(i.deadline),dmy(i.approvalDue),dmy(i.publishDate),String(i.pages),chip(i.state,HP.issueStateLabel(i))]}),'Issues')+'</div>'+
+  (function(){var eds=D.issues.filter(HP.issueEditable),ei=eds.filter(function(x){return x.id===editIss})[0]||eds[0];if(!ei)return '<div class="sec"><p class="notebox"><span aria-hidden="true">\u2713</span><span>Every issue is locked, so none can be changed.</span></p></div>';editIss=ei.id;
+  return '<form class="sec card" id="f-edit" novalidate><h2>Change an issue</h2><p class="hint">Only Planned and Open issues can be changed. Once an issue goes to the client it is locked.</p>'+(aOk?'<p class="notebox okbox" role="status"><span aria-hidden="true">\u2713</span><span>'+esc(aOk)+'</span></p>':'')+errBox(aErr.edit||[])+'<div class="field"><label for="e-iss">Issue</label><select id="e-iss">'+eds.map(function(x){return '<option value="'+x.id+'"'+(x.id===ei.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select></div><div class="field"><label for="e-dl">Story deadline</label><input id="e-dl" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off" value="'+toDmy(ei.deadline)+'"></div><div class="field"><label for="e-ap">Client approval due</label><input id="e-ap" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off" value="'+toDmy(ei.approvalDue)+'"></div><div class="field"><label for="e-pd">Publish date</label><input id="e-pd" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off" value="'+toDmy(ei.publishDate)+'"></div><div class="field"><label for="e-pg">Pages</label><input id="e-pg" type="number" min="1" max="100" step="1" value="'+ei.pages+'"></div><button class="btn" type="submit">Save changes</button></form>'})()+
   '<form class="sec card" id="f-issue" novalidate><h2>Add an issue</h2>'+errBox(e)+
-  '<div class="field"><label for="i-name">Issue name</label><input id="i-name" type="text"></div><div class="field"><label for="i-dl">Deadline</label><input id="i-dl" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off"></div><div class="field"><label for="i-pg">Pages</label><input id="i-pg" type="number" min="1" max="100" step="1"></div><button class="btn" type="submit">Add issue</button></form>';
+  '<div class="field"><label for="i-name">Issue name</label><input id="i-name" type="text"></div><div class="field"><label for="i-dl">Story deadline</label><input id="i-dl" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off"></div><div class="field"><label for="i-ap">Client approval due</label><input id="i-ap" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off"></div><div class="field"><label for="i-pd">Publish date</label><input id="i-pd" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off"></div><div class="field"><label for="i-pg">Pages</label><input id="i-pg" type="number" min="1" max="100" step="1"></div><button class="btn" type="submit">Add issue</button></form>';
  }else if(aTab==='cats'){
-  h=plain('Story sections','The sections a story can be filed under.','Which sections the issue has room for.')+
+  h=plain(null,'The sections a story can be filed under.')+
   '<div class="sec">'+tbl([{h:'Section'},{h:'Stories',w:'c-nar',num:1},{h:'',w:'c-med'}],D.categories.map(function(c){var n=subs.filter(function(x){return x.category===c}).length;return [esc(c),String(n),n?'In use':'<button type="button" class="btn sm" data-delcat="'+esc(c)+'">Remove</button>']}),'Categories')+'</div>'+
   '<form class="sec card" id="f-cat" novalidate><h2>Add a category</h2>'+errBox(e)+'<div class="field"><label for="c-name">Category name</label><input id="c-name" type="text"></div><button class="btn" type="submit">Add category</button></form>';
- }else if(aTab==='team'){
-  h=plain('People and access','Each person has one role. The role decides which pages they see and which statuses they can set.','Who may see what, and who signs off.')+
-  '<div class="sec">'+tbl([{h:'Name'},{h:'Email',w:'c-wide'},{h:'Role',w:'c-med'}],D.members.map(function(m){return [esc(m.name),esc(m.email),esc(m.role)]}),'Team members')+'</div>'+
-  '<form class="sec card" id="f-mem" novalidate><h2>Add a team member</h2>'+errBox(e)+'<div class="field"><label for="m-name">Name</label><input id="m-name" type="text"></div><div class="field"><label for="m-email">Email</label><input id="m-email" type="email"></div><div class="field"><label for="m-role">Role</label><select id="m-role">'+HP.ROLES.filter(function(r){return r!=='Contributor'}).map(function(r){return '<option>'+r+'</option>'}).join('')+'</select></div><button class="btn" type="submit">Add member</button></form>';
  }else{
-  h=plain('Photo and story checks','These checks run on every submission. Each one says how to fix a problem in plain words.','Whether the checks are too strict or too loose.')+
+  h=plain(null,'These checks run on every story. Each one says how to fix a problem in plain words.')+
   '<div class="sec"><details class="card calm" id="checks-box"><summary><strong>Checks ('+HP.CHECKS.length+')</strong></summary>'+tbl([{h:'Check',w:'c-med'},{h:'Looks for'},{h:'Runs',w:'c-med'},{h:'Fix message'}],HP.CHECKS.map(function(c){return [esc(c.name),esc(c.looksFor),esc(c.runs),esc(c.fix)]}),'Data checks')+'</details></div>'+
   '<div class="sec card"><h2>Check settings</h2><label class="chk"><input type="checkbox" id="s-open"> Accepting new stories</label><div class="field"><label for="s-strict">Blur strictness</label><select id="s-strict"><option value="relaxed">Relaxed</option><option value="normal">Normal</option><option value="strict">Strict</option></select></div><div class="field"><label for="s-w">Minimum photo width (pixels)</label><input type="number" id="s-w" min="100" step="10"></div><div class="field"><label for="s-h">Minimum photo height (pixels)</label><input type="number" id="s-h" min="100" step="10"></div></div>';
  }
@@ -916,24 +1283,49 @@ function renderAdmin(){
 $('#view-admin').addEventListener('click',function(e){var b=e.target.closest('[data-at]');if(b){aTab=b.dataset.at;renderAdmin();return}
  var d=e.target.closest('[data-delcat]');if(d){D.categories=D.categories.filter(function(c){return c!==d.dataset.delcat});renderAdmin()}});
 $('#view-admin').addEventListener('submit',function(e){e.preventDefault();var id=e.target.id;
- if(id==='f-issue'){var i={name:$('#i-name').value,deadline:parseDmy($('#i-dl').value),pages:$('#i-pg').value},er=HP.validateIssue(i,D.issues,D.today);aErr.issues=er;
-  if(!er.length){D.issues.push({id:'i'+(D.issues.length+1),name:HP.clean(i.name),deadline:i.deadline,pages:Number(i.pages),status:'Planned'});aErr.issues=[]}}
+ if(id==='f-issue'){aOk='';var i={name:$('#i-name').value,deadline:parseDmy($('#i-dl').value),approvalDue:parseDmy($('#i-ap').value),publishDate:parseDmy($('#i-pd').value),pages:$('#i-pg').value},er=HP.validateIssue(i,D.issues,D.today);aErr.issues=er;
+  if(!er.length){var nm=HP.clean(i.name);D.issues.push({id:'i'+(D.issues.length+1),name:nm,label:nm.replace(/ issue$/i,''),short:nm.replace(/ issue$/i,'').replace(/^(\w{3})\w*/,'$1'),deadline:i.deadline,approvalDue:i.approvalDue,publishDate:i.publishDate,pages:Number(i.pages),state:'Planned'});aErr.issues=[]}}
+ if(id==='f-edit'){var iss=issById($('#e-iss').value),er2=HP.updateIssue(iss,{name:iss.name,deadline:parseDmy($('#e-dl').value),approvalDue:parseDmy($('#e-ap').value),publishDate:parseDmy($('#e-pd').value),pages:$('#e-pg').value},D.issues,D.today);aErr.edit=er2.ok?[]:er2.errors;aOk=er2.ok?iss.name+' has been updated.':'';editIss=iss.id}
  if(id==='f-cat'){var r=HP.validateCategory($('#c-name').value,D.categories);if(r.ok){D.categories.push(r.name);aErr.cats=[]}else aErr.cats=[{message:r.message,fix:r.fix}]}
- if(id==='f-mem'){var m={name:$('#m-name').value,email:$('#m-email').value,role:$('#m-role').value},er2=HP.validateMember(m,D.members);aErr.team=er2;
-  if(!er2.length){D.members.push({name:HP.clean(m.name),email:HP.clean(m.email),role:m.role});fillWho($('#who').value);aErr.team=[]}}
  renderAdmin()});
 $('#view-admin').addEventListener('change',function(e){var t=e.target;
+ if(t.id==='e-iss'){editIss=t.value;aErr.edit=[];aOk='';renderAdmin();return}
  if(t.id==='s-open')S.submissionsOpen=t.checked;
  if(t.id==='s-strict')S.strictness=t.value;
  if(t.id==='s-w')S.minWidth=Number(t.value)||S.minWidth;
  if(t.id==='s-h')S.minHeight=Number(t.value)||S.minHeight});
+/* ---------- users and access ---------- */
+var uErr=[],uMsg='',confirmRef=null,uTblErr=null;
+function renderUsers(){
+ var meU=me(),rows=D.users.map(function(u){
+  var self=u.email===meU.email,removed=u.status==='Removed';
+  var role=removed||self?esc(u.role)+(self?' <span class="meta">(you)</span>':''):'<select aria-label="Role for '+esc(u.name)+'" data-urole="'+esc(u.email)+'">'+HP.ROLES.filter(function(r){return r!=='Contributor'}).map(function(r){return '<option'+(r===u.role?' selected':'')+'>'+r+'</option>'}).join('')+'</select>';
+  var act=removed||self?'':(confirmRef===u.email?'<span class="confirmrow"><button type="button" class="btn sm nowrapbtn" data-uremove-yes="'+esc(u.email)+'">Yes, remove</button><button type="button" class="btn alt sm nowrapbtn" data-uremove-no="1">Cancel</button></span>':'<button type="button" class="btn alt sm" data-uremove="'+esc(u.email)+'">Remove</button>');
+  return [esc(u.name),'<span class="email" title="'+esc(u.email)+'">'+esc(u.email)+'</span>',role,pill(u.status==='Active'?'Accepted':u.status==='Invited'?'In review':'Declined',u.status),u.lastActive?short(u.lastActive):'Never',act];
+ });
+ var conf=confirmRef?(function(){var u=HP.findUser(D.users,confirmRef);return '<p class="notebox flagbox" role="alert"><span aria-hidden="true">⚠</span><span>Remove '+esc(u.name)+'? They will be blocked straight away. Choose Yes, remove in their row to confirm.</span></p>'})():'';
+ $('#u-body').innerHTML=plain('Who can sign in','Each person has one role, and the role decides what they can see. The table shows when each person last opened the page.')+
+ (uMsg?'<div class="sec"><p class="notebox okbox" role="status"><span aria-hidden="true">✓</span><span>'+esc(uMsg)+'</span></p></div>':'')+(uTblErr?'<div class="sec">'+errBox([uTblErr])+'</div>':'')+conf+
+ '<div class="sec">'+tbl([{h:'Name',w:'c-name'},{h:'Email',w:'c-email'},{h:'Role',w:'c-role'},{h:'Status',w:'c-stat'},{h:'Last active',w:'c-last'},{h:'',w:'c-act'}],rows,'Users')+'</div>'+
+ '<form class="sec card" id="f-invite" novalidate><h2>Invite someone</h2>'+errBox(uErr)+
+ '<div class="field"><label for="u-name">Name</label><input id="u-name" type="text"></div><div class="field"><label for="u-email">Email</label><input id="u-email" type="email"></div><div class="field"><label for="u-role">Role</label><select id="u-role">'+HP.ROLES.filter(function(r){return r!=='Contributor'}).map(function(r){return '<option>'+r+'</option>'}).join('')+'</select></div><button class="btn" type="submit">Invite</button></form>'+
+ '<div class="sec"><h2>What each role can see and do</h2>'+tbl([{h:'Role',w:'c-med'},{h:'Sign-in',w:'c-med'},{h:'Can see'},{h:'Can do'}],HP.ROLE_TABLE.map(function(r){return [esc(r.role),esc(r.signIn),esc(r.sees),esc(r.does)]}),'Roles')+'</div>';
+}
+$('#view-users').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;uMsg='';uTblErr=null;
+ if(b.dataset.uremove){confirmRef=b.dataset.uremove}
+ else if(b.dataset.uremoveNo){confirmRef=null}
+ else if(b.dataset.uremoveYes){var r=HP.removeUser(D.users,b.dataset.uremoveYes,me().email);confirmRef=null;uTblErr=null;uMsg=r.ok?'User removed. They are blocked now.':'';if(!r.ok)uTblErr={message:r.message,fix:r.fix}}
+ else return;
+ renderUsers()});
+$('#view-users').addEventListener('change',function(e){var t=e.target;if(!t.dataset.urole)return;var r=HP.changeRole(D.users,t.dataset.urole,t.value,me().email);uTblErr=r.ok?null:{message:r.message,fix:r.fix};uMsg=r.ok?'Role changed. It takes effect now.':'';renderUsers()});
+$('#view-users').addEventListener('submit',function(e){e.preventDefault();var r=HP.inviteUser(D.users,{name:$('#u-name').value,email:$('#u-email').value,role:$('#u-role').value},D.today);uMsg='';
+ if(r.ok){uErr=[];uMsg='Invitation sent to '+r.user.email+'. They show as Invited until they sign in.'}else uErr=r.errors;renderUsers()});
 $('#today').addEventListener('change',function(){D.today=$('#today').value||D.today;show(curView)});
 
 $('#reset').addEventListener('click',function(){$('#demo-tools').open=false;init();renderPhotos();show('form')});
 
 init();renderPhotos();
-$('#who').addEventListener('change',function(){show(curView)});
-var h=(location.hash||'').replace('#','');if(h==='client'){$('#who').value='Jonas Pike'}show(['form','team','client','reports','admin'].indexOf(h)>=0?h:'form');
+var h=(location.hash||'').replace('#','');show(VIEWS.indexOf(h)>=0&&h!=='thanks'?h:'form');
 window.__demo={getSubs:function(){return subs},getData:function(){return D}};
 })();
 </script>

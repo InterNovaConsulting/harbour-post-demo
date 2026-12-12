@@ -1,16 +1,32 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><base target="_top"><meta charset="utf-8">
-<style>body{font-family:'Open Sans',Arial,sans-serif;max-width:60rem;margin:1rem auto;padding:0 1rem}h1{font-family:'Cormorant Garamond',Georgia,serif;color:#1F3A4D}.s{border:1px solid #CBD3D6;border-radius:6px;padding:.8rem;margin:.6rem 0}.chip{border:1px solid #7A4B00;color:#7A4B00;border-radius:12px;padding:0 .5rem;font-size:.85rem;margin-right:.3rem}</style>
+<style>body{font-family:'Open Sans',Arial,sans-serif;max-width:60rem;margin:1rem auto;padding:0 1rem;color:#262626}h1,h2{font-family:'Cormorant Garamond',Georgia,serif;color:#111D36}.fig{font-family:'Open Sans',Arial,sans-serif;font-variant-numeric:lining-nums tabular-nums}.s{border:1px solid #B7F1EE;border-radius:8px;padding:1rem;margin:1rem 0;background:#fff}.chip{border:2px solid #111D36;border-radius:20px;padding:0 .6rem;font-size:.9rem;font-weight:700;margin-right:.3rem}button{font:inherit;font-weight:700;min-height:44px;padding:.4rem 1rem;border-radius:6px;border:2px solid #111D36;background:#fff;color:#111D36;cursor:pointer;margin:.25rem .25rem .25rem 0}button.primary{background:#111D36;color:#fff}.err{color:#9B2335;font-weight:700}</style>
 <?!= include('Checks') ?></head><body>
-<h1>Team page</h1><p>Filter: <select id="fs"></select> <label><input type="checkbox" id="rep"> Possible repeats only</label></p><div id="list">Loading...</div>
+<h1>Editorial team</h1>
+<p><button id="t-inbox">Inbox</button><button id="t-issues">Issues</button><button id="t-declined">Declined</button></p>
+<div id="main">Loading...</div>
 <script>
-var subs=[];function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-document.getElementById('fs').innerHTML='<option value="all">All</option>'+HP.STATUSES.map(function(s){return '<option>'+s+'</option>'}).join('');
-function draw(){var f=document.getElementById('fs').value,l=HP.filterSubs(subs,{status:f,repeatOnly:document.getElementById('rep').checked});
- document.getElementById('list').innerHTML=l.map(function(s){return '<div class="s"><b>'+esc(s.title)+'</b> ('+esc(s.ref)+', '+esc(s.name)+')<br>'+(s.repeats.length?'<span class="chip">Possible repeat of '+esc(s.repeats.join(', '))+'</span>':'')+s.flags.map(function(x){return '<span class="chip">'+esc(x)+'</span>'}).join('')+
- '<br><select data-r="'+esc(s.ref)+'">'+HP.STATUSES.map(function(t){return '<option'+(t===s.status?' selected':'')+'>'+t+'</option>'}).join('')+'</select> <a href="'+esc(s.folderUrl)+'" target="_blank">Photos folder</a>'+
- '<ul>'+s.log.map(function(g){return '<li>'+esc(g.when)+': '+esc(g.who)+' '+esc(g.from)+' to '+esc(g.to)+'</li>'}).join('')+'</ul></div>'}).join('')||'No stories match.'}
-function load(){google.script.run.withSuccessHandler(function(r){subs=r;draw()}).listForTeam()}
-document.addEventListener('change',function(e){var r=e.target.dataset.r;if(r)google.script.run.withSuccessHandler(function(x){if(!x.ok)alert(x.message);load()}).setStatus(r,e.target.value);else draw()});
-load();
+var subs=[],issues=[],tab='inbox',cur='jan-2027',msg='';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function iss(id){return issues.filter(function(i){return i.id===id})[0]}
+function label(s){return s.status==='Accepted'?'Accepted: '+(iss(s.issueId)||{short:'no issue'}).short:s.status}
+function story(s){var open=issues.filter(HP.issueEditable);var h='<div class="s"><h2>'+esc(s.title)+'</h2><p><span class="chip">'+esc(label(s))+'</span> '+esc(s.name)+' ('+esc(s.ref)+')'+(s.repeats.length?' <span class="chip">Possible repeat of '+esc(s.repeats.join(', '))+'</span>':'')+s.flags.map(function(x){return '<span class="chip">'+esc(x)+'</span>'}).join('')+'</p><p><a href="'+esc(s.folderUrl)+'" target="_blank">Photos folder</a></p>';
+ if(s.status==='New'||s.status==='In review'){h+=(s.status==='New'?'<button data-a="review" data-r="'+esc(s.ref)+'">Start review</button>':'')+'<select id="is-'+esc(s.ref)+'">'+open.map(function(i){return '<option value="'+i.id+'">'+esc(i.name)+'</option>'}).join('')+'</select><button class="primary" data-a="accept" data-r="'+esc(s.ref)+'">Accept for issue</button><br><label>Note for the writer <input id="n-'+esc(s.ref)+'"></label><button data-a="changes" data-r="'+esc(s.ref)+'">Ask the writer for changes</button><button data-a="decline" data-r="'+esc(s.ref)+'">Decline</button>'}
+ if(s.status==='Accepted'&&HP.issueEditable(iss(s.issueId)))h+='<select id="mv-'+esc(s.ref)+'">'+open.filter(function(i){return i.id!==s.issueId}).map(function(i){return '<option value="'+i.id+'">'+esc(i.name)+'</option>'}).join('')+'</select><button data-a="move" data-r="'+esc(s.ref)+'">Move to another issue</button><button data-up="'+esc(s.ref)+'">Move up</button><button data-down="'+esc(s.ref)+'">Move down</button>';
+ return h+'<ul>'+s.log.map(function(g){return '<li>'+esc(g.when)+': '+esc(g.who)+' '+esc(g.note||g.from+' to '+g.to)+'</li>'}).join('')+'</ul></div>'}
+function draw(){var h='<p>'+esc(msg)+'</p>';
+ if(tab==='inbox')h+=HP.inbox(subs).map(story).join('')||'<p>The Inbox is empty.</p>';
+ else if(tab==='declined')h+=subs.filter(function(s){return s.status==='Declined'}).map(story).join('')||'<p>Nothing declined.</p>';
+ else{var is=iss(cur)||issues[0];h+=issues.map(function(i){return '<button data-iss="'+i.id+'">'+esc(i.short)+'</button>'}).join('')+'<div class="s"><h2>'+esc(HP.issueHeadline(is,subs,new Date().toISOString().slice(0,10)))+'</h2><p><span class="chip">'+esc(HP.issueStateLabel(is))+'</span></p>'+(is.state==='Open'?'<button class="primary" data-send="'+is.id+'">Send issue for approval</button>':'')+(is.state==='Approved'?'<button class="primary" data-pub="'+is.id+'">Mark as published</button>':'')+'</div>'+HP.orderStories(subs,is.id,sections).map(story).join('')}
+ document.getElementById('main').innerHTML=h}
+var sections=['Community news','Events','Clubs and groups','Notices'];
+function load(){google.script.run.withSuccessHandler(function(l){issues=l;google.script.run.withSuccessHandler(function(r){subs=r;draw()}).listForTeam()}).listIssues()}
+function done(r){msg=r&&r.ok===false?r.message+' '+(r.fix||''):'';load()}
+document.addEventListener('click',function(e){var t=e.target,d=t.dataset,g=google.script.run.withSuccessHandler(done);
+ if(t.id&&t.id.indexOf('t-')===0){tab=t.id.slice(2);draw();return}
+ if(d.iss){cur=d.iss;draw();return}
+ if(d.send)return g.sendIssueForApproval(d.send);if(d.pub)return g.publishIssue(d.pub);
+ if(d.up)return g.moveInOrder(d.up,-1);if(d.down)return g.moveInOrder(d.down,1);
+ if(d.a){var r=d.r;if(d.a==='review')g.decide(r,'review','');else if(d.a==='accept')g.decide(r,'accept',document.getElementById('is-'+r).value);else if(d.a==='move')g.decide(r,'move',document.getElementById('mv-'+r).value);else g.decide(r,d.a,document.getElementById('n-'+r).value)}});
+document.getElementById('t-inbox').click();load();
 </script></body></html>

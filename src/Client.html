@@ -11,13 +11,13 @@ article{background:#fff;border:1px solid #B7F1EE;border-radius:8px;padding:1.5re
 textarea{width:100%;font:inherit;min-height:6rem;border:2px solid #007B80;border-radius:6px;padding:.6rem}
 .err{color:#9B2335;font-weight:700}
 </style></head><body>
-<h1>Selected stories</h1><p id="progress"></p><div id="list">Loading...</div>
+<h1>Issue to approve</h1><p id="progress"></p><div id="issue"></div><div id="list">Loading...</div>
 <script>
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-var items=[];
+var items=[],issue=null;
 function render(){
   var a=items.filter(function(s){return s.clientAnswer&&s.clientAnswer.answer==='approved'}).length;
-  document.getElementById('progress').textContent=!items.length?'Nothing selected yet.':a===items.length?'All stories approved. The editorial team can lay out the issue.':a+' of '+items.length+' stories approved. '+(items.length-a)+' waiting.';
+  document.getElementById('progress').textContent=!items.length?'Nothing accepted yet.':a===items.length?'All stories approved. The editorial team can lay out the issue.':a+' of '+items.length+' stories approved. '+(items.length-a)+' waiting.';
   document.getElementById('list').innerHTML=items.map(function(s){
     var ans=s.clientAnswer,foot;
     if(ans)foot='<p><span class="pill '+(ans.answer==='approved'?'ok">Approved':'ask">Change asked')+'</span> '+esc(String(ans.when).slice(0,10))+'</p>'+(ans.comment?'<p>'+esc(ans.comment)+'</p>':'')+'<button data-undo="'+esc(s.ref)+'">Change my answer</button>';
@@ -25,9 +25,15 @@ function render(){
     return '<article><h2>'+esc(s.title)+'</h2><p>Byline: '+esc(s.name)+'</p><p style="white-space:pre-wrap">'+esc(s.story)+'</p>'+s.photos.map(function(p){return '<p><i>'+esc(p.caption)+'</i> Photo credit: '+esc(p.credit)+'. People: '+esc(p.names)+'</p>'}).join('')+foot+'</article>';
   }).join('');
 }
-function load(){google.script.run.withSuccessHandler(function(l){items=l;render()}).listForClient()}
+function drawIssue(){var el=document.getElementById('issue');if(!issue){el.innerHTML='';return}
+  if(issue.state==='Sent for approval')el.innerHTML='<article><h2>'+esc(issue.label)+'</h2><p>Please approve by '+esc(issue.approvalDue)+'.</p><button class="primary" data-iok="1">Approve issue</button> <button data-iask="1">Ask for a change</button><div id="iask"></div></article>';
+  else el.innerHTML='<article><h2>'+esc(issue.label)+'</h2><p>'+(issue.state==='Approved'||issue.state==='Published'?'Approved and locked.':'The editorial team will send this issue to you for approval.')+'</p></article>'}
+function load(){google.script.run.withSuccessHandler(function(r){items=r.stories;issue=r.issue;drawIssue();render()}).listForClient()}
 function done(r){if(r&&r.ok===false)alert(r.message+' '+(r.fix||''));load()}
 document.addEventListener('click',function(e){var t=e.target,ref;
+  if(t.dataset.iok)google.script.run.withSuccessHandler(done).answerIssue(issue.id,'approved','');
+  if(t.dataset.iask)document.getElementById('iask').innerHTML='<p><label for="ic">What should change?</label></p><textarea id="ic"></textarea><p><button class="primary" data-isend="1">Send</button></p>';
+  if(t.dataset.isend)google.script.run.withSuccessHandler(done).answerIssue(issue.id,'change',document.getElementById('ic').value);
   if((ref=t.dataset.ok))google.script.run.withSuccessHandler(done).setClientAnswer(ref,'approved','');
   if((ref=t.dataset.undo))google.script.run.withSuccessHandler(done).clearClientAnswer(ref);
   if((ref=t.dataset.ask))document.getElementById('ask-'+ref).innerHTML='<p><label for="c-'+ref+'">What should change?</label></p><textarea id="c-'+ref+'"></textarea><p><button class="primary" data-send="'+ref+'">Send</button> <button data-cancel="'+ref+'">Cancel</button></p>';

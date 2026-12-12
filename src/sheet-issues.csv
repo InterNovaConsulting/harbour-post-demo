@@ -1,0 +1,4 @@
+Id,Name,Label,Short,StoryDeadline,ClientApprovalDue,PublishDate,Pages,State,PublishedOn,SentOn,IssueAnswer,IssueComment,IssueAnswerWhen,IssueAnswerBy
+dec-2026,December 2026 issue,December 2026,Dec 2026,2026-11-20,2026-11-24,2026-12-02,6,Published,2026-12-02,,,,,
+jan-2027,January 2027 issue,January 2027,Jan 2027,2026-12-18,2026-12-22,2027-01-02,6,Open,,,,,,
+feb-2027,February 2027 issue,February 2027,Feb 2027,2027-01-15,2027-01-19,2027-02-01,6,Planned,,,,,,

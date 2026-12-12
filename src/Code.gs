@@ -14,9 +14,16 @@
  */
 
 var TABS = {
-  subs: 'Submissions', log: 'Log', settings: 'Settings'
+  subs: 'Submissions', log: 'Log', settings: 'Settings', users: 'Users', issues: 'Issues'
 };
-var SUB_HEADERS = ['Ref', 'Token', 'Submitted', 'Name', 'Email', 'Title', 'Story', 'Status', 'Photos', 'PhotoFlags', 'PossibleRepeatOf', 'FolderUrl', 'PhotosJson', 'ClientAnswer', 'ClientComment', 'ClientAnswerWhen', 'ClientAnswerBy'];
+var SUB_HEADERS = ['Ref', 'Token', 'Submitted', 'Name', 'Email', 'Title', 'Story', 'Status', 'Photos', 'PhotoFlags', 'PossibleRepeatOf', 'FolderUrl', 'PhotosJson', 'ClientAnswer', 'ClientComment', 'ClientAnswerWhen', 'ClientAnswerBy', 'IssueId', 'Section', 'Pages', 'StoryOrder', 'DecisionNote', 'FlagsChecked'];
+var ISSUE_HEADERS = ['Id', 'Name', 'Label', 'Short', 'StoryDeadline', 'ClientApprovalDue', 'PublishDate', 'Pages', 'State', 'PublishedOn', 'SentOn', 'IssueAnswer', 'IssueComment', 'IssueAnswerWhen', 'IssueAnswerBy'];
+var FIRST_ISSUES = [
+  ['dec-2026', 'December 2026 issue', 'December 2026', 'Dec 2026', '2026-11-20', '2026-11-24', '2026-12-02', 6, 'Published', '2026-12-02', '', 'approved', '', '2026-11-24T10:00:00Z', 'Jonas Pike'],
+  ['jan-2027', 'January 2027 issue', 'January 2027', 'Jan 2027', '2026-12-18', '2026-12-22', '2027-01-02', 6, 'Open', '', '', '', '', '', ''],
+  ['feb-2027', 'February 2027 issue', 'February 2027', 'Feb 2027', '2027-01-15', '2027-01-19', '2027-02-01', 6, 'Planned', '', '', '', '', '', '']
+];
+var USER_HEADERS = ['Name', 'Email', 'Role', 'Status', 'LastActive'];
 var LOG_HEADERS = ['When', 'Ref', 'Who', 'From', 'To', 'Note'];
 var SETTING_ROWS = [
   ['submissionsOpen', 'TRUE', 'Off switch. FALSE closes the form.'],
@@ -27,9 +34,10 @@ var SETTING_ROWS = [
   ['maxFileMB', 10, 'Biggest photo in MB'],
   ['minStoryWords', 40, 'Fewest words in a story'],
   ['maxStoryWords', 800, 'Most words in a story'],
-  ['teamEmails', 'sam.calder@example.com, rhea.lindqvist@example.com', 'Who can open the team page (comma separated)'],
-  ['clientEmails', 'editor@client.example.com', 'Who can open the client page (comma separated)']
+  ['sections', 'Community news, Events, Clubs and groups, Notices', 'Story sections, in print order']
 ];
+// First users. The people who run setup() become the first Admin by editing this row, then use Users and access.
+var FIRST_USERS = [['Ilse Verhoeven', 'ilse.verhoeven@example.com', 'Admin', 'Active', '']];
 
 function setup() {
   var ss = SpreadsheetApp.create('Harbour Post tracker');
@@ -37,6 +45,10 @@ function setup() {
   var s2 = ss.insertSheet(TABS.log); s2.appendRow(LOG_HEADERS); s2.setFrozenRows(1);
   var s3 = ss.insertSheet(TABS.settings); s3.appendRow(['Setting', 'Value', 'What it does']);
   SETTING_ROWS.forEach(function (r) { s3.appendRow(r); });
+  var s4 = ss.insertSheet(TABS.users); s4.appendRow(USER_HEADERS); s4.setFrozenRows(1);
+  FIRST_USERS.forEach(function (r) { s4.appendRow(r); });
+  var s5 = ss.insertSheet(TABS.issues); s5.appendRow(ISSUE_HEADERS); s5.setFrozenRows(1);
+  FIRST_ISSUES.forEach(function (r) { s5.appendRow(r); });
   var folder = DriveApp.createFolder('Harbour Post submissions');
   var props = PropertiesService.getScriptProperties();
   props.setProperty('SHEET_ID', ss.getId());
@@ -54,31 +66,36 @@ function getSettings_() {
   var rows = sheet_(TABS.settings).getDataRange().getValues(), o = {};
   rows.slice(1).forEach(function (r) { if (r[0]) o[r[0]] = r[1]; });
   var s = HP.mergeSettings(o);
-  s.teamEmails = list_(o.teamEmails); s.clientEmails = list_(o.clientEmails);
   return s;
 }
-function list_(v) { return String(v || '').split(/[,;\s]+/).map(function (x) { return x.toLowerCase(); }).filter(Boolean); }
-
 function who_() { return String(Session.getActiveUser().getEmail() || '').toLowerCase(); }
-// Fails closed: a blank email (not signed in) never matches.
-function isTeam_() { var w = who_(); return !!w && getSettings_().teamEmails.indexOf(w) >= 0; }
-function isClient_() { var w = who_(); return !!w && (getSettings_().clientEmails.indexOf(w) >= 0 || isTeam_()); }
+
+/** The signed-in person's role, read from the Users tab on EVERY call. The page is never trusted.
+ *  A blank email, an unknown email or a removed user gets null (fails closed). Contributors have no sign-in. */
+function users_() {
+  return sheet_(TABS.users).getDataRange().getValues().slice(1).map(function (r) { return { name: r[0], email: r[1], role: r[2], status: r[3], lastActive: r[4] }; });
+}
+function role_() { var w = who_(); return w ? HP.roleOf(users_(), w) : null; }
+function require_(view) { if (!HP.canAccess(role_() || 'Contributor', view)) throw new Error('Not allowed.'); }
+function isTeam_() { return HP.canAccess(role_() || 'Contributor', 'team'); }
+function isClient_() { return HP.canAccess(role_() || 'Contributor', 'client'); }
 
 function doGet(e) {
   var page = (e && e.parameter && e.parameter.page) || 'form';
   var file = { form: 'Form', team: 'Team', client: 'Client' }[page] || 'Form';
   if (page === 'team' && !isTeam_()) return deny_();
   if (page === 'client' && !isClient_()) return deny_();
+  if (page !== 'form') touch_();
   var t = HtmlService.createTemplateFromFile(file);
   t.settings = page === 'form' ? publicSettings_() : {};
   return t.evaluate().setTitle('The Harbour Post').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 function deny_() {
-  return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">This page is for the Harbour Post team. Please sign in with the Google account the team shared it with.</p>');
+  return HtmlService.createHtmlOutput('<p style="font-family:sans-serif">You don\'t have access to this. Ask your admin.</p>');
 }
 function include(name) { return HtmlService.createHtmlOutputFromFile(name).getContent(); }
 function publicSettings_() {
-  var s = getSettings_(); delete s.teamEmails; delete s.clientEmails; return s;
+  return getSettings_();
 }
 
 /** Called from the form. payload = { token, name, email, title, story, namesReread, photos:[{name,mime,size,width,height,sharpness,caption,credit,names,consent,blurConfirmed,data(base64)}] } */
@@ -124,83 +141,214 @@ function submitStory(payload) {
 
 function rowToSub_(r) {
   var meta = []; try { meta = JSON.parse(r[12] || '[]'); } catch (e) { meta = []; }
-  return { ref: r[0], submitted: r[2], name: r[3], email: r[4], title: r[5], story: r[6], status: r[7], photoCount: r[8], flags: r[9] ? String(r[9]).split('; ') : [], repeats: r[10] ? String(r[10]).split(', ') : [], folderUrl: r[11], photos: meta,
-    clientAnswer: r[13] ? { answer: r[13], comment: r[14] || '', when: r[15], who: r[16] } : null };
+  return { ref: r[0], token: r[1], submitted: r[2], name: r[3], email: r[4], title: r[5], story: r[6], status: r[7], photoCount: r[8], flags: r[9] ? String(r[9]).split('; ') : [], repeats: r[10] ? String(r[10]).split(', ') : [], folderUrl: r[11], photos: meta,
+    clientAnswer: r[13] ? { answer: r[13], comment: r[14] || '', when: r[15], who: r[16] } : null,
+    issueId: r[17] || null, category: r[18] || '', pages: r[19] ? Number(r[19]) : undefined, order: r[20] ? Number(r[20]) : 0, decisionNote: r[21] || '', flagsChecked: r[22] === true || r[22] === 'TRUE' };
 }
+function sections_() { return String(getSettings_().sections || '').split(',').map(function (x) { return HP.clean(x); }).filter(Boolean); }
+function issueFromRow_(r) {
+  return { id: r[0], name: r[1], label: r[2], short: r[3], deadline: r[4], approvalDue: r[5], publishDate: r[6], pages: Number(r[7]), state: r[8], publishedOn: r[9] || '', sentOn: r[10] || '',
+    issueAnswer: r[11] ? { answer: r[11], comment: r[12] || '', when: r[13], who: r[14] } : null };
+}
+function issues_() { return sheet_(TABS.issues).getDataRange().getValues().slice(1).map(issueFromRow_); }
+function allSubs_() { return sheet_(TABS.subs).getDataRange().getValues().slice(1).map(rowToSub_); }
+function writeIssue_(issue) {
+  var sh = sheet_(TABS.issues), rows = sh.getDataRange().getValues(), i, a = issue.issueAnswer;
+  for (i = 1; i < rows.length; i++) if (rows[i][0] === issue.id) {
+    sh.getRange(i + 1, 9, 1, 7).setValues([[issue.state, issue.publishedOn || '', issue.sentOn || '', a ? a.answer : '', a ? HP.safeCell(a.comment) : '', a ? a.when : '', a ? a.who : '']]); return;
+  }
+}
+/** Writes one story back, and any log lines the shared code added. */
+function writeSub_(sub, logBefore) {
+  var sh = sheet_(TABS.subs), rows = sh.getDataRange().getValues(), i, a = sub.clientAnswer;
+  for (i = 1; i < rows.length; i++) if (rows[i][0] === sub.ref) {
+    sh.getRange(i + 1, 8).setValue(sub.status);
+    sh.getRange(i + 1, 14, 1, 4).setValues([[a ? a.answer : '', a ? HP.safeCell(a.comment) : '', a ? a.when : '', a ? a.who : '']]);
+    sh.getRange(i + 1, 18, 1, 6).setValues([[sub.issueId || '', sub.category || '', sub.pages || '', sub.order || '', HP.safeCell(sub.writerNote || sub.declineReason || ''), sub.flagsChecked ? 'TRUE' : '']]);
+    if (sub.photos) sh.getRange(i + 1, 13).setValue(JSON.stringify(sub.photos));
+    break;
+  }
+  (sub.log || []).slice(logBefore || 0).forEach(function (l) { sheet_(TABS.log).appendRow([l.when, sub.ref, l.who, l.from || '', l.to || '', HP.safeCell(l.note || '')]); });
+}
+function findSub_(ref) {
+  var all = allSubs_(), i; for (i = 0; i < all.length; i++) if (all[i].ref === ref) { all[i].log = []; all[i].writerNote = all[i].status === 'Changes asked' ? all[i].decisionNote : ''; return { sub: all[i], all: all }; }
+  return null;
+}
+function locked_(fn) { var lock = LockService.getScriptLock(); lock.waitLock(30000); try { return fn(); } finally { lock.releaseLock(); } }
+var NOT_FOUND_ = { ok: false, message: 'No story with that reference.' };
 
 function listForTeam() {
-  if (!isTeam_()) throw new Error('Not allowed.');
+  require_('team');
   var logs = sheet_(TABS.log).getDataRange().getValues().slice(1);
-  return sheet_(TABS.subs).getDataRange().getValues().slice(1).map(function (r) {
-    var s = rowToSub_(r);
+  return allSubs_().map(function (s) {
     s.log = logs.filter(function (l) { return l[1] === s.ref; }).map(function (l) { return { when: l[0], who: l[2], from: l[3], to: l[4], note: l[5] || '' }; });
     return s;
   });
 }
+function listIssues() { if (!isTeam_() && !isClient_()) throw new Error('Not allowed.'); return issues_(); }
 
-function listForClient() {
+/** The client team sees one issue at a time: the one sent for approval, else the approved one. Accepted stories only, in print order, no email. */
+function listForClient(issueId) {
   if (!isClient_()) throw new Error('Not allowed.');
-  var all = sheet_(TABS.subs).getDataRange().getValues().slice(1).map(rowToSub_);
-  return HP.clientView(all); // Selected only, no email
+  var list = issues_(), is = list.filter(function (i) { return i.id === issueId; })[0] ||
+    list.filter(function (i) { return i.state === 'Sent for approval'; })[0] || list.filter(function (i) { return i.state === 'Approved'; })[0] || list.filter(function (i) { return i.state === 'Open'; })[0];
+  if (!is) return { issue: null, stories: [] };
+  return { issue: is, stories: HP.clientView(allSubs_(), is.id, sections_()) };
 }
 
-// Only people on the clientEmails list can answer. Team emails can look but not answer (fails closed on a blank email).
-function isClientOnly_() { var w = who_(); return !!w && getSettings_().clientEmails.indexOf(w) >= 0; }
+// Only the Client team role can answer. Admin can preview the client view but not answer.
+function isClientOnly_() { return role_() === 'Client team'; }
 
 /** answer: 'approved' or 'change'. A change needs a comment. Stored on the story row and written to the Log tab. */
 function setClientAnswer(ref, answer, comment) {
   if (!isClientOnly_()) throw new Error('Only the client team can answer.');
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
-  try {
-    var sh = sheet_(TABS.subs), rows = sh.getDataRange().getValues(), i;
-    for (i = 1; i < rows.length; i++) {
-      if (rows[i][0] === ref) {
-        var sub = { status: rows[i][7], log: [] }, now = new Date().toISOString();
-        var res = HP.setClientAnswer(sub, answer, comment, who_(), now);
-        if (!res.ok) return res;
-        sh.getRange(i + 1, 14, 1, 4).setValues([[answer, HP.safeCell(sub.clientAnswer.comment), now, who_()]]);
-        sheet_(TABS.log).appendRow([now, ref, who_(), '', '', HP.safeCell(sub.log[0].note)]);
-        return { ok: true };
-      }
-    }
-    return { ok: false, message: 'No story with that reference.' };
-  } finally { lock.releaseLock(); }
+  return locked_(function () {
+    var f = findSub_(ref); if (!f) return NOT_FOUND_;
+    var is = issues_().filter(function (i) { return i.id === f.sub.issueId; })[0];
+    if (!is || (is.state !== 'Open' && is.state !== 'Sent for approval')) return { ok: false, message: 'This issue is locked.', fix: '' };
+    var res = HP.setClientAnswer(f.sub, answer, comment, who_(), new Date().toISOString());
+    if (!res.ok) return res;
+    writeSub_(f.sub, 0); return { ok: true };
+  });
 }
 
-/** Lets the client change their mind. Clears the answer and logs it. */
+/** Lets the client change their mind about one story. Clears the answer and logs it. */
 function clearClientAnswer(ref) {
   if (!isClientOnly_()) throw new Error('Only the client team can answer.');
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
-  try {
-    var sh = sheet_(TABS.subs), rows = sh.getDataRange().getValues(), i;
-    for (i = 1; i < rows.length; i++) {
-      if (rows[i][0] === ref) {
-        if (!rows[i][13]) return { ok: false, message: 'There is no answer to change.' };
-        var now = new Date().toISOString();
-        sh.getRange(i + 1, 14, 1, 4).setValues([['', '', '', '']]);
-        sheet_(TABS.log).appendRow([now, ref, who_(), '', '', 'Client answer withdrawn']);
-        return { ok: true };
-      }
-    }
-    return { ok: false, message: 'No story with that reference.' };
-  } finally { lock.releaseLock(); }
+  return locked_(function () {
+    var f = findSub_(ref); if (!f) return NOT_FOUND_;
+    var is = issues_().filter(function (i) { return i.id === f.sub.issueId; })[0];
+    if (!is || (is.state !== 'Open' && is.state !== 'Sent for approval')) return { ok: false, message: 'This issue is locked.', fix: '' };
+    var res = HP.clearClientAnswer(f.sub, who_(), new Date().toISOString());
+    if (!res.ok) return res;
+    writeSub_(f.sub, 0); return { ok: true };
+  });
 }
 
-function setStatus(ref, newStatus) {
-  if (!isTeam_()) throw new Error('Not allowed.');
+/** Editor decisions. action: 'review', 'accept' (arg = issue id), 'changes' (arg = note), 'decline' (arg = reason), 'move' (arg = issue id). */
+function decide(ref, action, arg, opts) {
+  require_('team');
+  return locked_(function () {
+    var f = findSub_(ref); if (!f) return NOT_FOUND_;
+    var sub = f.sub, now = new Date().toISOString(), list = issues_(), res;
+    var pick = function (id) { return list.filter(function (i) { return i.id === id; })[0]; };
+    if (action === 'review') res = HP.startReview(sub, who_(), now);
+    else if (action === 'accept') res = HP.acceptStory(sub, pick(arg), f.all, who_(), now, opts && { category: opts.category, pages: opts.pages });
+    else if (action === 'flags') res = HP.resolveFlags(sub, who_(), now);
+    else if (action === 'changes') res = HP.askChanges(sub, arg, who_(), now);
+    else if (action === 'decline') res = HP.declineStory(sub, arg, who_(), now);
+    else if (action === 'move') res = HP.moveStory(sub, pick(arg), pick(sub.issueId), f.all, who_(), now);
+    else res = { ok: false, message: 'Unknown action.' };
+    if (!res.ok) return res;
+    writeSub_(sub, 0); return { ok: true };
+  });
+}
+/** Section and planned pages for a story that is still in the Inbox or in an issue that is not locked. */
+function setSectionAndPages(ref, category, pages) {
+  require_('team');
+  return locked_(function () {
+    var f = findSub_(ref); if (!f) return NOT_FOUND_;
+    var sub = f.sub, is = list_(sub.issueId);
+    if (sub.status === 'Declined' || (sub.status === 'Accepted' && !HP.issueEditable(is))) return { ok: false, message: 'This story is locked.', fix: '' };
+    if (category && sections_().indexOf(category) < 0) return { ok: false, message: 'Unknown section.', fix: 'Fix: choose a section from the list.' };
+    var p = Math.round(Number(pages) * 4) / 4;
+    if (pages !== '' && pages != null && !(p >= 0.25 && p <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Fix: type a number such as 1.5.' };
+    sub.category = category || ''; if (pages !== '' && pages != null) sub.pages = p;
+    writeSub_(sub, 0); return { ok: true };
+  });
+}
+function list_(id) { return issues_().filter(function (i) { return i.id === id; })[0]; }
+function moveInOrder(ref, dir) {
+  require_('team');
+  return locked_(function () {
+    var f = findSub_(ref); if (!f) return NOT_FOUND_;
+    if (!HP.issueEditable(list_(f.sub.issueId))) return { ok: false, message: 'This issue is locked.', fix: '' };
+    var r = HP.moveInOrder(f.all, f.sub.issueId, sections_(), ref, dir < 0 ? -1 : 1); if (!r.ok) return r;
+    f.all.forEach(function (s) { if (s.issueId === f.sub.issueId && s.status === 'Accepted') writeSub_(s, 0); });
+    return { ok: true };
+  });
+}
+/** Admin only: dates and pages of an issue that is still Planned or Open. */
+function updateIssue(issueId, ch) {
+  require_('admin');
+  return locked_(function () {
+    var is = list_(issueId); if (!is) return { ok: false, message: 'No such issue.' };
+    var r = HP.updateIssue(is, ch, issues_(), new Date().toISOString().slice(0, 10)); if (!r.ok) return r;
+    var sh = sheet_(TABS.issues), rows = sh.getDataRange().getValues(), i;
+    for (i = 1; i < rows.length; i++) if (rows[i][0] === issueId) sh.getRange(i + 1, 5, 1, 4).setValues([[is.deadline, is.approvalDue, is.publishDate, is.pages]]);
+    sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': dates or pages changed']); return { ok: true };
+  });
+}
+function sendIssueForApproval(issueId) {
+  require_('team');
+  return locked_(function () {
+    var is = list_(issueId); if (!is) return { ok: false, message: 'No such issue.' };
+    var all = allSubs_(), r = HP.sendIssueForApproval(is, all, who_(), new Date().toISOString()); if (!r.ok) return r;
+    writeIssue_(is); HP.inIssue(all, issueId).forEach(function (s) { writeSub_(s, 0); });
+    sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', 'Sent ' + is.name + ' for approval']); return { ok: true };
+  });
+}
+/** Only the client team. answer: 'approved' locks the issue. 'change' needs a note and returns it to Open. */
+function answerIssue(issueId, answer, comment) {
+  if (!isClientOnly_()) throw new Error('Only the client team can answer.');
+  return locked_(function () {
+    var is = list_(issueId); if (!is) return { ok: false, message: 'No such issue.' };
+    var r = HP.answerIssue(is, answer, comment, who_(), new Date().toISOString(), allSubs_()); if (!r.ok) return r;
+    writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': ' + (answer === 'approved' ? 'approved and locked' : 'client asked for a change: ' + HP.safeCell(HP.clean(comment)))]); return { ok: true };
+  });
+}
+function publishIssue(issueId, publishDate) {
+  require_('team');
+  return locked_(function () {
+    var is = list_(issueId); if (!is) return { ok: false, message: 'No such issue.' };
+    var r = HP.publishIssue(is, (publishDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00Z'); if (!r.ok) return r;
+    writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': published']); return { ok: true };
+  });
+}
+/** The writer's private link carries the story token. No sign-in. Only works while the story is in "Changes asked". */
+function resendStory(ref, token, title, story) {
+  return locked_(function () {
+    var f = findSub_(ref); if (!f || !token || f.sub.token !== token) return { ok: false, message: 'This link is not in use.', fix: '' };
+    var sub = f.sub, r = HP.resendStory(sub, { title: title, story: story }, new Date().toISOString()); if (!r.ok) return r;
+    var sh = sheet_(TABS.subs), rows = sh.getDataRange().getValues(), i;
+    for (i = 1; i < rows.length; i++) if (rows[i][0] === ref) sh.getRange(i + 1, 6, 1, 2).setValues([[HP.safeCell(sub.title), HP.safeCell(sub.story)]]);
+    writeSub_(sub, 0); return { ok: true };
+  });
+}
+
+/* ---------- Users and access (Admin only, checked on every call) ---------- */
+function listUsers() { require_('users'); return users_(); }
+
+function inviteUser(u) {
+  require_('users');
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    var sh = sheet_(TABS.subs), rows = sh.getDataRange().getValues(), i;
-    for (i = 1; i < rows.length; i++) {
-      if (rows[i][0] === ref) {
-        var sub = { status: rows[i][7], log: [] };
-        var res = HP.changeStatus(sub, newStatus, who_(), new Date().toISOString());
-        if (!res.ok) return res;
-        sh.getRange(i + 1, 8).setValue(newStatus);
-        sheet_(TABS.log).appendRow([res.entry.when, ref, res.entry.who, res.entry.from, res.entry.to]);
-        return { ok: true };
-      }
-    }
-    return { ok: false, message: 'No story with that reference.' };
+    var all = users_(), r = HP.inviteUser(all, u, new Date().toISOString());
+    if (!r.ok) return r;
+    sheet_(TABS.users).appendRow([HP.safeCell(r.user.name), HP.safeCell(r.user.email), r.user.role, r.user.status, '']);
+    sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', 'Invited ' + HP.safeCell(r.user.email) + ' as ' + r.user.role]);
+    return { ok: true };
   } finally { lock.releaseLock(); }
+}
+function setUserRole(email, role) { return changeUser_(email, function (all) { return HP.changeRole(all, email, role, who_()); }, 'Role set to ' + role); }
+function removeUser(email) { return changeUser_(email, function (all) { return HP.removeUser(all, email, who_()); }, 'Removed'); }
+function changeUser_(email, fn, note) {
+  require_('users');
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var all = users_(), r = fn(all);
+    if (!r.ok) return r;
+    var rows = sheet_(TABS.users).getDataRange().getValues(), i, u = HP.findUser(all, email);
+    for (i = 1; i < rows.length; i++) {
+      if (String(rows[i][1]).toLowerCase() === String(email).toLowerCase()) { sheet_(TABS.users).getRange(i + 1, 3, 1, 2).setValues([[u.role, u.status]]); break; }
+    }
+    sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', HP.safeCell(email) + ': ' + note]);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+/** Records the last time a signed-in user opened a page. */
+function touch_() {
+  var w = who_(); if (!w) return;
+  var rows = sheet_(TABS.users).getDataRange().getValues(), i;
+  for (i = 1; i < rows.length; i++) if (String(rows[i][1]).toLowerCase() === w && rows[i][3] !== 'Removed') { sheet_(TABS.users).getRange(i + 1, 4, 1, 2).setValues([['Active', new Date().toISOString()]]); return; }
 }

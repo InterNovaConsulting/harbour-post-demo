@@ -8,66 +8,107 @@
 
 ## Process map (one page)
 
-On a real job this map is agreed with the client in writing before anything is built. Here it is for The Harbour Post.
+On a real job this map is agreed with the client in writing before anything is built. Here it is for The Harbour Post. Read it first. The screens follow it.
 
-**WHO**
+**WHO (roles, what each sees and does, how they sign in)**
 
-| Role | What they do |
-|---|---|
-| Contributor (sender) | Sends a story and photos. No login. |
-| Editorial team | Reads submissions, fixes problems, sets New or In review, files stories under a section and planned space. |
-| Editor-in-chief (decision maker) | Signs off. Only this role, and Admin, can set Selected or Not this issue. |
-| Client team | Reads the Client view: Selected stories only, no contact details. Approves each story, or asks for a change with a short note. Only this role can answer. |
-| Admin (back office) | Sets up issues (deadline, page count), categories, team members and roles, and the data checks. |
+| Role | Sees | Does | Signs in |
+|---|---|---|---|
+| Contributor (sender) | Send a story | Sends a story and photos. Opens a private link if the editor asks for changes. | No sign-in. The form is protected by its checks. |
+| Editor | Editorial team, Reports | Reads the Inbox. Accepts a story for an issue, asks the writer for changes, or declines. Sets the order and pages of each issue. Previews the newsletter, sends the issue for approval, marks it published. | Google sign-in |
+| Client team | Issue to approve | Approves each story, or asks for a change. Approves the whole issue, or asks for a change. Only this role can answer. | Google sign-in |
+| Admin | Everything, plus Admin and Users and access | Sets up issues (story deadline, client approval date, publish date, pages), sections, the checks and users. Can preview the client view but not answer it. | Google sign-in |
+
+**THE ISSUE (one per month)**
+
+Each issue has a story deadline, a client approval date, a publish date and a page budget. Seeded: December 2026 (published, in the archive), January 2027 (the current issue: deadline 18 Dec 2026, approval due 22 Dec, publish 2 Jan 2027, 6 pages) and February 2027 (next: deadline 15 Jan 2027).
+
+| Issue state | What it means | Who acts next | Buttons | Where it goes |
+|---|---|---|---|---|
+| Planned | Set up, not collecting yet. Stories can already be accepted for it. | Editor | Accept for [issue] | Open |
+| Open for stories | The current issue. Editors accept, order and plan stories. | Editor | Preview the newsletter, Send issue for approval | With the client |
+| With the client | Sent for approval. Locked. | Client team | Approve issue (only once every story is approved), Ask for a change | Approved and locked, or back to Open with the client's note |
+| Approved and locked | The client approved. Nothing can be added, moved or changed. | Editor | Mark as published | Published |
+| Published | In the archive with its publish date. Locked. | Nobody | none | stays |
+
+**THE STORY (life cycle)**
+
+| Status | What it means | Who acts next | Buttons | Where it goes |
+|---|---|---|---|---|
+| New | Arrived through the form. In the Inbox, in no issue. | Editor | Start review, Accept for [issue], Ask the writer for changes, Decline | In review, Accepted, Changes asked or Declined |
+| In review | The editor is reading it. Still in the Inbox. | Editor | Accept for [issue], Ask the writer for changes, Decline | Accepted, Changes asked or Declined |
+| Changes asked | The editor asked for changes (a note is required). The writer gets a private link to edit and send again. | Writer | Send my changes (on the private link) | Back to New in the Inbox |
+| Accepted: January 2027 | In that issue. Shown with the issue name, never just "Accepted". | Editor, then client team | Move to another issue, Move up, Move down. Client: Approve, Ask for a change | Stays in its issue. Moving it clears the client's answer on the story. |
+| Declined | Not used. A reason is required and the writer is told. | Nobody | none | Declined tab |
+
+Decisions are made with named buttons. A note is required wherever someone else must act (Ask the writer for changes, Decline, the client's Ask for a change). There is no bare status dropdown.
 
 **DATA IN**
 
 - Stories and photos arrive through the Send a story form. Nothing is sent until every check passes.
 - Checks that run: required fields, story length, file type and size, blur, caption, photo credit, names, photo consent, names re-read. Possible repeats are found after sending.
-- The sender fixes problems on the form, each with a plain "Fix:" line. The editorial team handles repeats and flags. The editor-in-chief signs off.
+- The sender fixes problems on the form, each with a plain "Fix:" line. The Inbox shows repeats and photo flags.
 
 **WORK (one issue cycle)**
 
-1. Admin sets up the issue: name, deadline, pages.
-2. Call for stories. Contributors send in.
-3. Checks run on each submission. It arrives as New.
-4. Editorial team reviews (In review), files under a section, sets planned space, resolves repeats and consent gaps.
-5. Editor-in-chief selects stories until the pages are filled. The rest are Not this issue.
-6. Client team reads the Selected stories and approves each one, or asks for a change with a note. They can change their answer.
-7. Editorial team sees the client's answer in the story row and detail. Changes are made and the story is answered again.
-8. When every story is approved, copy goes to layout. The issue is published.
+1. Admin sets up the issue: story deadline, client approval date, publish date, pages.
+2. Contributors send in. Each story arrives as New in the Inbox.
+3. The editor reads it and decides: Accept for an issue (the picker shows that issue's deadline and free pages), Ask the writer for changes, or Decline.
+4. The editor sets each accepted story's section, pages and order. Stories sit in section order on the Issues tab. "Preview the newsletter" shows the issue as readers will see it.
+5. "Send issue for approval". It is blocked while a story has no section, a missing consent or an unchecked soft photo. The page lists each blocker with a link to the story. Once sent, the issue locks and the client sees the whole issue preview.
+6. The client approves each story or asks for a change, then chooses Approve issue or Ask for a change (a note is required). Approve issue stays disabled, with the reason (for example "2 stories still need your answer"), until every story is approved and none has a change asked. A change returns the issue to Open with the note. An approval locks it.
+7. The editor chooses "Mark as published". A confirm step shows the date, which starts as the demo's today and can be edited. A future date asks "This date is in the future. Publish anyway?" first. Once published, the issue offers "Download as PDF" (the browser's print of the preview) and "Copy as HTML for the email tool". It joins the archive. The client view moves on to the next issue and keeps a "Published issues" list, so January stays openable.
 
 **INFORMATION OUT**
 
-| Report | Who uses it | Decision it supports |
+| Report | Who uses it | What it helps with |
 |---|---|---|
-| Free space (selected stories against pages) | Editor-in-chief | Which stories to choose next, and whether to ask for more |
-| Story progress (with client answers) | Editorial team | Where to spend review time, and which stories wait for the client |
-| Deadline risk: Will we meet the deadline? (At risk, Watch, On track) | Editor-in-chief, Admin | Whether to chase contributors or move the deadline |
-| Missing consent | Editorial team | Which photos must not be printed yet |
-| Top writers | Editor-in-chief | Who to thank, and who to invite again |
+| Free space (accepted stories against the issue's pages, per issue) | Editor | Which stories to accept next, and whether to ask for more |
+| Story progress (with client answers) | Editor | Where to spend review time, and which stories wait for the client |
+| Deadline risk (At risk, Watch, On track, with the sum shown) | Editor, Admin | Whether to chase contributors or move the deadline |
+| Missing consent | Editor | Which photos must not be printed yet |
+| Top writers | Editor | Who to thank, and who to invite again |
+
+The end product, the newsletter issue, lives inside the system: it has its own preview, a review and approval step by the client, a lock, and an archive.
 
 **CONTROL**
 
-- Roles decide which pages each person sees and which statuses they can set.
-- Audit trail: every status, issue, section, space and client answer change is logged with who and when.
+- Roles decide which pages each person sees. Opening any other page by URL or hash shows "You don't have access to this. Ask your admin." with a link back.
+- Audit trail: every decision, move, section, page, issue send, issue answer and publish is logged with who and when (the decision log on each story, and the Log tab).
+- Locks: a sent, approved or published issue cannot take a story in, give one up, or be re-ordered.
 - Backups: in the Google version, the tracker Sheet keeps version history and the photo folder sits in Drive. The demo itself keeps nothing.
 
 ## What it does
 
 Pages follow the roles in the map. Top navigation shows only what the signed-in role may open.
 
-1. **Send a story** (contributor). Name, email, title, story and photos. Each photo needs a caption, a photo credit, the names of the people in it, and consent when people are shown.
-2. **Editorial team.** Opens with a "What needs you" box. Status tabs, one quiet line per story with one flag (Consent, Photo or Repeat). Open a story to read it, set issue, section and planned space, and change status (Editorial team can set New or In review only).
-3. **Client view.** Selected stories only, with byline, photo credit and no contact details. Each story has Approve and Ask for a change (a note is required). An answer shows as Approved or Change asked with the date, and can be changed. The top box shows progress, such as "1 of 2 stories approved. 1 waiting." Admin and Editor-in-chief see a preview with the buttons off. Open `docs/index.html#client` to start signed in as the client, Jonas Pike.
-4. **Reports.** Free space, Story progress, Deadline risk, Missing consent, Top writers. Each opens with a plain-words box and the decision it supports.
-5. **Admin.** Issues and deadlines, Story sections, People and access, and Photo and story checks (the checks list with the settings (off switch, blur strictness, smallest photo size)). Each form says what to fix.
+1. **Send a story** (everyone). Name, email, title, story and photos. Each photo needs a caption, a photo credit, the names of the people in it, and consent when people are shown. Live checks with plain Fix lines.
+2. **Editorial team** (Editor, Admin). Three tabs: **Inbox (n)** (New and In review, plus stories waiting for the writer), **Issues** and **Declined**. The Issues tab has a month switcher and a summary line such as "January 2027: 4 stories accepted, 4.5 of 6 pages, deadline 18 Dec (6 days)". It shows the dates, the stories by section, the order and page controls, Preview the newsletter, Send issue for approval and Mark as published. December 2026 shows as published.
+3. **Issue to approve** (Client team; Admin previews with disabled buttons). The issue's state, the whole-issue preview, per-story Approve or Ask for a change, and Approve issue or Ask for a change for the issue as a whole.
+4. **Reports** (Editor, Admin). Free space, Story progress, Deadline risk, Missing consent, Top writers, each for the chosen issue. Each opens with a plain-words box and the decision it supports.
+5. **Admin.** Issues and deadlines (with the add-an-issue form), Story sections, and Photo and story checks.
+6. **Users and access** (Admin). Users with role, status and last active. Invite (checked), change role, remove (with a confirmation; removed users are blocked), and a table of what each role can see and do.
+7. **The writer's private page** (opened from "Open the writer's page" on a Changes asked story in the demo). Shows the editor's note, lets the writer change the title and text, and sends the story back to the Inbox.
 
-Eight made-up stories, plus anything you send in the demo.
+Fourteen made-up stories (including two in the published December issue), plus anything you send in the demo.
+
+## Sign-in in a real build
+
+- **Staff (Editor, Admin) and the client team:** Google sign-in. The web app runs as the owner and reads the signed-in email. The Users tab decides the role on every call. A blank, unknown or removed email gets nothing.
+- **Contributors:** no sign-in. The form is open to anyone and protected by its checks (required fields, size, type, double-send token, server re-check).
+- **A writer asked for changes:** a private link that carries the story's own token. It only works while the story is "Changes asked". It never shows anyone else's story.
+- **In this demo:** a sign-in screen marked "Demo sign-in, no password" lets you choose a person. "Switch role" is in the header. Nothing is real.
+- **Server side:** `Code.gs` checks the role on every call and never trusts the page. Staff calls (decide, set section and pages, order, send issue, publish, list) need Editor or Admin. Answering a story or the issue needs Client team only. User management needs Admin. The test file covers each of these.
 
 ## Screenshots (in `screenshots/`)
 
-Desktop and phone versions of each: `form-empty`, `form-errors`, `form-ready`, `thanks`, `team`, `client`, `reports-planning` (Free space), `client-approved` (after answers), `team-detail-*` (one per flag), `reports-deadline`, `reports-consent`, `admin-issues`, `admin-checks`.
+Desktop and phone versions of each. Every shot is taken from a fresh reset, with Demo tools closed and no focus or hover.
+
+- Form: `form-empty`, `form-errors`, `form-ready`, `thanks`.
+- Process: `inbox`, `inbox-detail-repeat`, `inbox-detail-consent`, `inbox-detail-review`, `story-decision`, `story-decision-error` (note required), `accept-for-issue` (issue picker with deadline and free pages), `changes-asked`, `declined`, `issue-board`, `issue-board-detail`, `newsletter-preview`, `issue-sent`, `issue-send-blocked`, `publish-confirm`, `issue-published`, `published-archive`, `issue-locked`, `writer-page`.
+- Client: `client`, `client-issue-approval`, `client-issue-change-error`, `client-issue-approved`, `client-published-list`, `client-approved`, `client-ask`, `client-preview` (admin preview), `team-client-answer`.
+- Reports and admin: `reports-planning`, `reports-deadline`, `reports-consent`, `admin-issues`, `admin-checks`.
+- Access: `signin`, `signin-removed`, `users`, `users-invite-errors`, `users-invited-remove`, `no-access`, and `nav-contributor`, `nav-editor`, `nav-client`, `nav-admin`.
 
 ## Photo files expected
 
@@ -85,7 +126,7 @@ Story photos are file slots in `assets/photos/` (the build copies `assets/` to `
 
 ## Try it
 
-Open `docs/index.html` in any modern browser. No build step, no server. The small "Demo tools" link at the bottom right of the footer holds the three sample photos (sharp, blurred, tiny), "Sign in as" (switch role to see each role's pages), "Pretend today is" (moves the deadline maths) and "Reset data". You can also choose your own photo: it stays in your browser and is never uploaded. This is an InterNova demo build with invented data and no real client.
+Open `docs/index.html` in any modern browser. No build step, no server. The small "Demo tools" link at the bottom right of the footer holds the three sample photos (sharp, blurred, tiny), "Pretend today is" (moves the deadline maths) and "Reset data". To see each role, use "Staff sign in" in the header. You can also choose your own photo: it stays in your browser and is never uploaded. This is an InterNova demo build with invented data and no real client.
 
 ## The live checks
 
@@ -105,22 +146,22 @@ The blur check is a good guide, not a judge. Fog, night shots and plain walls ca
 
 It runs in the client's own Google account. No new software and no new monthly cost: Apps Script, Drive and Sheets are already part of a Google account. Google's own usage limits apply (not checked here, see `docs/FACTS.md`).
 
-- `Code.gs`: the web app (form page, team page, client page), saving each submission to its own Drive folder and one row in the tracker Sheet, status changes with a log, and the Settings tab reader.
+- `Code.gs`: the web app (form page, team page, client page), saving each submission to its own Drive folder and one row in the tracker Sheet, the decisions (review, accept for an issue, ask for changes, decline, move), section, pages and order, sending an issue for approval, the client's answers, publishing, the writer's private resend, Users and access, and every role check. The Log tab keeps the decision log.
 - `Checks.gs` and `Checks.html`: the same check logic as the demo page (copied from `build/core.js`).
 - `Form.html`, `Team.html`, `Client.html`: simple pages. The demo page is the polished design reference.
 - `appsscript.json`: settings file.
-- `sheet-*.csv`: the layout of the tracker Sheet with the made-up data: Submissions, Log and Settings tabs.
+- `sheet-*.csv`: the layout of the tracker Sheet with the made-up data: Submissions (with IssueId, Section, Pages, StoryOrder, DecisionNote), Issues, Log and Settings tabs. The Users tab is made by `setup()`.
 
-The demo has no Google sign-in; the "Act as team member" switch in Demo tools stands in for it. In the real build the team page opens only for emails on the Settings tab, and the client page shows only Selected stories.
+The demo has no Google sign-in; the demo sign-in screen stands in for it. In the real build the pages open only for emails on the Users tab with the right role, and the client page shows only the accepted stories of one issue, with no contact details.
 
 ## Hand-over guide
 
 1. Make a new Apps Script project in the client's Google account. Add the `.gs` and `.html` files from `src/`, and the settings from `appsscript.json`.
 2. Run `setup()` once. It makes the "Harbour Post tracker" Sheet and a "Harbour Post submissions" Drive folder.
-3. Open the Settings tab. Put in the team and client email addresses. Change sizes and strictness if wanted.
+3. Open the Users tab. Replace the first row with the admin's own name and Google email. Then sign in as the admin and use Users and access to invite the editors and the client team. Change sizes, strictness and the section list on the Settings tab if wanted.
 4. Deploy twice as a web app: a form link (anyone can open) and a team and client link (Google account needed). Give the form link to contributors.
 5. **Test the sign-in check with the real team accounts.** Google says the signed-in email can come back blank in some cases. If so, the page stays closed. It never opens by mistake. Fix by checking account and deployment settings.
-6. Day to day: open the team link, read stories, change status. Each change is logged with the person's email. To pause submissions, set `submissionsOpen` to FALSE.
+6. Day to day: open the team link, read the Inbox and decide. Each decision is logged with the person's email. To pause submissions, set `submissionsOpen` to FALSE.
 7. Each story has a folder in Drive with its photos, and a row in the Sheet with a link to it.
 
 ## What it costs
@@ -129,11 +170,20 @@ Nothing new if all stays in Google. The demo page has no running costs. It loads
 
 ## How it was tested
 
-- `node tests/core.test.js`: 53 checks of the shared logic. Sizes, blur scores on generated pixel arrays (sharp, flat, smooth, blurred), required fields, file types (including HEIC hidden behind a .jpg name), repeat detection, status changes, filters, client view, reference numbers.
-- `node tests/appsscript.mock.test.js`: 17 checks of `Code.gs` against mock Sheets, Drive, Lock and Session. It covers saving, the double send, refusing bad input, closed form, formula text being made safe, and team and client access.
-- `python3 tests/browser_check.py`: clicks through the demo page in Chromium: every check, blur confirm, double click, thank-you, dashboard, filters, change log, client view, off switch, phone width, and a console error check.
+- `node tests/core.test.js`: 121 checks of the shared logic. Sizes, blur, required fields, file types, repeats, filters, roles by view, users (sign-in, invite, role change, remove, last admin), the story life cycle (review, accept, ask for changes, resend, decline, move between issues), issue ordering, issue send, approval and lock, publish, the issue summary line and the deadline maths.
+- `node tests/appsscript.mock.test.js`: 30 checks of `Code.gs` against mock Sheets, Drive, Lock and Session. Saving, the double send, refusing bad input, formula safety, every role on every call (editor, client team, admin, removed, unknown and blank emails), decisions and moves, the writer's private link, sending, approving, locking and publishing an issue, and role changes taking effect at once.
+- `python3 tests/browser_check.py`: clicks through the demo in Chromium at 1280 and 390: every form check, the Inbox decisions with required notes, the writer's resend, accept, move and order, the newsletter preview, sending an issue, the client's story and issue answers, the lock, publishing, the archive, sign-in and each role's navigation, blocked pages by URL, the spacing standard (32/24 between sections, 12 under headings, 8 label to field, 16 field to field), same-size fields, KPI numbers (Open Sans 700, 32px, lining tabular, navy) and a scan that no figure on any screen is set in Cormorant.
+- `python3 tests/qa_check.py`: a fresh form shows no hidden panel or empty error box, no heading mixes fonts, spacing measured with getBoundingClientRect (12px under headings, 24px card to card), emails never break, the Admin issue form and its Problem and Fix messages, the last Client team user cannot be removed or demoted, blocked send lists its stories, phone rows keep the title to two lines with the meta on its own line, and the odd last nav item spans both columns.
+- `python3 tests/overflow_check.py`: opens every tab, every story detail (with the changes and decline forms open), every issue board and preview, and the client states at 1280, 1024 and 390, and fails if any text is wider than its box or sticks out of its card.
+- `python3 tests/screenshots.py` retakes every screenshot from a fresh reset.
 - `npm test` runs the two Node tests. No packages are needed.
 - The Apps Script files were tested with mocks only, never in a real Google account.
+
+## Type, spacing and numbers
+
+Pages are shown with no trailing zeros everywhere (6, 4.5, 1.25). Any heading that holds a figure is set in Open Sans 700, so a heading never mixes fonts.
+
+The page uses the shared type and spacing tokens from InterNova's standard exactly: 34px page title, 24px section heading, 19px card title, 16px body and labels, 15px hints, nothing under 14px; spacing from the 4/8/12/16/24/32/48 scale, with gap on flex columns rather than stacked margins. Cormorant Garamond is only for words in headings. Every figure (KPI numbers, pages, days, dates, references, and numbers inside headings such as "January 2027") is Open Sans with lining tabular figures. KPI numbers are Open Sans 700 at 32px in navy.
 
 ## What could go wrong and how it is handled
 
@@ -145,7 +195,9 @@ Nothing new if all stays in Google. The demo page has no running costs. It loads
 - **Someone types a spreadsheet formula into a field.** A leading `=`, `+`, `-` or `@` is made safe before it reaches the Sheet.
 - **Two people submit at once.** A script lock makes them wait their turn.
 - **The same story sent twice.** The "possible repeat" marker. The team decides.
-- **A stranger opens the team link.** Refused, also when the email is blank.
+- **A stranger opens the team link.** Refused, also when the email is blank. A removed user is refused too.
+- **Someone tries to change an issue after it has gone to the client.** It is locked. Accepting, moving, ordering and editing space are all refused until the client answers.
+- **The client asks for a change to the whole issue.** It returns to Open with their note shown to the editor, who sends it again.
 - **Photos too big to send.** The real form sends a copy no wider than 2400 pixels. Upload size limits were not verified: test with large photos at hand-over.
 - **Blur is checked in the browser, so a skilled person could skip it.** The server re-checks sizes, text and file details, but cannot re-judge sharpness. The team still sees every photo.
 - **Settings tab typos.** Bad values fall back to safe defaults.
@@ -164,17 +216,20 @@ I checked every label for invented wording. Nothing was renamed. This is the pla
 | Consent | The people shown agree to publication | Standard term. What the law needs varies by country, so the client checks it. |
 | Deadline | The date an issue closes for stories | Standard publishing term |
 | Copy | The text of a story | Standard publishing term |
-| Editor-in-chief | The person who signs off | Standard newsroom role |
+| Editor | The person who accepts or declines stories | Standard newsroom role |
 | Issue | One edition of the newsletter | Standard publishing term |
+| Inbox | Where new stories wait for a decision | Everyday word for a list of incoming items |
 | Reference number | Number quoted when writing to the team | Plain term |
-| Status: New, In review, Selected, Not this issue | The four stages the client's team asked for | The client's own workflow words, not an official list. Journals use Received, Under review, Accepted and Declined. If the client prefers those, change the `STATUSES` list in `build/core.js` and rebuild. |
+| Status: New, In review, Changes asked, Accepted, Declined | The five stages a story can have | Journals use Received, Under review, Revision requested, Accepted and Declined. These are the same steps in plainer words. Accepted always shows the issue ("Accepted: January 2027"). |
+| Issue states: Planned, Open for stories, With the client, Approved and locked, Published | The stages of an issue | Plain words for draft, in production, proof sent, signed off and published. No official list was found. |
 | Possible repeat, Photo flag | Warnings for the team | Plain English, not an industry term |
 
 I could not find an official standard list for newsletter submission statuses, so the status words stay as the client's own and are marked as such here.
 
 ## Not done or not verified
 
-- The Apps Script version covers submitting, checks, status changes, the client approval step and access by email (the Settings tab lists who counts as the client). Issue setup, categories, member management and the Reports pages are shown in the demo page only and are not yet in `src/`.
+- The Apps Script version covers submitting, the checks, decisions, issues, order, approval, lock, publish, the writer's private link, access by role and Users and access. The Reports pages, the Admin screens for issues and sections, and the newsletter preview are in the demo page only. `Team.html` and `Client.html` in `src/` are plain working pages, not the polished design.
+- The writer's private link is a demo screen here. In the real build it would be emailed to the writer. Sending email was not built.
 - The standard terms above come from everyday publishing usage. I did not find one official published list to cite.
 - Not tested in a live Google account.
 - Browser blur scoring uses the real photo, but thresholds (25, 60, 120) were set on the test photos only. Try some real photos and adjust.
