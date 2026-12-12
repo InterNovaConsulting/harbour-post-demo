@@ -1,5 +1,8 @@
 # The Harbour Post: story submission portal with live checks
 
+**Live demo:** https://internovaconsulting.github.io/harbour-post-demo/
+
+
 **Demo build with made-up data.** The Harbour Post is an invented monthly community newsletter. Every name, story and email here is invented (emails use example.com). Nothing is sent or saved by the demo page.
 
 <table><tr><td bgcolor="#111D36"><img src="assets/internova-logo.png" alt="InterNova" height="56"></td></tr></table>
