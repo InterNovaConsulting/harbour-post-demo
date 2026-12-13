@@ -147,7 +147,7 @@ t('access: Setup makes a Users tab with a first admin', () => { assert(W.tabs.Us
 t('access: each role is checked on every call, from the Users tab', () => {
   email.value = 'maren.holt@example.com'; assert(C.listForTeam().length >= 4); assert.throws(() => C.listForClient()); assert.throws(() => C.listUsers());
   email.value = 'editor@client.example.com'; assert(C.listForClient()); assert.throws(() => C.listForTeam()); assert.throws(() => C.listUsers()); assert.throws(() => C.decide('x', 'review'));
-  email.value = 'ilse.verhoeven@example.com'; assert(C.listUsers().length === 4); assert(C.listForTeam()); assert(C.listForClient()); assert.throws(() => C.setClientAnswer('x', 'approved', ''));
+  email.value = 'ilse.verhoeven@example.com'; assert(C.listUsers().length === 4); assert.throws(() => C.listForTeam()); assert.throws(() => C.listForClient()); assert.throws(() => C.setClientAnswer('x', 'approved', ''));
 });
 t('access: a removed user, an unknown email and a blank email are locked out', () => {
   ['priya.nair@example.com', 'stranger@example.com', ''].forEach(e => { email.value = e; assert.throws(() => C.listForTeam(), e); assert.throws(() => C.listForClient(), e); assert.throws(() => C.listUsers(), e); assert.throws(() => C.setStatus('x', 'New'), e); });
@@ -161,6 +161,8 @@ t('access: admin invites, changes role and removes, and the changes take effect 
   email.value = 'tess.orr@example.com'; assert(C.listForTeam());
   email.value = 'ilse.verhoeven@example.com'; assert(C.setUserRole('tess.orr@example.com', 'Client team').ok);
   email.value = 'tess.orr@example.com'; assert.throws(() => C.listForTeam()); assert(C.listForClient());
+  email.value = 'ilse.verhoeven@example.com'; assert(C.setUserRole('tess.orr@example.com', ['Admin', 'Editor']).ok);
+  email.value = 'tess.orr@example.com'; assert(C.listForTeam()); assert(C.listUsers()); assert.throws(() => C.listForClient());
   email.value = 'ilse.verhoeven@example.com'; assert(C.removeUser('tess.orr@example.com').ok);
   email.value = 'tess.orr@example.com'; assert.throws(() => C.listForClient());
   email.value = 'ilse.verhoeven@example.com'; assert(!C.removeUser('ilse.verhoeven@example.com').ok); assert(!C.setUserRole('ilse.verhoeven@example.com', 'Editor').ok);

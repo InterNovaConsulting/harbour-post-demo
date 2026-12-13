@@ -197,7 +197,7 @@ function listForClient(issueId) {
 }
 
 // Only the Client team role can answer. Admin can preview the client view but not answer.
-function isClientOnly_() { return role_() === 'Client team'; }
+function isClientOnly_() { return HP.hasRole(role_(), 'Client team'); }
 
 /** answer: 'approved' or 'change'. A change needs a comment. Stored on the story row and written to the Log tab. */
 function setClientAnswer(ref, answer, comment) {
@@ -232,7 +232,7 @@ function decide(ref, action, arg, opts) {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
     var sub = f.sub, now = new Date().toISOString(), list = issues_(), res;
     var pick = function (id) { return list.filter(function (i) { return i.id === id; })[0]; };
-    if (action === 'review') res = HP.startReview(sub, who_(), now);
+    if (action === 'review') res = HP.openForReview(sub, who_(), now);
     else if (action === 'accept') res = HP.acceptStory(sub, pick(arg), f.all, who_(), now, opts && { category: opts.category, pages: opts.pages });
     else if (action === 'flags') res = HP.resolveFlags(sub, who_(), now);
     else if (action === 'changes') res = HP.askChanges(sub, arg, who_(), now);
@@ -286,6 +286,15 @@ function sendIssueForApproval(issueId) {
     var all = allSubs_(), r = HP.sendIssueForApproval(is, all, who_(), new Date().toISOString()); if (!r.ok) return r;
     writeIssue_(is); HP.inIssue(all, issueId).forEach(function (s) { writeSub_(s, 0); });
     sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', 'Sent ' + is.name + ' for approval']); return { ok: true };
+  });
+}
+/** The editor takes an issue back from the client. A reason is needed. It is logged with who and when. */
+function takeBackFromClient(issueId, reason) {
+  require_('team');
+  return locked_(function () {
+    var is = list_(issueId); if (!is) return { ok: false, message: 'No such issue.' };
+    var r = HP.takeBackFromClient(is, reason, who_(), new Date().toISOString()); if (!r.ok) return r;
+    writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': taken back from the client. ' + HP.safeCell(is.takenBack.reason)]); return { ok: true };
   });
 }
 /** Only the client team. answer: 'approved' locks the issue. 'change' needs a note and returns it to Open. */

@@ -157,12 +157,17 @@ t('consent: "No people" needs no consent, in any case', () => { ['No people', 'n
 t('consent: a name plus "no people" still needs consent', () => assert(HP.hasPeople('Ann, No people')));
 t('roles: each role sees only its own views', () => {
   const views = ['form', 'team', 'client', 'reports', 'admin', 'users'];
-  const want = { Contributor: ['form'], Editor: ['form', 'team', 'reports'], 'Client team': ['form', 'client'], Admin: views };
+  const want = { Contributor: ['form'], Editor: ['team', 'reports'], 'Client team': ['client'], Admin: ['admin', 'users'] };
   HP.ROLES.forEach(r => assert.deepStrictEqual(views.filter(v => HP.canAccess(r, v)), want[r], r));
-  assert(!HP.canAccess('Admin', 'nonsense')); assert.deepStrictEqual(HP.ROLES, ['Contributor', 'Editor', 'Client team', 'Admin']);
+  assert(!HP.canAccess('Admin', 'nonsense'));
+  // Several roles give the combined access, and nothing more.
+  assert.deepStrictEqual(views.filter(v => HP.canAccess('Admin, Editor', v)), ['team', 'reports', 'admin', 'users']);
+  assert.deepStrictEqual(views.filter(v => HP.canAccess('Editor, Client team', v)), ['team', 'client', 'reports']);
+  assert(!HP.canAccess('Editor', 'form') && !HP.canAccess('Admin', 'client') && !HP.canAccess('Admin', 'team') && !HP.canAccess('Admin', 'reports'));
+  assert(HP.canAccess('Editor', 'writer')); assert.deepStrictEqual(HP.ROLES, ['Contributor', 'Editor', 'Client team', 'Admin']);
 });
-t('roles: only Editor and Admin change status', () => {
-  assert(HP.canChangeStatus('Editor', 'Accepted') && HP.canChangeStatus('Admin', 'Declined'));
+t('roles: only Editor changes status', () => {
+  assert(HP.canChangeStatus('Editor', 'Accepted') && HP.canChangeStatus('Admin, Editor', 'Declined') && !HP.canChangeStatus('Admin', 'Declined'));
   assert(!HP.canChangeStatus('Client team', 'In review') && !HP.canChangeStatus('Contributor', 'New') && !HP.canChangeStatus('Admin', 'Bogus'));
 });
 const mkUsers = () => [{ name: 'Ilse', email: 'ilse@example.com', role: 'Admin', status: 'Active' }, { name: 'Maren', email: 'maren@example.com', role: 'Editor', status: 'Active' }, { name: 'Priya', email: 'priya@example.com', role: 'Editor', status: 'Removed' }];
@@ -170,7 +175,36 @@ t('users: removed and unknown emails get no role, active ones do', () => { const
 t('users: a removed user cannot sign in, an invited one becomes active', () => { const u = mkUsers(); assert(!HP.signIn(u, 'priya@example.com', 'x').ok); assert(!HP.signIn(u, 'nobody@example.com', 'x').ok); assert(HP.inviteUser(u, { name: 'Jonas', email: 'jonas@client.example.com', role: 'Client team' }).ok); assert.strictEqual(HP.findUser(u, 'jonas@client.example.com').status, 'Invited'); assert(HP.signIn(u, 'jonas@client.example.com', 'now').ok); assert.strictEqual(HP.findUser(u, 'jonas@client.example.com').status, 'Active'); });
 t('users: invite checks name, email, role and duplicates, each with a Fix', () => { const u = mkUsers(); const r = HP.inviteUser(u, { name: '', email: 'bad', role: 'Boss' }); assert(!r.ok && r.errors.length === 3 && r.errors.every(e => /Fix:/.test(e.fix))); assert(!HP.inviteUser(u, { name: 'M', email: 'maren@example.com', role: 'Editor' }).ok); assert(!HP.inviteUser(u, { name: 'C', email: 'c@example.com', role: 'Contributor' }).ok); });
 t('users: role changes take effect at once', () => { const u = mkUsers(); assert(HP.changeRole(u, 'maren@example.com', 'Client team', 'ilse@example.com').ok); assert.strictEqual(HP.roleOf(u, 'maren@example.com'), 'Client team'); assert(HP.canAccess(HP.roleOf(u, 'maren@example.com'), 'client') && !HP.canAccess(HP.roleOf(u, 'maren@example.com'), 'team')); });
+t('users: one person can hold several roles, and the last Admin or Client keeps the role', () => {
+  const u = mkUsers(); assert(HP.changeRole(u, 'maren@example.com', ['Editor', 'Admin'], 'ilse@example.com').ok);
+  assert.strictEqual(HP.roleOf(u, 'maren@example.com'), 'Editor, Admin'); assert(HP.canAccess('Editor, Admin', 'users') && HP.canAccess('Editor, Admin', 'team'));
+  assert.strictEqual(HP.countRole(u, 'Admin'), 2); assert(HP.canAnswerClient('Editor, Client team') && !HP.canAnswerClient('Admin'));
+  const none = HP.changeRole(u, 'maren@example.com', [], 'ilse@example.com'); assert(!none.ok && /at least one role/.test(none.message));
+  const v = mkUsers(); const last = HP.changeRole(v, 'ilse@example.com', ['Editor'], 'maren@example.com'); assert(!last.ok && /at least one admin/.test(last.message));
+});
 t('users: you cannot change or remove yourself, or the last admin', () => { const u = mkUsers(); assert(!HP.changeRole(u, 'ilse@example.com', 'Editor', 'ilse@example.com').ok); assert(!HP.removeUser(u, 'ilse@example.com', 'ilse@example.com').ok); assert(!HP.removeUser(u, 'ilse@example.com', 'maren@example.com').ok); assert(HP.removeUser(u, 'maren@example.com', 'ilse@example.com').ok); assert.strictEqual(HP.roleOf(u, 'maren@example.com'), null); });
+t('order: ordinal words', () => { assert.deepStrictEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(HP.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']); });
+t('order: placeStory sets section and place, renumbers, and logs a section change', () => {
+  const cats = ['A', 'B'], mk = (ref, category, order) => ({ ref, category, order, status: 'Accepted', issueId: 'i', log: [] });
+  const subs = [mk('a1', 'A', 1), mk('a2', 'A', 2), mk('b1', 'B', 3)];
+  let r = HP.placeStory(subs, 'i', cats, 'a2', 'A', 0, 'Maren', 'x'); assert(r.ok && r.changed && !r.changedSection && r.position === 1);
+  assert.deepStrictEqual(HP.orderStories(subs, 'i', cats).map(s => s.ref), ['a2', 'a1', 'b1']);
+  r = HP.placeStory(subs, 'i', cats, 'a2', 'B', 99, 'Maren', 'x'); assert(r.changedSection && r.position === 2 && r.total === 2);
+  assert.deepStrictEqual(HP.orderStories(subs, 'i', cats).map(s => s.ref), ['a1', 'b1', 'a2']);
+  assert(subs.filter(s => s.ref === 'a2')[0].log.length === 1);
+  r = HP.placeStory(subs, 'i', cats, 'a1', 'A', 0, 'Maren', 'x'); assert(r.ok && !r.changed);
+  assert(!HP.placeStory(subs, 'i', cats, 'zz', 'A', 0, 'M', 'x').ok);
+});
+t('take back: needs a reason, reopens the issue, logs who and when', () => {
+  const I0 = { id: 'i1', state: 'Open' }, o = Object.assign({}, I0, { state: 'Sent for approval', sentOn: '2026-12-12' });
+  assert(!HP.takeBackFromClient(Object.assign({}, I0), 'x', 'M', 'now').ok);
+  const e = HP.takeBackFromClient(o, '  ', 'Maren', 'now'); assert(!e.ok && /Fix:/.test(e.fix) && o.state === 'Sent for approval');
+  const r = HP.takeBackFromClient(o, 'Fixing a caption', 'Maren', '2026-12-12T12:00:00Z'); assert(r.ok && o.state === 'Open' && o.takenBack.who === 'Maren' && o.log.length === 1 && /Fixing a caption/.test(o.log[0].note));
+});
+t('users: invite takes one or more roles', () => {
+  const u = mkUsers(); const r = HP.inviteUser(u, { name: 'Tess', email: 'tess@example.com', role: ['Editor', 'Admin'] }); assert(r.ok && r.user.role === 'Editor, Admin');
+  const n = HP.inviteUser(u, { name: 'Z', email: 'z@example.com', role: [] }); assert(!n.ok && /at least one role/.test(n.errors[0].message));
+});
 t('pages: quarter-page rounding and minimum', () => { assert.strictEqual(HP.quarterUp(0), 0.25); assert.strictEqual(HP.quarterUp(0.26), 0.5); assert.strictEqual(HP.quarterUp(1), 1); assert.strictEqual(HP.quarterUp(1.01), 1.25); });
 t('pages: estimate from words and photos, or the editor figure', () => {
   const w = n => Array(n).fill('w').join(' ');
@@ -188,16 +222,19 @@ t('issue summary: planned, undecided and gap maths', () => {
   assert.deepStrictEqual(s.counts, { 'New': 1, 'In review': 1, 'Changes asked': 0, 'Accepted': 3, 'Declined': 1 });
 });
 t('issue summary: over space reports the excess, gap is zero', () => { const s = HP.issueSummary(ISS, [mkS('a1', 'Accepted', 7)]); assert.strictEqual(s.over, 1); assert.strictEqual(s.gap, 0); });
-t('deadline: far away is on track, with the gap explained', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 1)], '2026-11-20'); assert.strictEqual(r.level, 'On track'); assert.strictEqual(r.daysLeft, 28); });
-t('deadline: close and cannot be filled is at risk', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2), mkS('a2', 'New', 1)], '2026-12-12'); assert.strictEqual(r.level, 'At risk'); assert.strictEqual(r.daysLeft, 6); assert(/stay empty/.test(r.why)); });
+t('deadline: far away with pages empty is Watch', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 1)], '2026-11-20'); assert.strictEqual(r.level, 'Watch'); assert.strictEqual(r.daysLeft, 28); });
+t('deadline: pages empty with 6 days left is Watch, in one plain sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2), mkS('a2', 'New', 1)], '2026-12-12'); assert.strictEqual(r.level, 'Watch'); assert.strictEqual(r.daysLeft, 6); assert.strictEqual(r.why, '4 pages still need stories, 6 days left.'); });
+t('deadline: under 2 days left with pages empty is At risk, with the sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-17'); assert.strictEqual(r.level, 'At risk'); assert.strictEqual(r.why, 'At risk: 1 page still empty and only 1 day left.'); assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-18').why, 'At risk: 1 page still empty and the deadline is today.'); });
+t('deadline: all pages filled is On track', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 6)], '2026-12-12'); assert.strictEqual(r.level, 'On track'); assert.strictEqual(r.why, 'On track: all 6 pages filled.'); });
+t('issue stage: Taking stories, Ready to send, With the client, Approved, Published', () => { const o = Object.assign({}, ISS); assert.strictEqual(HP.issueStage(o, []), 'Taking stories'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 1, 'i1'), { category: 'Events' })]), 'Taking stories'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 6, 'i1'), { category: 'Events' })]), 'Ready to send'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 6, 'i1'), { category: 'Events', photos: [{ names: 'Ann Lee', consent: false }] })]), 'Taking stories'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Sent for approval' }), []), 'With the client'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Approved' }), []), 'Approved'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Published' }), []), 'Published'); });
 t('deadline: the arithmetic is shown correctly, whichever side is bigger', () => {
   const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2), mkS('a2', 'New', 1)], '2026-12-12'); const sm = r.summary;
-  assert.strictEqual(sm.gap - sm.maybe, r.shortfall); assert(/3 pages stay empty|Even if all are accepted, 3 pages stay empty/.test(r.why)); assert(/Waiting stories would use 1 page, 3 fewer than the 4 free\./.test(r.sum), r.sum);
+  assert.strictEqual(sm.gap - sm.maybe, r.shortfall); assert.strictEqual(r.why, '4 pages still need stories, 6 days left.'); assert(/Waiting stories would use 1 page, 3 fewer than the 4 free\./.test(r.sum), r.sum);
   const big = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 4.5), mkS('a2', 'New', 2.75)], '2026-12-12'); assert.strictEqual(big.surplus, 1.25); assert.strictEqual(big.shortfall, 0);
   assert(/Waiting stories would use 2\.75 pages, 1\.25 more than are free\./.test(big.sum), big.sum); assert(!/0\.00/.test(big.sum)); assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 3), mkS('a2', 'New', 6)], '2026-12-12').sum, 'Waiting stories would use 6 pages, 3 more than are free.');
 });
 t('pages: no trailing zeros, with page and pages in the right place', () => { assert.strictEqual(HP.pagesText(1), '1 page'); assert.strictEqual(HP.pagesText(2), '2 pages'); assert.strictEqual(HP.pagesText(0.75), '0.75 pages'); assert.strictEqual(HP.pagesText(4.5), '4.5 pages'); assert.strictEqual(HP.fmtPages(6), '6'); });
-t('risk rule is written in words for Watch and At risk', () => { assert(/At risk/.test(HP.RISK_RULE) && /Watch/.test(HP.RISK_RULE) && /7 days/.test(HP.RISK_RULE)); });
+t('risk rule is written in words for Watch and At risk', () => { assert(/At risk/.test(HP.RISK_RULE) && /Watch/.test(HP.RISK_RULE) && /2 days/.test(HP.RISK_RULE)); });
 t('counts: the Inbox total, waiting and writer counts come from one function and add up', () => {
   const l = [mkS('a1', 'New', 1), mkS('a2', 'In review', 1), mkS('a3', 'Changes asked', 1), mkS('a4', 'Accepted', 1, 'j'), mkS('a5', 'Declined', 1)];
   const c = HP.inboxCounts(l); assert.deepStrictEqual([c.total, c.newCount, c.inReview, c.changes, c.waiting, c.declined], [3, 1, 1, 1, 2, 1]); assert.strictEqual(c.total, HP.inbox(l).length); assert.strictEqual(c.waiting + c.changes, c.total);
@@ -249,7 +286,9 @@ const mkIssue = (id, state, extra) => Object.assign({ id, name: id + ' issue', s
 const mkStory = (ref, status, extra) => Object.assign({ ref, status: status || 'New', title: 'T' + ref, name: 'N', email: 'n@example.com', story: Array(60).fill('w').join(' '), photos: [], issueId: null, log: [] }, extra || {});
 const WHO = 'Maren Holt', T = '2026-12-12T10:00:00Z';
 t('life: statuses are New, In review, Changes asked, Accepted, Declined', () => assert.deepStrictEqual(HP.STATUSES, ['New', 'In review', 'Changes asked', 'Accepted', 'Declined']));
-t('life: a story starts in the inbox, in no issue, and review is logged', () => { const s = mkStory('1'); assert.strictEqual(HP.inbox([s]).length, 1); assert(HP.startReview(s, WHO, T).ok); assert.strictEqual(s.status, 'In review'); assert.strictEqual(s.log.length, 1); assert(!HP.startReview(s, WHO, T).ok); });
+t('life: opening a story marks it as being reviewed, by name and time, with no extra click', () => { const s = mkStory('1'); assert.strictEqual(HP.inbox([s]).length, 1); const r = HP.openForReview(s, WHO, T); assert(r.ok && r.changed); assert.strictEqual(s.status, 'In review'); assert.strictEqual(s.reviewer.name, WHO); assert.strictEqual(s.reviewer.when, T); assert.strictEqual(s.log.length, 1); const again = HP.openForReview(s, WHO, T); assert(again.ok && !again.changed); assert.strictEqual(s.log.length, 1); assert.strictEqual(HP.statusLabel(s, []), 'Being reviewed'); });
+t('life: another editor opening it takes over the review and the name updates', () => { const s = mkStory('1'); HP.openForReview(s, 'Maren Holt', T); const r = HP.openForReview(s, 'Tess Orr', '2026-12-13T10:00:00Z'); assert(r.ok && r.changed); assert.strictEqual(s.reviewer.name, 'Tess Orr'); assert.strictEqual(s.status, 'In review'); assert(/taken over from Maren Holt/.test(s.log[1].note)); });
+t('life: a decided story cannot be opened for review, and a resend clears the reviewer', () => { const a = mkStory('1', 'Accepted'); assert(!HP.openForReview(a, WHO, T).ok); const c = mkStory('2'); HP.openForReview(c, WHO, T); HP.askChanges(c, 'Please add the day.', WHO, T); c.story = 'word '.repeat(50); assert(HP.resendStory(c, { title: 'T', story: c.story }, T).ok); assert.strictEqual(c.reviewer, null); });
 t('life: accept puts the story in the chosen issue, last in order, and logs it', () => {
   const j = mkIssue('jan'), a = mkStory('1', 'Accepted', { issueId: 'jan', order: 3 }), s = mkStory('2', 'In review'); const list = [a, s];
   assert(HP.acceptStory(s, j, list, WHO, T).ok); assert.strictEqual(s.status, 'Accepted'); assert.strictEqual(s.issueId, 'jan'); assert.strictEqual(s.order, 4);

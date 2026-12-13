@@ -11,7 +11,7 @@ SCAN='''()=>{const bad=[];
  if(document.documentElement.scrollWidth>window.innerWidth+1)bad.push('page scrolls sideways');
  return [...new Set(bad)].slice(0,8)}'''
 fails=[]
-NAMES={'Ilse Verhoeven':'ilse.verhoeven@example.com','Maren Holt':'maren.holt@example.com','Jonas Pike':'jonas.pike@client.example.com','Priya Nair':'priya.nair@example.com'}
+NAMES={'Ilse Verhoeven':'ilse.verhoeven@example.com','Maren Holt':'maren.holt@example.com','Jonas Pike':'jonas.pike@client.example.com','Priya Nair':'priya.nair@example.com','Noor Haddad':'noor.haddad@example.com'}
 def sign(pg,who):
     pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.select_option('#signin-user',NAMES[who]); pg.click('#signin-go')
 
@@ -33,8 +33,6 @@ with sync_playwright() as p:
         if r: fails.append((w,'users remove confirm',r))
         pg.click('[data-uremove-no]'); pg.fill('#u-email','bad'); pg.click('#f-invite button[type=submit]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'users invite errors',r))
-        pg.click('nav [data-view=client]'); r=pg.evaluate(SCAN)
-        if r: fails.append((w,'client preview',r))
         sign(pg,'Jonas Pike'); pg.click('nav [data-view=client]'); pg.wait_for_timeout(200)
         r=pg.evaluate(SCAN)
         if r: fails.append((w,'client',r))
@@ -43,7 +41,7 @@ with sync_playwright() as p:
         if r: fails.append((w,'client ask form with error',r))
         pg.fill('#client-list form textarea','Please shorten the first paragraph and check the spelling of every name in the second photo caption.'); pg.click('#client-list form button[type=submit]'); pg.locator('#client-list [data-ok]').first.click(); r=pg.evaluate(SCAN)
         if r: fails.append((w,'client after answers',r))
-        sign(pg,'Ilse Verhoeven')
+        sign(pg,'Noor Haddad')
         pg.click('nav [data-view=team]')
         def scan_rows(label):
             refs=pg.evaluate("[...document.querySelectorAll('.story-row')].filter(r=>r.offsetParent).map(r=>r.dataset.ref)")
@@ -79,6 +77,9 @@ with sync_playwright() as p:
         pg.fill('#ia-text','Please move the crossing story to the front and check the spelling of every name.'); pg.click('#f-issue-ask button[type=submit]')
         sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.click('[data-tab=issues]'); pg.click('[data-iss=jan-2027]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'issue with client change note',r))
+        pg.click('.grip'); r=pg.evaluate(SCAN)
+        if r: fails.append((w,'board with move menu open',r))
+        pg.keyboard.press('Escape')
         pg.click('[data-sendiss]'); sign(pg,'Jonas Pike'); pg.click('nav [data-view=client]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'client issue with approval disabled',r))
         for _ in range(8):
@@ -99,7 +100,7 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelector('.story-row[data-ref=\"HP-202612-0014\"]').open=true"); pg.click('[data-writer]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'writer page',r))
         pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(150)
-        sign(pg,'Ilse Verhoeven')
+        sign(pg,'Noor Haddad')
         for v in ['reports','admin']:
             pg.click('nav [data-view=%s]'%v)
             tabs=pg.evaluate("[...document.querySelectorAll('#view-%s .tabs .tab')].map(b=>b.dataset.rt||b.dataset.at)"%v)

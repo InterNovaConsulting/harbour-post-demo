@@ -7,7 +7,7 @@ out=os.path.join(root,'screenshots')
 def tool(pg,k):
     pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('[data-test=%s]'%k); pg.evaluate("document.querySelector('#demo-tools').open=false")
 def wait(pg,n): pg.wait_for_function("n=>document.querySelectorAll('.photo').length==n&&[...document.querySelectorAll('.photo')].every(p=>p.querySelector('.pill'))",arg=n)
-NAMES={'Ilse Verhoeven':'ilse.verhoeven@example.com','Maren Holt':'maren.holt@example.com','Jonas Pike':'jonas.pike@client.example.com','Priya Nair':'priya.nair@example.com'}
+NAMES={'Ilse Verhoeven':'ilse.verhoeven@example.com','Maren Holt':'maren.holt@example.com','Jonas Pike':'jonas.pike@client.example.com','Priya Nair':'priya.nair@example.com','Noor Haddad':'noor.haddad@example.com'}
 def sign(pg,name):
     pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.select_option('#signin-user',NAMES[name]); pg.click('#signin-go'); pg.wait_for_timeout(150)
 def fresh(b,vw,vh,who=None):
@@ -62,6 +62,15 @@ with sync_playwright() as p:
         pg=team(); pg.click('[data-tab=declined]'); op(pg,'HP-202612-0005','#declined-list'); snap(pg,tag+'-declined.png')
         pg=team(); pg.click('[data-tab=issues]'); pg.wait_for_timeout(200); snap(pg,tag+'-issue-board.png')
         pg=team(); pg.click('[data-tab=issues]'); op(pg,'HP-202612-0001','#issue-body'); snap(pg,tag+'-issue-board-detail.png')
+        pg=team(); pg.click('[data-tab=issues]'); pg.click('.grip >> nth=1'); pg.wait_for_timeout(200); snap(pg,tag+'-issue-board-menu.png')
+        pg=team(); pg.click('[data-tab=issues]'); pg.wait_for_timeout(200)
+        g=pg.locator('.grip').nth(1); g.scroll_into_view_if_needed(); bx=g.bounding_box(); tb=pg.locator('.drow').nth(0).bounding_box()
+        pg.mouse.move(bx['x']+20,bx['y']+22); pg.mouse.down(); pg.mouse.move(bx['x']+25,bx['y']-30,steps=5); pg.mouse.move(bx['x']+25,tb['y']+tb['height']+4 if tb['y']+tb['height']+4<bx['y'] else bx['y']-20,steps=5); pg.wait_for_timeout(100); pg.screenshot(path=os.path.join(out,tag+'-issue-board-dragging.png')); pg.mouse.up(); pg.close()
+        pg=team(); pg.click('[data-tab=issues]'); pg.click('.grip >> nth=1'); pg.click('.gmenu [data-gsecs]'); pg.click('.gmenu [data-gsec="Community news"]'); pg.wait_for_timeout(200); pg.evaluate("document.activeElement&&document.activeElement.blur()"); pg.mouse.move(0,0); pg.screenshot(path=os.path.join(out,tag+'-issue-board-moved.png')); pg.close()
+        pg=team(); pg.click('[data-tab=issues]'); pg.click('[data-sendiss]'); pg.wait_for_timeout(200); snap(pg,tag+'-issue-board-locked.png')
+        pg=team(); pg.click('[data-tab=issues]'); pg.click('[data-sendiss]'); pg.click('[data-tb]'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-take-back-error.png')
+        pg=team(); pg.click('[data-tab=issues]'); pg.click('[data-sendiss]'); pg.click('[data-tb]'); pg.fill('#tb-reason','Fixing a photo caption'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-taken-back.png')
+        pg=team(); pg.click('[data-tab=issues]'); op(pg,'HP-202612-0001','#issue-body'); pg.fill('.story-row[open] [data-pg]','6'); pg.click('.story-row[open] [data-save]'); pg.wait_for_timeout(200); snap(pg,tag+'-story-over-space.png')
         pg=team(); pg.click('[data-tab=issues]'); pg.click('[data-prev=jan-2027]'); pg.wait_for_timeout(300); snap(pg,tag+'-newsletter-preview.png')
         pg=team(); pg.click('[data-tab=issues]'); pg.click('[data-iss=dec-2026]'); pg.click('[data-prev=dec-2026]'); pg.wait_for_timeout(300); snap(pg,tag+'-published-archive.png')
         pg=team(); pg.click('[data-tab=issues]'); pg.click('[data-sendiss]'); pg.wait_for_timeout(200); snap(pg,tag+'-issue-sent.png')
@@ -77,7 +86,7 @@ with sync_playwright() as p:
         pg=team(); pg.click('[data-tab=issues]'); pg.click('[data-sendiss]'); sign(pg,C); approve_all(pg); pg.click('[data-iss-ok]'); sign(pg,E); pg.click('nav [data-view=team]'); pg.click('[data-tab=issues]'); pg.wait_for_timeout(300); snap(pg,tag+'-issue-locked.png')
         pg=sent_client(); pg.locator('#client-list [data-ok]').first.click(); pg.locator('#client-list [data-ask]').first.click(); pg.fill('#client-list form textarea','Please shorten the second paragraph.'); pg.click('#client-list form button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-client-approved.png')
         pg=sent_client(); pg.locator('#client-list [data-ask]').first.click(); pg.wait_for_timeout(200); snap(pg,tag+'-client-ask.png')
-        pg=fresh(b,vw,vh,A); pg.click('nav [data-view=client]'); pg.wait_for_timeout(200); snap(pg,tag+'-client-preview.png')
+        pg=fresh(b,vw,vh,A); pg.evaluate("location.hash='#client'"); pg.wait_for_timeout(250); snap(pg,tag+'-no-access-admin-client.png')
         pg=sent_client(); pg.click('#client-list [data-ok] >> nth=0'); pg.click('#client-list [data-ok] >> nth=0')
         sign(pg,E); pg.click('nav [data-view=team]'); pg.click('[data-tab=issues]'); pg.click('#issue-body .story-row summary >> nth=0'); pg.wait_for_timeout(300); snap(pg,tag+'-team-client-answer.png')
         pg=team(); pg.click('[data-tab=inbox]'); pg.click('#list .story-row[data-ref="HP-202612-0014"] summary >> nth=0'); pg.click('[data-writer]'); pg.wait_for_timeout(200); snap(pg,tag+'-writer-page.png')
@@ -91,9 +100,9 @@ with sync_playwright() as p:
         pg=fresh(b,vw,vh); pg.click('#staff-link'); pg.select_option('#signin-user',NAMES['Priya Nair']); pg.click('#signin-go'); pg.wait_for_timeout(200); snap(pg,tag+'-signin-removed.png')
         pg=fresh(b,vw,vh,A); pg.click('nav [data-view=users]'); pg.wait_for_timeout(200); snap(pg,tag+'-users.png')
         pg=fresh(b,vw,vh,A); pg.click('nav [data-view=users]'); pg.fill('#u-email','jonas.pike'); pg.click('#f-invite button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-users-invite-errors.png')
-        pg=fresh(b,vw,vh,A); pg.click('nav [data-view=users]'); pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.select_option('#u-role','Editor'); pg.click('#f-invite button[type=submit]'); pg.click('[data-uremove="maren.holt@example.com"]'); pg.wait_for_timeout(200); snap(pg,tag+'-users-invited-remove.png')
+        pg=fresh(b,vw,vh,A); pg.click('nav [data-view=users]'); pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.check('input[name=irole][value="Editor"]'); pg.click('#f-invite button[type=submit]'); pg.click('[data-uremove="maren.holt@example.com"]'); pg.wait_for_timeout(200); snap(pg,tag+'-users-invited-remove.png')
         pg=fresh(b,vw,vh); pg.goto(url+'#team'); pg.reload(); pg.wait_for_timeout(300); snap(pg,tag+'-no-access.png')
-        for nm,who in [('contributor',None),('editor',E),('client',C),('admin',A)]:
+        for nm,who in [('contributor',None),('editor',E),('client',C),('admin',A),('admin-editor','Noor Haddad')]:
             pg=fresh(b,vw,vh,who); pg.evaluate("document.activeElement&&document.activeElement.blur()"); pg.mouse.move(0,0); pg.locator('header.top').screenshot(path=os.path.join(out,tag+'-nav-'+nm+'.png')); pg.close()
     b.close()
 print('ok')

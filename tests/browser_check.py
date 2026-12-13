@@ -20,8 +20,8 @@ def fix_photo(pg,i,cap='Lights on the pier',nm='Ann, Bo Lee'):
     d.locator('input[data-cap]').fill(cap); d.locator('input[data-cr]').fill('Ann Lee'); d.locator('input[data-nm]').fill(nm)
     if d.locator('[data-consent]').is_visible(): d.locator('[data-consent]').check()
 
-NAMES={'Ilse Verhoeven':'ilse.verhoeven@example.com','Maren Holt':'maren.holt@example.com','Jonas Pike':'jonas.pike@client.example.com','Priya Nair':'priya.nair@example.com'}
-def off(pg): return pg.is_disabled('#send') or pg.get_attribute('#send','data-off')=='true'
+NAMES={'Ilse Verhoeven':'ilse.verhoeven@example.com','Maren Holt':'maren.holt@example.com','Jonas Pike':'jonas.pike@client.example.com','Priya Nair':'priya.nair@example.com','Noor Haddad':'noor.haddad@example.com'}
+def off(pg): return pg.get_attribute('#send','data-off')=='true'
 def sign(pg,name):
     pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.select_option('#signin-user',NAMES[name]); pg.click('#signin-go')
 MEASURE='''()=>{
@@ -51,7 +51,7 @@ def run(pg,tag,vw):
     check(set(m['field'])=={16},tag+': field to field = 16 px %s'%m['field'])
     gl=pg.evaluate("document.body.innerText.toLowerCase()").replace("demo sign-in, no password","")
     check('demo' not in gl.replace('demo tools',''),tag+': no demo wording on screen outside Demo tools')
-    check(off(pg),tag+': send starts off')
+    check(pg.is_enabled('#send') and pg.is_hidden('#summary') and pg.locator('[aria-invalid=true]').count()==0,tag+': send is a normal button and nothing is red before Send')
     # alignment of name and email boxes
     a=pg.evaluate("[document.querySelector('#f-name').getBoundingClientRect().top,document.querySelector('#f-email').getBoundingClientRect().top,document.querySelector('#f-name').getBoundingClientRect().height,document.querySelector('#f-email').getBoundingClientRect().height]")
     if vw>700: check(a[0]==a[1] and a[2]==a[3],tag+': name and email boxes aligned %s'%a)
@@ -69,15 +69,14 @@ def run(pg,tag,vw):
     check('HEIC' in pg.text_content('.photo:nth-of-type(4)') and 'Most Compatible' in pg.text_content('.photo:nth-of-type(4)'),tag+': HEIC clear message')
     check(off(pg),tag+': send looks off with errors'); check(pg.locator('#summary li').count()==0 and 'no caption' not in pg.inner_text('#photos') and 'no names' not in pg.inner_text('#photos').lower(),tag+': no Problem lines before Send is pressed')
     pg.click('#send'); pg.wait_for_timeout(200)
-    check(pg.locator('#summary li').count()==3 and 'Show all' in pg.inner_text('#summary'),tag+': summary shows first 3')
+    check(pg.locator('#summary li').count()>=10 and 'things before you send' in pg.inner_text('#summary'),tag+': summary lists every item')
     shot(pg,tag+'-form-errors.png')
-    pg.click('#more'); check(pg.locator('#summary li').count()>3,tag+': Show all expands')
     for i in range(4): pg.locator('.photo').last.locator('summary').click() if False else None
     for i in range(4):
         d=pg.locator('.photo').last; d.evaluate("e=>e.open=true"); d.locator('[data-remove]').click()
     photos_n(pg,1)
     fill_good(pg); pg.fill('#f-email','nope'); check(off(pg),tag+': bad email blocks')
-    pg.fill('#f-email','x@example.com'); pg.fill('#f-story','Too short.'); check('only' in pg.inner_text('#summary'),tag+': short story named')
+    pg.fill('#f-email','x@example.com'); pg.fill('#f-story','Too short.'); check('Add at least 40 words (you have 2)' in pg.inner_text('#summary'),tag+': short story named')
     pg.fill('#f-story',' '.join(['word']*50))
     pg.locator('.photo').first.evaluate("e=>e.open=true")
     fix_photo(pg,0)
@@ -106,11 +105,11 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':1280,'height':900})
     pg.on('console',lambda m: errs.append(m.text) if errs_ok(m) else None); pg.on('pageerror',lambda e: errs.append(str(e)))
     ref=run(pg,'desktop',1280)
-    sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=team]')
+    sign(pg,'Noor Haddad'); pg.click('nav [data-view=team]')
     check('What needs you' in pg.inner_text('#needs'),'needs box'); check(pg.get_attribute('[data-tab=inbox]','aria-pressed')=='true','Inbox tab first')
     check(pg.inner_text('#tabs').split('\n')==['Inbox (7)','Issues','Declined (1)'],'tabs: Inbox (n), Issues, Declined %s'%pg.inner_text('#tabs'))
     check(ref in pg.text_content('#list'),'new submission in the Inbox')
-    check('Repeat' in pg.inner_text('#list') and 'Photo' in pg.inner_text('#list'),'flags shown')
+    check('Possible repeat' in pg.inner_text('#list') and 'Photo' in pg.inner_text('#list'),'flags shown')
     check('UTC' not in pg.inner_text('.story-row summary'),'no UTC in row')
     check('HP-' not in pg.inner_text('#list'),'no reference numbers in closed rows')
     rects=pg.evaluate("[...document.querySelectorAll('#list .story-row')].filter(r=>!r.open).map(r=>{const q=x=>r.querySelector(x).getBoundingClientRect();return [Math.round(r.getBoundingClientRect().right),Math.round(q('summary .chip').width),Math.round(q('summary .flag-s').width),Math.round(r.getBoundingClientRect().height)]})")
@@ -140,7 +139,7 @@ with sync_playwright() as p:
     pg.click('.story-row[open] [data-writer]'); check('Please say who is in the photo' in pg.inner_text('#view-writer') and not pg.locator('nav').is_visible() and pg.locator('header.top').is_visible(),'the writer page shows the note, with no editor nav')
     pg.fill('#w-story','Short'); pg.click('#f-writer button[type=submit]'); check('too short' in pg.inner_text('#w-err') and 'Fix:' in pg.inner_text('#w-err'),'writer resend is checked')
     pg.fill('#w-title','A safe crossing for Mill Lane, at last'); pg.fill('#w-story',' '.join(['crossing']*60)); pg.click('#f-writer button[type=submit]'); check('Thank you' in pg.inner_text('#writer-body'),'writer can resend')
-    pg.evaluate("location.hash='#team'"); check(pg.locator('#list .story-row[data-ref="HP-202612-0003"] .chip').inner_text().strip().endswith('New'),'resent story is back as New')
+    pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(250); check(pg.locator('#list .story-row[data-ref="HP-202612-0003"] .chip').inner_text().strip().endswith(('New','Being reviewed')),'resent story is back in the Inbox, no longer waiting for the writer')
     # accept into January, then see it on the board
     opn(pg,'HP-202612-0003','#list'); pg.click('.story-row[open] [data-accept]')
     check('Accepted for Jan 2027' in pg.inner_text('#listcount'),'accepting says where the story went')
@@ -148,14 +147,14 @@ with sync_playwright() as p:
     check('January 2027 issue' in pg.inner_text('#issue-body') and '5 stories accepted, 5 of 6 pages' in pg.inner_text('#issue-body'),'issue headline updates: '+pg.inner_text('#issue-body')[:80])
     pg.click('[data-iss=jan-2027]')
     opn(pg,'HP-202612-0003','#issue-body')
-    pg.select_option('.story-row[open] [data-ct]','Events')
+    pg.select_option('.story-row[open] [data-ct]','Events'); pg.click('.story-row[open] [data-save]')
     opn(pg,'HP-202612-0003','#issue-body')
     order=lambda: pg.evaluate("[...document.querySelectorAll('#list-iss .story-row')].map(r=>r.dataset.ref.slice(-4))")
-    o1=order(); opn(pg,'HP-202612-0003','#issue-body'); pg.click('.story-row[open] [data-up]'); pg.wait_for_timeout(100)
+    o1=order(); pg.click('#issue-body .drow[data-ref="HP-202612-0003"] .grip'); pg.click('.gmenu [data-gup]'); pg.wait_for_timeout(100)
     o2=order(); check(o1!=o2 and o2.index('0003')<o1.index('0003'),'move up changes the order %s -> %s'%(o1,o2))
     check(pg.locator('#issue-body .secname').count()==4,'stories sit under section headings')
     opn(pg,'HP-202612-0003','#issue-body')
-    pg.select_option('.story-row[open] [data-mv]','feb-2027'); pg.click('.story-row[open] [data-move]')
+    pg.select_option('.story-row[open] [data-mv]','feb-2027'); pg.click('.story-row[open] [data-save]')
     check(pg.locator('#issue-body .story-row[data-ref="HP-202612-0003"]').count()==0,'move to another issue takes it off the January board')
     pg.click('[data-iss=feb-2027]'); check('Accepted: Feb 2027' in pg.inner_text('#issue-body'),'it appears in February as Accepted: Feb 2027')
     pg.click('[data-iss=jan-2027]'); pg.click('[data-prev=jan-2027]'); np=pg.inner_text('.np')
@@ -164,17 +163,17 @@ with sync_playwright() as p:
     shot(pg,'desktop-team.png')
     cen=pg.evaluate("[...document.querySelectorAll('.logt th,.logt td')].every(e=>getComputedStyle(e).verticalAlign==='middle') && [...document.querySelectorAll('.tab,.story-row .chip,.btn')].every(e=>{const c=getComputedStyle(e);return c.alignItems==='center'}) && [...document.querySelectorAll('.logt th')].every(e=>e.getBoundingClientRect().height<60)")
     check(cen,'table cells, pills, tabs and buttons are vertically centred; headings stay short')
-    sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=client]'); t=pg.inner_text('#client-list')
+    sign(pg,'Jonas Pike'); pg.click('nav [data-view=client]'); t=pg.inner_text('#client-list')
     check('Lifeboat open day raises' in t and 'harbour wall' not in t.lower() and '@' not in t and 'Boxing Day' not in t,'client sees accepted stories of the issue only, no emails')
     shot(pg,'desktop-client.png')
     sign(pg,'Ilse Verhoeven')
     pg.click('nav [data-view=admin]'); pg.click('[data-at=checks]'); pg.uncheck('#s-open')
-    pg.click('nav [data-view=form]'); check(pg.is_visible('#closed') and off(pg),'off switch closes form')
+    pg.click('#switch-role'); pg.click('#signin-back'); check(pg.is_visible('#closed') and pg.is_enabled('#send'),'off switch closes form, Send stays a normal button')
 
     # ---- roles, reports, admin ----
-    pg.click('nav [data-view=reports]')
+    sign(pg,'Noor Haddad'); pg.click('nav [data-view=reports]')
     t=pg.inner_text('#r-body'); check('accepted stor' in t and 'pages' in t and 'Decision it supports' not in t,'reports open with plain words and no process wording')
-    pg.click('[data-rt=deadline]'); check('Watch' in pg.inner_text('#r-body') and 'Waiting stories would use 2.5 pages, 1 more than are free.' in pg.inner_text('#r-body') and 'At risk' in pg.inner_text('#r-body'),'deadline report shows the status and the sum')
+    pg.click('[data-rt=deadline]'); check('1.5 pages still need stories, 6 days left.' in pg.inner_text('#r-body') and 'Waiting stories would use 2.5 pages, 1 more than are free.' in pg.inner_text('#r-body') and 'At risk' in pg.inner_text('#r-body'),'deadline report shows the status and the sum')
     pg.click('[data-rt=consent]'); check('Update' not in pg.inner_text('#r-body') and 'Decision it supports' not in pg.inner_text('#r-body'),'consent report opens')
     pg.click('nav [data-view=admin]'); pg.click('[data-at=issues]'); pg.fill('#i-name','January 2027 issue'); pg.fill('#i-dl','01/01/2020'); pg.fill('#i-ap','01/01/2019'); pg.fill('#i-pd','x'); pg.fill('#i-pg','0'); pg.click('#f-issue button')
     t=pg.inner_text('#a-body'); check('already an issue' in t and 'in the past' in t and 'whole number' in t and 'client approval date' in t and 'publish date' in t and 'Fix:' in t,'admin issue form shows plain Fix messages')
@@ -184,7 +183,7 @@ with sync_playwright() as p:
     pg.click('nav [data-view=team]'); pg.click('[data-tab=inbox]'); opn(pg,'HP-202612-0008')
     sign(pg,'Jonas Pike')
     check(pg.locator('nav [data-view=team]').is_hidden() and pg.locator('nav [data-view=client]').is_visible(),'client team sees only Client view')
-    sign(pg,'Ilse Verhoeven')
+    sign(pg,'Noor Haddad')
 
 
     pg.click('nav [data-view=reports]')
@@ -195,11 +194,11 @@ with sync_playwright() as p:
     check(all(not x[1] for x in r) and len({x[2] for x in r})==1,'admin tabs: one line, equal width %s'%r)
     sign(pg,'Jonas Pike'); pg.click('nav [data-view=client]'); pg.wait_for_timeout(300)
     check(pg.evaluate("[...document.querySelectorAll('#client-list .thumbwrap')].every(w=>w.classList.contains('missing')?getComputedStyle(w.querySelector('.ph-icon')).display!=='none':(w.querySelector('img').getAttribute('src').startsWith('assets/photos/')&&w.querySelector('img').naturalWidth>=1000&&getComputedStyle(w.querySelector('img')).objectFit==='cover'))"),'story photos load from docs/assets/photos with cover cropping')
-    sign(pg,'Ilse Verhoeven')
+    sign(pg,'Noor Haddad')
     # ---- same-size fields within a block ----
     SAME="""()=>{const bad=[];document.querySelectorAll('#a-body form, #a-body .card, #view-team .inner, #view-team .filters, #reports, #view-reports .sec').forEach(b=>{const f=[...b.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select')].filter(e=>e.offsetParent);if(f.length<2)return;const w=new Set(f.map(e=>Math.round(e.getBoundingClientRect().width))),h=new Set(f.map(e=>Math.round(e.getBoundingClientRect().height)));if(w.size>1||h.size>1)bad.push((b.id||b.className)+' '+[...w]+' / '+[...h])});return bad}"""
     for tab in ['issues','cats','checks']:
-        sign(pg,'Ilse Verhoeven')
+        sign(pg,'Noor Haddad')
         pg.click('nav [data-view=admin]'); pg.click('[data-at=%s]'%tab)
         r=pg.evaluate(SAME); check(not r,'admin %s: fields in a block share one width and height %s'%(tab,r))
     pg.click('nav [data-view=team]'); pg.click('[data-tab=inbox]'); opn(pg,'HP-202612-0002')
@@ -213,21 +212,44 @@ with sync_playwright() as p:
     for h in ['team','client','reports','admin','users']:
         pg.goto(url+'#'+h); pg.reload(); pg.wait_for_timeout(150)
         check("You don't have access to this. Ask your admin." in pg.inner_text('#view-noaccess') and pg.locator('#noaccess-back').is_visible() and vis()==['form'],'contributor blocked from #'+h)
-    pg.goto(url); sign(pg,'Maren Holt'); check(vis()==['form','team','reports'] and 'Maren Holt' in pg.inner_text('#acct') and 'Editor' in pg.inner_text('#acct'),'editor nav: Send a story, Editorial team, Reports')
+    pg.goto(url); sign(pg,'Maren Holt'); check(vis()==['team','reports'] and 'Maren Holt' in pg.inner_text('#acct') and 'Editor' in pg.inner_text('#acct'),'editor nav: Editorial team and Reports, no Send a story')
     pg.goto(url+'#admin'); pg.reload(); check(pg.is_visible('#view-noaccess') or pg.locator('#view-admin').is_hidden(),'editor blocked from #admin by URL')
-    sign(pg,'Jonas Pike'); check(vis()==['form','client'],'client team nav: Send a story, Client view')
+    sign(pg,'Jonas Pike'); check(vis()==['client'],'client team nav: Issue to approve only')
     pg.click('nav [data-view=client]'); pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(150); check(pg.is_visible('#view-noaccess'),'client team blocked from #team after hash change')
-    sign(pg,'Ilse Verhoeven'); check(vis()==['form','team','client','reports','admin','users'],'admin nav: everything plus Users and access')
+    sign(pg,'Ilse Verhoeven'); check(vis()==['admin','users'],'admin nav: Admin and Users and access only')
+    # ---- every role sees only its own sections, also by URL ----
+    ALL=['form','team','client','reports','admin','users']
+    NAVNAME={'form':'Send a story','team':'Editorial team','client':'Issue to approve','reports':'Reports','admin':'Admin','users':'Users and access'}
+    def access(who,allowed,label):
+        sign(pg,who) if who else None
+        check(vis()==allowed,'%s: nav shows only %s (%s)'%(label,allowed,vis()))
+        for h in ALL:
+            pg.evaluate("location.hash='#%s'"%h); pg.wait_for_timeout(120)
+            blocked=pg.is_visible('#view-noaccess'); shown=pg.is_visible('#view-'+h)
+            check((h in allowed and shown and not blocked) or (h not in allowed and blocked and not shown),'%s: #%s is %s'%(label,h,'open' if h in allowed else 'blocked'))
+    pg.goto(url); pg.wait_for_timeout(200); access(None,['form'],'visitor')
+    access('Maren Holt',['team','reports'],'editor'); check('Add a story' not in pg.inner_text('#view-team') and 'Send a story' not in pg.inner_text('nav'),'editor: no Add a story button and no Send a story tab')
+    access('Jonas Pike',['client'],'client team')
+    access('Ilse Verhoeven',['admin','users'],'admin')
+    access('Noor Haddad',['team','reports','admin','users'],'admin plus editor')
+    check('Admin + Editor' in pg.inner_text('#acct'),'combined person: header shows both roles')
+    pg.click('#switch-role'); check('Admin + Editor' in pg.inner_text('#signin-user'),'picker lists the combined role')
+    pg.click('#signin-back')
+    sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=users]')
+    check(pg.locator('[data-urole="noor.haddad@example.com"]:checked').count()==2 and pg.locator('[data-urole="maren.holt@example.com"]').count()==3,'users: roles are checkboxes, Noor has two ticked')
+    pg.check('[data-urole="maren.holt@example.com"][value="Admin"]'); check(pg.locator('[data-urole="maren.holt@example.com"]:checked').count()==2 and 'Role changed' in pg.inner_text('#u-body'),'users: tick a second role and it applies')
+    pg.click('[data-urole="maren.holt@example.com"][value="Admin"]')
+    pg.click('[data-urole="maren.holt@example.com"][value="Editor"]'); check('at least one role' in pg.inner_text('#u-body') and pg.locator('[data-urole="maren.holt@example.com"]:checked').count()==1,'users: cannot untick the last role')
     pg.click('#switch-role'); pg.select_option('#signin-user',NAMES['Priya Nair']); pg.click('#signin-go')
     check('has been removed' in pg.inner_text('#signin-err') and 'Fix:' in pg.inner_text('#signin-err') and vis()==['form'],'removed user is locked out at sign-in')
     pg.click('#signin-go') if False else None
     pg.select_option('#signin-user',''); pg.click('#signin-go'); check('Nobody is chosen' in pg.inner_text('#signin-err'),'sign-in with nobody chosen shows Problem and Fix')
     pg.select_option('#signin-user',NAMES['Ilse Verhoeven']); pg.click('#signin-go')
-    pg.click('nav [data-view=users]'); pg.fill('#u-name',''); pg.fill('#u-email','bad'); pg.click('#f-invite button[type=submit]')
+    pg.click('nav [data-view=users]'); pg.fill('#u-name',''); pg.check('input[name=irole][value="Editor"]'); pg.fill('#u-email','bad'); pg.click('#f-invite button[type=submit]')
     check('Fix:' in pg.inner_text('#u-body') and pg.locator('#u-body .errbox p').count()==2,'invite shows Problem and Fix for name and email')
-    pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.select_option('#u-role','Client team'); pg.click('#f-invite button[type=submit]')
+    pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.check('input[name=irole][value="Client team"]'); pg.click('#f-invite button[type=submit]')
     check('Invited' in pg.inner_text('#u-body') and 'tess.orr@example.com' in pg.inner_text('#u-body'),'invited user shows as Invited')
-    pg.select_option('[data-urole="maren.holt@example.com"]','Client team'); sign(pg,'Maren Holt'); check(vis()==['form','client'],'role change takes effect at once')
+    pg.check('[data-urole="maren.holt@example.com"][value="Client team"]'); pg.uncheck('[data-urole="maren.holt@example.com"][value="Editor"]'); sign(pg,'Maren Holt'); check(vis()==['client'],'role change takes effect at once')
     sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=users]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); check('blocked straight away' in pg.inner_text('#u-body'),'remove asks for confirmation')
     pg.click('[data-uremove-no]'); check(pg.locator('[data-uremove-yes]').count()==0,'cancel keeps the user')
     pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes]'); sign(pg,'Ilse Verhoeven') if False else None
@@ -236,8 +258,8 @@ with sync_playwright() as p:
     # ---- client approval ----
     pg.goto(url); pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('#reset')
     sign(pg,'Ilse Verhoeven')
-    pg.click('nav [data-view=client]')
-    check('Previewing the client view' in pg.inner_text('#client-preview') and pg.locator('#client-list [data-ok]').first.is_disabled() and 'Only the client team can approve' in pg.inner_text('#client-list'),'admin preview: banner, disabled buttons and hint')
+    pg.evaluate("location.hash='#client'"); pg.wait_for_timeout(150); check(pg.is_visible('#view-noaccess') and pg.locator('#client-list [data-ok]').count()==0,'admin on its own cannot open the client view (blocked, no buttons)')
+    pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(150); check(pg.is_visible('#view-noaccess'),'admin on its own cannot open the editorial team')
     sign(pg,'Jonas Pike')
     check(pg.locator('#client-list [data-ok]').first.is_disabled() and pg.locator('#client-preview').inner_text().strip()=='' ,'client team: no preview banner')
     check('still being put together (4 stories so far)' in pg.inner_text('#client-intro') and pg.locator('#client-issue [data-iss-ok]').count()==0,'open issue: client sees progress, no issue button yet')
@@ -278,15 +300,15 @@ with sync_playwright() as p:
     pg.locator('#pub-list [data-openpub]').first.click(); check(pg.locator('#pub-list .np').count()==1 or pg.locator('#client-issue .np, #view-client .np').count()>=1,'a published issue can be opened again')
     sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.click('[data-tab=issues]')
     pg.click('[data-iss=dec-2026]'); check('Published on 2 Dec 2026' in pg.inner_text('#issue-body'),'December shows as published in the archive')
-    sign(pg,'Ilse Verhoeven')
+    sign(pg,'Noor Haddad')
     pg.click('nav [data-view=reports]'); pg.click('[data-rt=status]'); check('Client answers on accepted stories' in pg.inner_text('#r-body'),'story progress report shows client answers')
     pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('#reset')
     # ---- numbers in Open Sans ----
-    pg.goto(url); sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=reports]'); pg.wait_for_timeout(200)
+    pg.goto(url); sign(pg,'Noor Haddad'); pg.click('nav [data-view=reports]'); pg.wait_for_timeout(200)
     k=pg.evaluate("[...document.querySelectorAll('.kpi .blk')].map(e=>{const c=getComputedStyle(e);return [c.fontFamily.split(',')[0],c.fontWeight,c.fontSize,c.fontVariantNumeric,c.color]})")
     check(k and all(x[0].strip('"\'')=='Open Sans' and x[1]=='700' and x[2]=='32px' and 'lining-nums' in x[3] and 'tabular-nums' in x[3] and x[4]=='rgb(17, 29, 54)' for x in k),'KPI numbers: Open Sans 700, 32px, lining tabular, navy %s'%k[:1])
     bad=[]
-    for v in ['team','client','reports','admin']:
+    for v in ['team','reports','admin']:
         pg.click('nav [data-view=%s]'%v); pg.wait_for_timeout(250)
         if v=='team': pg.click('[data-tab=issues]'); pg.click('[data-prev=jan-2027]'); pg.wait_for_timeout(250)
         bad+=pg.evaluate("[...document.querySelectorAll('body *')].filter(e=>e.offsetParent&&[...e.childNodes].some(n=>n.nodeType===3&&/\\d/.test(n.nodeValue))&&getComputedStyle(e).fontFamily.indexOf('Cormorant')>=0).map(e=>e.tagName+':'+e.textContent.slice(0,30))")
@@ -296,7 +318,7 @@ with sync_playwright() as p:
     m.on('console',lambda x: errs.append(x.text) if errs_ok(x) else None); m.on('pageerror',lambda e: errs.append(str(e)))
     run(m,'phone',390)
     check(not m.evaluate('document.documentElement.scrollWidth>window.innerWidth'),'no sideways scroll (form/thanks)')
-    sign(m,'Ilse Verhoeven'); m.click('nav [data-view=team]'); shot(m,'phone-team.png')
+    sign(m,'Noor Haddad'); m.click('nav [data-view=team]'); shot(m,'phone-team.png')
     check(not m.evaluate('document.documentElement.scrollWidth>window.innerWidth'),'no sideways scroll (team)')
     check(not m.evaluate("[...document.querySelectorAll('.story-row .t')].some(e=>e.scrollHeight>e.clientHeight+1)"),'phone titles wrap fully, not clipped')
     check(not errs,'no console errors '+str(errs))
