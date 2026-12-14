@@ -194,13 +194,11 @@ with sync_playwright() as p:
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(); pg.goto(url); pg.click('#staff-link')
     o=[x.strip() for x in pg.locator('#signin-user option').all_inner_texts()]
-    check(o==['Choose a role','Admin','Editor','Client team','Admin + Editor','Removed user (shows blocked access)'],'sign-in picker lists roles only %s'%o)
+    check(o==['Choose a role','Admin','Editor','Client team','Admin + Editor'],'sign-in picker lists roles only, no removed-user option %s'%o)
     check('pick a role to see what that person can see and do' in pg.inner_text('#view-signin') and 'everyone signs in with their own account' in pg.inner_text('#view-signin'),'sign-in hint is shown above the picker')
     check(not any(n in ' '.join(o) for n in ['Ilse','Maren','Jonas','Priya','Noor']),'no person names in the picker')
     pg.select_option('#signin-user',label='Editor'); pg.click('#signin-go')
     check('Signed in as Maren Holt, Editor' in pg.inner_text('#acct'),'the sample name shows in the header after sign-in')
-    pg.click('#switch-role'); pg.select_option('#signin-user',label='Removed user (shows blocked access)'); pg.click('#signin-go')
-    check('has been removed' in pg.inner_text('#signin-err'),'the removed option shows blocked access')
     b.close()
 
 # ---- opening a story marks it as being reviewed ----

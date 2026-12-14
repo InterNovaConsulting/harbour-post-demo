@@ -831,9 +831,8 @@ function show(v){
  var hv=v==='noaccess'?real:v;if(location.hash!=='#'+hv&&v!=='thanks')history.replaceState(null,'','#'+hv);
  window.scrollTo(0,0);
 }
-function fillSignin(){var seen={},opts=['<option value="">Choose a role</option>'],rem=null;
- D.users.forEach(function(u){if(u.status==='Removed'){if(!rem)rem=u;return}var rl=HP.rolesOf(u.role).join(' + ');if(seen[rl])return;seen[rl]=1;opts.push('<option value="'+esc(u.email)+'">'+esc(rl)+'</option>')});
- if(rem)opts.push('<option value="'+esc(rem.email)+'">Removed user (shows blocked access)</option>');
+function fillSignin(){var seen={},opts=['<option value="">Choose a role</option>'];
+ D.users.forEach(function(u){if(u.status==='Removed')return;var rl=HP.rolesOf(u.role).join(' + ');if(seen[rl])return;seen[rl]=1;opts.push('<option value="'+esc(u.email)+'">'+esc(rl)+'</option>')});
  $('#signin-user').innerHTML=opts.join('');$('#signin-err').innerHTML=''}
 $('#f-signin').addEventListener('submit',function(e){e.preventDefault();var em=$('#signin-user').value;
  if(!em){$('#signin-err').innerHTML='<div class="errbox" role="alert"><p><strong>Problem:</strong> Nobody is chosen. <span class="fix">Fix: choose a role from the list.</span></p></div>';return}

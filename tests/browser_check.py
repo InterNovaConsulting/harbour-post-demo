@@ -22,6 +22,9 @@ def fix_photo(pg,i,cap='Lights on the pier',nm='Ann, Bo Lee'):
 
 NAMES={'Ilse Verhoeven':'ilse.verhoeven@example.com','Maren Holt':'maren.holt@example.com','Jonas Pike':'jonas.pike@client.example.com','Priya Nair':'priya.nair@example.com','Noor Haddad':'noor.haddad@example.com'}
 def off(pg): return pg.get_attribute('#send','data-off')=='true'
+def force_signin(pg,email):
+    # a removed person is not in the picker, so add their address to the list and submit it, as if they had an old link
+    pg.evaluate("e=>{const s=document.querySelector('#signin-user');const o=document.createElement('option');o.value=e;o.textContent='x';s.appendChild(o);s.value=e}",email); pg.click('#signin-go')
 def sign(pg,name):
     pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.select_option('#signin-user',NAMES[name]); pg.click('#signin-go')
 MEASURE='''()=>{
@@ -240,7 +243,7 @@ with sync_playwright() as p:
     pg.check('[data-urole="maren.holt@example.com"][value="Admin"]'); check(pg.locator('[data-urole="maren.holt@example.com"]:checked').count()==2 and 'Role changed' in pg.inner_text('#u-body'),'users: tick a second role and it applies')
     pg.click('[data-urole="maren.holt@example.com"][value="Admin"]')
     pg.click('[data-urole="maren.holt@example.com"][value="Editor"]'); check('at least one role' in pg.inner_text('#u-body') and pg.locator('[data-urole="maren.holt@example.com"]:checked').count()==1,'users: cannot untick the last role')
-    pg.click('#switch-role'); pg.select_option('#signin-user',NAMES['Priya Nair']); pg.click('#signin-go')
+    pg.click('#switch-role'); force_signin(pg,NAMES['Priya Nair'])
     check('has been removed' in pg.inner_text('#signin-err') and 'Fix:' in pg.inner_text('#signin-err') and vis()==['form'],'removed user is locked out at sign-in')
     pg.click('#signin-go') if False else None
     pg.select_option('#signin-user',''); pg.click('#signin-go'); check('Nobody is chosen' in pg.inner_text('#signin-err'),'sign-in with nobody chosen shows Problem and Fix')
@@ -253,7 +256,7 @@ with sync_playwright() as p:
     sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=users]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); check('blocked straight away' in pg.inner_text('#u-body'),'remove asks for confirmation')
     pg.click('[data-uremove-no]'); check(pg.locator('[data-uremove-yes]').count()==0,'cancel keeps the user')
     pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes]'); sign(pg,'Ilse Verhoeven') if False else None
-    pg.click('#switch-role'); pg.select_option('#signin-user',NAMES['Jonas Pike']); pg.click('#signin-go'); check('has been removed' in pg.inner_text('#signin-err'),'removed client user is locked out')
+    pg.click('#switch-role'); force_signin(pg,NAMES['Jonas Pike']); check('has been removed' in pg.inner_text('#signin-err'),'removed client user is locked out')
     pg.click('#reset') if False else None
     # ---- client approval ----
     pg.goto(url); pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('#reset')

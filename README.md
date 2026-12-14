@@ -99,7 +99,7 @@ Fourteen made-up stories (including two in the published December issue), plus a
 - **Staff (Editor, Admin) and the client team:** Google sign-in. The web app runs as the owner and reads the signed-in email. The Users tab decides the role on every call. A blank, unknown or removed email gets nothing.
 - **Contributors:** no sign-in. The form is open to anyone and protected by its checks (required fields, size, type, double-send token, server re-check).
 - **A writer asked for changes:** a private link that carries the story's own token. It only works while the story is "Changes asked". It never shows anyone else's story.
-- **In this demo:** a sign-in screen marked "Demo sign-in, no password" lets you pick a role (Admin, Editor, Client team, Admin + Editor, or a removed user to see the blocked page). The sample person's name shows in the header after sign-in, for example "Signed in as Maren Holt, Editor". "Switch role" is in the header. Nothing is real.
+- **In this demo:** a sign-in screen marked "Demo sign-in, no password" lets you pick a role (Admin, Editor, Client team, Admin + Editor). The sample person's name shows in the header after sign-in, for example "Signed in as Maren Holt, Editor". "Switch role" is in the header. Nothing is real.
 - **Server side:** `Code.gs` checks the role on every call and never trusts the page. Staff calls (decide, set section and pages, order, send issue, publish, list) need Editor. Roles are stored as text such as "Admin, Editor" and the access is the combined access. Answering a story or the issue needs Client team only. User management needs Admin. The test file covers each of these.
 
 ## Screenshots (in `screenshots/`)
@@ -111,7 +111,7 @@ Desktop and phone versions of each. Every shot is taken from a fresh reset, with
 - Client: `client`, `client-issue-approval`, `client-issue-change-error`, `client-issue-approved`, `client-published-list`, `client-approved`, `client-ask`, `client-preview` (admin preview), `team-client-answer`.
 - Reports and admin: `reports-planning`, `reports-deadline`, `reports-consent`, `admin-issues`, `admin-checks`.
 - Ordering: `issue-board`, `issue-board-menu`, `issue-board-dragging`, `issue-board-moved`, `issue-board-locked`.
-- Access: `signin`, `signin-removed`, `users`, `users-invite-errors`, `users-invited-remove`, `no-access`, and `nav-contributor`, `nav-editor`, `nav-client`, `nav-admin`, `nav-admin-editor`, `no-access-admin-client`.
+- Access: `signin`, `users`, `users-invite-errors`, `users-invited-remove`, `no-access`, and `nav-contributor`, `nav-editor`, `nav-client`, `nav-admin`, `nav-admin-editor`, `no-access-admin-client`.
 
 ## Photo files expected
 

@@ -97,7 +97,6 @@ with sync_playwright() as p:
         pg=fresh(b,vw,vh,A); pg.click('nav [data-view=admin]'); pg.click('[data-at=checks]'); pg.wait_for_timeout(200); snap(pg,tag+'-admin-checks.png')
         # sign-in, users and access, invite, no access, each role's nav
         pg=fresh(b,vw,vh); pg.click('#staff-link'); pg.wait_for_timeout(200); snap(pg,tag+'-signin.png')
-        pg=fresh(b,vw,vh); pg.click('#staff-link'); pg.select_option('#signin-user',NAMES['Priya Nair']); pg.click('#signin-go'); pg.wait_for_timeout(200); snap(pg,tag+'-signin-removed.png')
         pg=fresh(b,vw,vh,A); pg.click('nav [data-view=users]'); pg.wait_for_timeout(200); snap(pg,tag+'-users.png')
         pg=fresh(b,vw,vh,A); pg.click('nav [data-view=users]'); pg.fill('#u-email','jonas.pike'); pg.click('#f-invite button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-users-invite-errors.png')
         pg=fresh(b,vw,vh,A); pg.click('nav [data-view=users]'); pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.check('input[name=irole][value="Editor"]'); pg.click('#f-invite button[type=submit]'); pg.click('[data-uremove="maren.holt@example.com"]'); pg.wait_for_timeout(200); snap(pg,tag+'-users-invited-remove.png')
