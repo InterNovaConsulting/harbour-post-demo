@@ -479,4 +479,57 @@ t('dates: every weekday written into the seed stories matches its date', () => {
   assert(n >= 6);
 });
 
+
+// ---- writing checks at entry
+const words = n => Array(n).fill('word').join(' ');
+t('length: defaults are 40 and 600 and come from settings', () => { const d = HP.mergeSettings({}); assert.strictEqual(d.minStoryWords, 40); assert.strictEqual(d.maxStoryWords, 600); assert.strictEqual(HP.mergeSettings({ maxStoryWords: 300 }).maxStoryWords, 300); });
+t('length: below the minimum and above the maximum are errors, the limits are fine', () => {
+  const base = { name: 'A', email: 'a@example.com', title: 'T', photos: [], namesReread: true };
+  const e = n => HP.checkForm(Object.assign({ story: words(n) }, base), {}).errors.filter(x => x.field === 'story');
+  assert.strictEqual(e(39).length, 1); assert.strictEqual(e(40).length, 0); assert.strictEqual(e(600).length, 0); assert.strictEqual(e(601).length, 1);
+  assert(/limit is 600/.test(e(601)[0].message));
+  assert.strictEqual(HP.checkForm(Object.assign({ story: words(120) }, base), { maxStoryWords: 100 }).errors.length, 1);
+});
+t('title: 80 characters is fine, 81 is an error', () => {
+  const f = n => HP.checkForm({ name: 'A', email: 'a@example.com', title: 'x'.repeat(n), story: words(50), photos: [], namesReread: true }, {}).errors.filter(x => x.field === 'title').length;
+  assert.strictEqual(f(80), 0); assert.strictEqual(f(81), 1);
+});
+t('title hint: ALL CAPS and !! get a hint, normal titles and one ! do not', () => {
+  assert(HP.titleHint('OPEN DAY AT THE QUAY')); assert(HP.titleHint('Great day!!')); assert(HP.titleHint('Great day!!!'));
+  assert.strictEqual(HP.titleHint('Open day at the quay'), ''); assert.strictEqual(HP.titleHint('Great day!'), ''); assert.strictEqual(HP.titleHint('RNLI'), ''); assert.strictEqual(HP.titleHint(''), '');
+});
+t('names: a close spelling in the story is flagged, an exact match or an unrelated word is not', () => {
+  const m = HP.nameMismatches('Hamish Orr lifting the first stone', 'Work led by Hamesh Orr began on Monday.');
+  assert.deepStrictEqual(m, [{ caption: 'Hamish', story: 'Hamesh' }]);
+  assert.strictEqual(HP.nameHintText(m[0]), "Check the spelling: 'Hamesh' in the story, 'Hamish' here.");
+  assert.deepStrictEqual(HP.nameMismatches('Hamish Orr', 'Hamish Orr led the work.'), []);
+  assert.deepStrictEqual(HP.nameMismatches('Volunteers painting', 'Volunteer groups came along.'), []);
+  assert.deepStrictEqual(HP.nameMismatches('Maren Holt', 'The harbour wall is old.'), []);
+});
+// ---- copy editing
+const edSub = () => ({ ref: 'HP-9', title: 'Quay railings repainted', story: words(50), status: 'In review', log: [] });
+const openIss = { id: 'jan', state: 'Open' }, sentIss = { id: 'jan', state: 'Sent for approval' };
+t('diff: removed and added words are marked', () => { const d = HP.diffWords('the old wall is long', 'the new wall is long'); assert.deepStrictEqual(d.filter(x => x.t !== 'same'), [{ t: 'del', w: 'old' }, { t: 'add', w: 'new' }]); assert.strictEqual(HP.diffWords('a b', 'a b').every(x => x.t === 'same'), true); });
+t('edit: only an editor, with changed and valid text', () => {
+  const s = edSub(), ok = { title: 'Quay railings repainted today', story: words(52) };
+  assert(!HP.editStory(s, null, ok, 'Client team', 'Jonas', 'now', 'x').ok); assert(!HP.editStory(s, null, ok, 'Contributor', 'Aoife', 'now', 'x').ok); assert(!HP.editStory(s, null, ok, 'Admin', 'Ilse', 'now', 'x').ok);
+  assert(!HP.editStory(s, null, { title: s.title, story: s.story }, 'Editor', 'Maren Holt', 'now', 'x').ok);
+  assert(!HP.editStory(s, null, { title: '', story: words(52) }, 'Editor', 'Maren Holt', 'now', 'x').ok); assert(!HP.editStory(s, null, { title: 'x'.repeat(81), story: words(52) }, 'Editor', 'Maren Holt', 'now', 'x').ok);
+  assert(!HP.editStory(s, null, { title: 'T', story: words(10) }, 'Editor', 'Maren Holt', 'now', 'x').ok); assert(!HP.editStory(s, null, { title: 'T', story: words(601) }, 'Editor', 'Maren Holt', 'now', 'x').ok);
+  assert.strictEqual(s.original, undefined);
+  const r = HP.editStory(s, null, ok, 'Admin, Editor', 'Maren Holt', '2026-12-14T09:00:00', '14 Dec 2026'); assert(r.ok); assert.strictEqual(r.message, 'Saved: title and story text edited by Maren Holt, 14 Dec 2026');
+  assert.strictEqual(HP.editStory(edSub(), null, { title: 'Quay railings repainted', story: words(52) }, 'Editor', 'Maren Holt', 'n', '14 Dec 2026').message, 'Saved: story text edited by Maren Holt, 14 Dec 2026');
+});
+t('edit: the writer original is kept once, the edit is logged, and later edits keep the first original', () => {
+  const s = edSub(), first = { title: s.title, story: s.story };
+  HP.editStory(s, openIss, { title: s.title, story: words(55) }, 'Editor', 'Maren Holt', 'n1', 'd');
+  HP.editStory(s, openIss, { title: s.title, story: words(58) }, 'Editor', 'Maren Holt', 'n2', 'd');
+  assert.deepStrictEqual(s.original, first); assert.strictEqual(s.editedBy, 'Maren Holt'); assert.strictEqual(s.log.length, 2); assert(/Edited the story text/.test(s.log[0].note));
+});
+t('edit: locked once the newsletter is with the client, and the reason points to Take back from client', () => {
+  const s = Object.assign(edSub(), { status: 'Accepted' }), r = HP.editStory(s, sentIss, { title: 'New', story: words(55) }, 'Editor', 'Maren Holt', 'n', 'd');
+  assert(!r.ok && /Take back from client/.test(r.message)); assert(HP.editLock(s, openIss) === ''); assert(HP.editLock(s, { state: 'Approved' }) && HP.editLock(s, { state: 'Published' }));
+  assert(HP.editLock(Object.assign(edSub(), { status: 'Declined' }), null)); assert.strictEqual(HP.editLock(edSub(), null), '');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

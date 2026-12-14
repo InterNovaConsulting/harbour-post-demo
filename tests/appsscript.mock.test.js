@@ -16,7 +16,7 @@ function world(email) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k], setProperty: (k, v) => { props[k] = v; } }) },
     LockService: { getScriptLock: () => ({ waitLock() { locks.held++; locks.max = Math.max(locks.max, locks.held); }, releaseLock() { locks.held--; } }) },
     Session: { getActiveUser: () => ({ getEmail: () => email.value }) },
-    Utilities: { base64Decode: s => Buffer.from(s, 'base64'), newBlob: (d, m, n) => ({ d, m, n }) },
+    Utilities: { formatDate: (d, z, p) => '14 Dec 2026', base64Decode: s => Buffer.from(s, 'base64'), newBlob: (d, m, n) => ({ d, m, n }) },
     HtmlService: { createHtmlOutput: s => ({ text: s }), createTemplateFromFile: f => ({ f, evaluate() { return { setTitle() { return { addMetaTag() { return { page: f }; } }; } }; } }) }
   };
   vm.createContext(ctx);
@@ -89,6 +89,21 @@ t('decide: a new story goes to review, then is accepted for an issue, and is log
   assert(C.decide(ref, 'accept', 'jan-2027').ok); const r = subRow(ref); assert.strictEqual(r[7], 'Accepted'); assert.strictEqual(r[17], 'jan-2027');
   assert.strictEqual(lastLog()[2], 'maren.holt@example.com'); assert.strictEqual(lastLog()[4], 'Accepted'); assert(/Accepted for January 2027 newsletter/.test(lastLog()[5]));
 });
+t('edit: only an editor edits, the writer original is kept, the edit is logged, and bad text is refused', () => {
+  const ref = C.listForTeam()[0].ref, before = C.listForTeam()[0], body = before.story.replace(/^(\S+)/, 'Edited');
+  assert(!C.editStory(ref, before.title, before.story).ok);                       // nothing changed
+  assert(!C.editStory(ref, '', body).ok); assert(!C.editStory(ref, 'x'.repeat(81), body).ok); assert(!C.editStory(ref, before.title, 'too short').ok);
+  assert(!C.editStory(ref, before.title, Array(700).fill('w').join(' ')).ok);       // over the 600 word limit
+  const r = C.editStory(ref, before.title + ' (edited)', body); assert(r.ok, JSON.stringify(r)); assert(/^Saved: title and story text edited by maren\.holt@example\.com, 14 Dec 2026$/.test(r.message));
+  const row = subRow(ref); assert.strictEqual(row[5], before.title + ' (edited)'); assert.strictEqual(row[23], before.title); assert.strictEqual(row[24], before.story); assert.strictEqual(row[25], 'maren.holt@example.com');
+  assert(/Edited the title and story text/.test(lastLog()[5])); assert.strictEqual(lastLog()[2], 'maren.holt@example.com');
+  assert(C.editStory(ref, before.title + ' (edited)', body + ' more').ok); assert.strictEqual(subRow(ref)[24], before.story);   // the first original stays
+  const tm = C.listForTeam().filter(x => x.ref === ref)[0]; assert.strictEqual(tm.original.title, before.title);
+  email.value = 'editor@client.example.com'; assert.throws(() => C.editStory(ref, 'A title', body));
+  email.value = 'ilse.verhoeven@example.com'; assert.throws(() => C.editStory(ref, 'A title', body));
+  email.value = 'stranger@example.com'; assert.throws(() => C.editStory(ref, 'A title', body));
+  email.value = 'maren.holt@example.com';
+});
 t('decide: bad actions, a decided story, an unknown issue and an unknown ref are refused', () => {
   const ref = C.listForTeam()[0].ref; assert(!C.decide(ref, 'accept', 'feb-2027').ok); assert(!C.decide(ref, 'bogus', '').ok); assert(!C.decide('HP-nope', 'review').ok);
   const second = C.listForTeam()[1].ref; assert(!C.decide(second, 'accept', 'nope').ok); assert(!C.decide(second, 'accept', 'dec-2026').ok);
@@ -116,6 +131,7 @@ t('issue: send needs sections, then the client approves and the issue is locked'
   const ref = C.listForTeam()[0].ref; C.setSectionAndPages(ref, '', 1); assert(!C.sendIssueForApproval('jan-2027').ok); C.setSectionAndPages(ref, 'Events', 1);
   email.value = 'editor@client.example.com'; assert.throws(() => C.sendIssueForApproval('jan-2027')); assert.throws(() => C.publishIssue('jan-2027'));
   email.value = 'maren.holt@example.com'; assert(C.sendIssueForApproval('jan-2027').ok); assert.strictEqual(C.listIssues()[1].state, 'Sent for approval');
+  const lk = C.editStory(ref, 'Another title', Array(50).fill('v').join(' ')); assert(!lk.ok && /Take back from client/.test(lk.message));
   assert(!C.decide(C.listForTeam()[3].ref, 'accept', 'jan-2027').ok); assert(!C.sendIssueForApproval('jan-2027').ok); assert(!C.publishIssue('jan-2027').ok);
   email.value = 'editor@client.example.com'; assert(!C.answerIssue('jan-2027', 'change', ' ').ok);
   const blocked = C.answerIssue('jan-2027', 'approved', ''); assert(!blocked.ok && /still needs? your answer/.test(blocked.fix));

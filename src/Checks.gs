@@ -23,7 +23,8 @@
     maxPhotos: 6,
     maxFileMB: 10,
     minStoryWords: 40,
-    maxStoryWords: 800
+    maxStoryWords: 600,
+    maxTitleChars: 80
   };
 
   function mergeSettings(s) {
@@ -38,6 +39,7 @@
     return out;
   }
 
+  var TITLE_MAX = 80;
   function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
   function countWords(s) { var t = clean(s); return t ? t.split(' ').length : 0; }
 
@@ -197,11 +199,11 @@
     var em = checkEmail(form.email);
     if (!em.ok) err('email', em.message, em.fix);
     if (!clean(form.title)) err('title', 'The story title is missing.', 'Fix: give your story a short title.');
-    else if (clean(form.title).length > 100) err('title', 'The title is too long.', 'Fix: keep the title under 100 characters.');
+    else if (clean(form.title).length > TITLE_MAX) err('title', 'The title is too long.', 'Fix: keep the title to ' + TITLE_MAX + ' characters or fewer.');
     var words = countWords(form.story);
     if (!words) err('story', 'The story is empty.', 'Fix: write or paste your story.');
     else if (words < s.minStoryWords) err('story', 'The story is only ' + words + ' words. We need at least ' + s.minStoryWords + '.', 'Fix: add a few more details. Who, what, where and when help most.', { words: words });
-    else if (words > s.maxStoryWords) err('story', 'The story is ' + words + ' words. The limit is ' + s.maxStoryWords + '.', 'Fix: shorten it, or send the extra as a second story.');
+    else if (words > s.maxStoryWords) err('story', 'The story is ' + words + ' words. The limit is ' + s.maxStoryWords + '.', 'Fix: shorten it, or send the extra as a second story.', { words: words });
     var photos = form.photos || [];
     if (photos.length > s.maxPhotos) err('photos', 'There are ' + photos.length + ' photos. The most we can take is ' + s.maxPhotos + '.', 'Fix: remove ' + (photos.length - s.maxPhotos) + ' photo(s).');
     var photoIssues = photos.map(function (p, i) {
@@ -250,6 +252,86 @@
     if (sameEmail && simTitle >= 0.34) return 'It is from the same writer and the titles are alike.';
     if (simStory >= 0.7) return 'The opening text is almost the same.';
     return 'The wording is alike.';
+  }
+
+  /* ---------- writing checks (title, length, names) ---------- */
+  // Returns a problem object when the title or story text breaks the rules, otherwise null.
+  function textProblem(title, story, settings) {
+    var s = mergeSettings(settings), t = clean(title), w = countWords(story);
+    if (!t) return { ok: false, message: 'The title is missing.', fix: 'Fix: type a title.' };
+    if (t.length > TITLE_MAX) return { ok: false, message: 'The title is too long.', fix: 'Fix: keep the title to ' + TITLE_MAX + ' characters or fewer.' };
+    if (!w) return { ok: false, message: 'The story is empty.', fix: 'Fix: write or paste the story.' };
+    if (w < s.minStoryWords) return { ok: false, message: 'The story is only ' + w + ' words. We need at least ' + s.minStoryWords + '.', fix: 'Fix: add detail.' };
+    if (w > s.maxStoryWords) return { ok: false, message: 'The story is ' + w + ' words. The limit is ' + s.maxStoryWords + '.', fix: 'Fix: shorten it.' };
+    return null;
+  }
+  // A gentle hint (never an error) when the title shouts.
+  function titleHint(title) {
+    var t = clean(title), letters = t.replace(/[^A-Za-z]/g, '');
+    if ((letters.length >= 6 && /\s/.test(t) && letters === letters.toUpperCase()) || /!!/.test(t)) return 'Try normal capitals and one "!" at most. It reads better in the newsletter.';
+    return '';
+  }
+  function editDistance(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = [i]; }
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  // Names in a caption that look like a different spelling of a name in the story, for example Hamish and Hamesh.
+  function nameMismatches(caption, story) {
+    var cw = (String(caption || '').match(/[A-Z][a-z]{3,}/g) || []), sw = (String(story || '').match(/[A-Z][a-z]{3,}/g) || []);
+    var lowerStory = String(story || '').toLowerCase(), out = [], seen = {};
+    cw.forEach(function (c) {
+      if (seen[c]) return; seen[c] = 1;
+      if (new RegExp('\\b' + c.toLowerCase() + '\\b').test(lowerStory)) return;
+      for (var i = 0; i < sw.length; i++) {
+        var w = sw[i], a = c.toLowerCase(), b = w.toLowerCase();
+        if (a === b || a.charAt(0) !== b.charAt(0) || Math.abs(a.length - b.length) > 1) continue;
+        if (a.indexOf(b) === 0 || b.indexOf(a) === 0) continue;       // plural or ending change, not a name slip
+        if (editDistance(a, b) === 1) { out.push({ caption: c, story: w }); return; }
+      }
+    });
+    return out;
+  }
+  function nameHintText(m) { return "Check the spelling: '" + m.story + "' in the story, '" + m.caption + "' here."; }
+
+  // Word by word difference. Returns [{t:'same'|'del'|'add', w:'word'}].
+  function diffWords(a, b) {
+    var x = clean(a) ? clean(a).split(' ') : [], y = clean(b) ? clean(b).split(' ') : [], n = x.length, m = y.length, i, j, L = [];
+    for (i = 0; i <= n; i++) { L[i] = []; for (j = 0; j <= m; j++) L[i][j] = 0; }
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    var out = []; i = 0; j = 0;
+    while (i < n && j < m) {
+      if (x[i] === y[j]) { out.push({ t: 'same', w: x[i] }); i++; j++; }
+      else if (L[i + 1][j] >= L[i][j + 1]) { out.push({ t: 'del', w: x[i++] }); }
+      else { out.push({ t: 'add', w: y[j++] }); }
+    }
+    while (i < n) out.push({ t: 'del', w: x[i++] });
+    while (j < m) out.push({ t: 'add', w: y[j++] });
+    return out;
+  }
+
+  /* ---------- copy editing ---------- */
+  // Why an editor cannot edit this story right now, or '' when editing is allowed.
+  function editLock(sub, issue) {
+    if (sub.status === 'Declined' || sub.status === 'Withdrawn') return 'This story is ' + sub.status.toLowerCase() + ', so it cannot be edited. Reopen it first.';
+    if (sub.status === 'Accepted' && issue && !issueEditable(issue)) return 'Editing is locked because the newsletter has gone to the client. To edit again, use “Take back from client” on the newsletter.';
+    return '';
+  }
+  // Only an editor edits, only before the newsletter goes to the client. The writer’s original is kept the first time.
+  function editStory(sub, issue, edits, role, who, whenIso, whenText, settings) {
+    if (!hasRole(role, 'Editor')) return { ok: false, message: 'Only editors can edit a story.', fix: 'Fix: ask an editor.' };
+    var lock = editLock(sub, issue); if (lock) return { ok: false, message: lock, fix: '' };
+    var t = clean(edits && edits.title), st = String((edits && edits.story) || '').replace(/[ \t]+$/gm, '').trim();
+    var bad = textProblem(t, st, settings); if (bad) return bad;
+    var titleChanged = t !== sub.title, textChanged = clean(st) !== clean(sub.story);
+    if (!titleChanged && !textChanged) return { ok: false, message: 'Nothing has changed yet.', fix: 'Fix: change the title or the text, then save.' };
+    if (!sub.original) sub.original = { title: sub.title, story: sub.story };
+    sub.title = t; sub.story = st; sub.editedBy = clean(who); sub.editedOn = whenIso;
+    var what = titleChanged && textChanged ? 'title and story text' : titleChanged ? 'title' : 'story text';
+    logIt(sub, who, whenIso, '', '', 'Edited the ' + what + ' (writer’s original kept)');
+    return { ok: true, message: 'Saved: ' + what + ' edited by ' + clean(who) + ', ' + (whenText || '') };
   }
   // The editor says two stories are not repeats. Both stop showing the flag. A note is optional.
   function markNotRepeat(sub, other, note, who, whenIso) {
@@ -302,7 +384,7 @@
   // Client team only ever gets Accepted stories of one issue, in print order, and no email or internal notes.
   function clientView(subs, issueId, categories) {
     return orderStories(subs, issueId, categories).map(function (s) {
-      return { ref: s.ref, title: s.title, name: s.name, story: s.story, category: s.category || '', pages: estimatePages(s),
+      return { ref: s.ref, title: s.title, name: s.name, story: s.story, category: s.category || '', pages: estimatePages(s), edited: !!s.original, editedOn: s.editedOn || '',
         clientAnswer: s.clientAnswer || null,
         photos: (s.photos || []).map(function (p) { return { caption: p.caption, names: p.names, credit: p.credit, thumb: p.thumb }; }) };
     });
@@ -553,7 +635,7 @@
     if (sub.status !== 'Changes asked') return { ok: false, message: 'There is nothing to resend.', fix: '' };
     var t = clean(edits && edits.title), st = String((edits && edits.story) || '').trim();
     if (!t) return { ok: false, message: 'The title is missing.', fix: 'Fix: type a title.' };
-    if (countWords(st) < 40) return { ok: false, message: 'The story is too short.', fix: 'Fix: add detail, at least 40 words.' };
+    var lenErr = textProblem(t, st, edits && edits.settings); if (lenErr) return lenErr;
     sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null;
     logIt(sub, sub.name, whenIso, 'Changes asked', 'New', 'Writer sent a new version'); return { ok: true };
   }
@@ -788,7 +870,7 @@
 
   return {
     STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, issueBlockers: issueBlockers, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
-    mergeSettings: mergeSettings, clean: clean, countWords: countWords,
+    mergeSettings: mergeSettings, textProblem: textProblem, titleHint: titleHint, nameMismatches: nameMismatches, nameHintText: nameHintText, diffWords: diffWords, editLock: editLock, editStory: editStory, TITLE_MAX: TITLE_MAX, clean: clean, countWords: countWords,
     toGrey: toGrey, laplacianVariance: laplacianVariance, sharpnessScore: sharpnessScore,
     blurThreshold: blurThreshold, isBlurry: isBlurry, sharpnessWord: sharpnessWord, analysisSize: analysisSize,
     checkFileType: checkFileType, checkSize: checkSize, parseNames: parseNames, nameReviewList: nameReviewList,

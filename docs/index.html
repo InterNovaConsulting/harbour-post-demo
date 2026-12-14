@@ -578,6 +578,11 @@ body main.wrap #f-writer .btnrow{grid-template-columns:repeat(auto-fit,minmax(13
 body main.wrap .needlist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
 body main.wrap .needlist .linkbtn{text-align:left;font-size:1.0625rem;min-height:44px}
 body main.wrap #view-team .needs h2{margin-bottom:4px}
+del{text-decoration:line-through;color:#8A1F2D}ins{background:#F5D698;text-decoration:none;color:#262626;padding:0 2px;border-radius:2px}
+.softhint{border-left:3px solid #007B80;padding-left:10px;color:#262626}
+.edited{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+.chgpanel{background:#fff;border:1px solid #cfe9ea;border-radius:8px;padding:16px}.chgpanel h4{margin:0 0 8px}.chgpanel p{margin:0 0 8px;white-space:pre-line}
+form.editform{margin:16px 0}form.editform textarea{min-height:12rem}
 </style>
 </head>
 <body>
@@ -619,8 +624,8 @@ body main.wrap #view-team .needs h2{margin-bottom:4px}
   </div>
   <div class="sec">
    <h2>Your story</h2>
-   <div class="field"><label for="f-title">Story title</label><input type="text" id="f-title" data-field="title"><div class="fe hidden" id="e-title"></div></div>
-   <div class="field"><label for="f-story">Story text</label><p class="hint" id="h-story">Who, what, where and when. At least <span class="minw">40</span> words. <span id="wc" aria-live="polite"></span></p><textarea id="f-story" data-field="story" aria-describedby="h-story"></textarea><div class="fe hidden" id="e-story"></div></div>
+   <div class="field"><label for="f-title">Story title</label><input type="text" id="f-title" data-field="title" lang="en-GB" spellcheck="true" autocapitalize="sentences" aria-describedby="tc th"><p class="hint" id="tc" aria-live="polite"></p><p class="hint softhint hidden" id="th"></p><div class="fe hidden" id="e-title"></div></div>
+   <div class="field"><label for="f-story">Story text</label><p class="hint" id="h-story">Who, what, where and when.</p><textarea id="f-story" data-field="story" lang="en-GB" spellcheck="true" aria-describedby="h-story wc"></textarea><p class="hint" id="wc" aria-live="polite"></p><div class="fe hidden" id="e-story"></div></div>
   </div>
   <div class="sec">
    <h2>Photos</h2>
@@ -775,7 +780,8 @@ body main.wrap #view-team .needs h2{margin-bottom:4px}
     maxPhotos: 6,
     maxFileMB: 10,
     minStoryWords: 40,
-    maxStoryWords: 800
+    maxStoryWords: 600,
+    maxTitleChars: 80
   };
 
   function mergeSettings(s) {
@@ -790,6 +796,7 @@ body main.wrap #view-team .needs h2{margin-bottom:4px}
     return out;
   }
 
+  var TITLE_MAX = 80;
   function clean(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
   function countWords(s) { var t = clean(s); return t ? t.split(' ').length : 0; }
 
@@ -949,11 +956,11 @@ body main.wrap #view-team .needs h2{margin-bottom:4px}
     var em = checkEmail(form.email);
     if (!em.ok) err('email', em.message, em.fix);
     if (!clean(form.title)) err('title', 'The story title is missing.', 'Fix: give your story a short title.');
-    else if (clean(form.title).length > 100) err('title', 'The title is too long.', 'Fix: keep the title under 100 characters.');
+    else if (clean(form.title).length > TITLE_MAX) err('title', 'The title is too long.', 'Fix: keep the title to ' + TITLE_MAX + ' characters or fewer.');
     var words = countWords(form.story);
     if (!words) err('story', 'The story is empty.', 'Fix: write or paste your story.');
     else if (words < s.minStoryWords) err('story', 'The story is only ' + words + ' words. We need at least ' + s.minStoryWords + '.', 'Fix: add a few more details. Who, what, where and when help most.', { words: words });
-    else if (words > s.maxStoryWords) err('story', 'The story is ' + words + ' words. The limit is ' + s.maxStoryWords + '.', 'Fix: shorten it, or send the extra as a second story.');
+    else if (words > s.maxStoryWords) err('story', 'The story is ' + words + ' words. The limit is ' + s.maxStoryWords + '.', 'Fix: shorten it, or send the extra as a second story.', { words: words });
     var photos = form.photos || [];
     if (photos.length > s.maxPhotos) err('photos', 'There are ' + photos.length + ' photos. The most we can take is ' + s.maxPhotos + '.', 'Fix: remove ' + (photos.length - s.maxPhotos) + ' photo(s).');
     var photoIssues = photos.map(function (p, i) {
@@ -1002,6 +1009,86 @@ body main.wrap #view-team .needs h2{margin-bottom:4px}
     if (sameEmail && simTitle >= 0.34) return 'It is from the same writer and the titles are alike.';
     if (simStory >= 0.7) return 'The opening text is almost the same.';
     return 'The wording is alike.';
+  }
+
+  /* ---------- writing checks (title, length, names) ---------- */
+  // Returns a problem object when the title or story text breaks the rules, otherwise null.
+  function textProblem(title, story, settings) {
+    var s = mergeSettings(settings), t = clean(title), w = countWords(story);
+    if (!t) return { ok: false, message: 'The title is missing.', fix: 'Fix: type a title.' };
+    if (t.length > TITLE_MAX) return { ok: false, message: 'The title is too long.', fix: 'Fix: keep the title to ' + TITLE_MAX + ' characters or fewer.' };
+    if (!w) return { ok: false, message: 'The story is empty.', fix: 'Fix: write or paste the story.' };
+    if (w < s.minStoryWords) return { ok: false, message: 'The story is only ' + w + ' words. We need at least ' + s.minStoryWords + '.', fix: 'Fix: add detail.' };
+    if (w > s.maxStoryWords) return { ok: false, message: 'The story is ' + w + ' words. The limit is ' + s.maxStoryWords + '.', fix: 'Fix: shorten it.' };
+    return null;
+  }
+  // A gentle hint (never an error) when the title shouts.
+  function titleHint(title) {
+    var t = clean(title), letters = t.replace(/[^A-Za-z]/g, '');
+    if ((letters.length >= 6 && /\s/.test(t) && letters === letters.toUpperCase()) || /!!/.test(t)) return 'Try normal capitals and one "!" at most. It reads better in the newsletter.';
+    return '';
+  }
+  function editDistance(a, b) {
+    var m = a.length, n = b.length, d = [], i, j;
+    for (i = 0; i <= m; i++) { d[i] = [i]; }
+    for (j = 1; j <= n; j++) d[0][j] = j;
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[m][n];
+  }
+  // Names in a caption that look like a different spelling of a name in the story, for example Hamish and Hamesh.
+  function nameMismatches(caption, story) {
+    var cw = (String(caption || '').match(/[A-Z][a-z]{3,}/g) || []), sw = (String(story || '').match(/[A-Z][a-z]{3,}/g) || []);
+    var lowerStory = String(story || '').toLowerCase(), out = [], seen = {};
+    cw.forEach(function (c) {
+      if (seen[c]) return; seen[c] = 1;
+      if (new RegExp('\\b' + c.toLowerCase() + '\\b').test(lowerStory)) return;
+      for (var i = 0; i < sw.length; i++) {
+        var w = sw[i], a = c.toLowerCase(), b = w.toLowerCase();
+        if (a === b || a.charAt(0) !== b.charAt(0) || Math.abs(a.length - b.length) > 1) continue;
+        if (a.indexOf(b) === 0 || b.indexOf(a) === 0) continue;       // plural or ending change, not a name slip
+        if (editDistance(a, b) === 1) { out.push({ caption: c, story: w }); return; }
+      }
+    });
+    return out;
+  }
+  function nameHintText(m) { return "Check the spelling: '" + m.story + "' in the story, '" + m.caption + "' here."; }
+
+  // Word by word difference. Returns [{t:'same'|'del'|'add', w:'word'}].
+  function diffWords(a, b) {
+    var x = clean(a) ? clean(a).split(' ') : [], y = clean(b) ? clean(b).split(' ') : [], n = x.length, m = y.length, i, j, L = [];
+    for (i = 0; i <= n; i++) { L[i] = []; for (j = 0; j <= m; j++) L[i][j] = 0; }
+    for (i = n - 1; i >= 0; i--) for (j = m - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    var out = []; i = 0; j = 0;
+    while (i < n && j < m) {
+      if (x[i] === y[j]) { out.push({ t: 'same', w: x[i] }); i++; j++; }
+      else if (L[i + 1][j] >= L[i][j + 1]) { out.push({ t: 'del', w: x[i++] }); }
+      else { out.push({ t: 'add', w: y[j++] }); }
+    }
+    while (i < n) out.push({ t: 'del', w: x[i++] });
+    while (j < m) out.push({ t: 'add', w: y[j++] });
+    return out;
+  }
+
+  /* ---------- copy editing ---------- */
+  // Why an editor cannot edit this story right now, or '' when editing is allowed.
+  function editLock(sub, issue) {
+    if (sub.status === 'Declined' || sub.status === 'Withdrawn') return 'This story is ' + sub.status.toLowerCase() + ', so it cannot be edited. Reopen it first.';
+    if (sub.status === 'Accepted' && issue && !issueEditable(issue)) return 'Editing is locked because the newsletter has gone to the client. To edit again, use “Take back from client” on the newsletter.';
+    return '';
+  }
+  // Only an editor edits, only before the newsletter goes to the client. The writer’s original is kept the first time.
+  function editStory(sub, issue, edits, role, who, whenIso, whenText, settings) {
+    if (!hasRole(role, 'Editor')) return { ok: false, message: 'Only editors can edit a story.', fix: 'Fix: ask an editor.' };
+    var lock = editLock(sub, issue); if (lock) return { ok: false, message: lock, fix: '' };
+    var t = clean(edits && edits.title), st = String((edits && edits.story) || '').replace(/[ \t]+$/gm, '').trim();
+    var bad = textProblem(t, st, settings); if (bad) return bad;
+    var titleChanged = t !== sub.title, textChanged = clean(st) !== clean(sub.story);
+    if (!titleChanged && !textChanged) return { ok: false, message: 'Nothing has changed yet.', fix: 'Fix: change the title or the text, then save.' };
+    if (!sub.original) sub.original = { title: sub.title, story: sub.story };
+    sub.title = t; sub.story = st; sub.editedBy = clean(who); sub.editedOn = whenIso;
+    var what = titleChanged && textChanged ? 'title and story text' : titleChanged ? 'title' : 'story text';
+    logIt(sub, who, whenIso, '', '', 'Edited the ' + what + ' (writer’s original kept)');
+    return { ok: true, message: 'Saved: ' + what + ' edited by ' + clean(who) + ', ' + (whenText || '') };
   }
   // The editor says two stories are not repeats. Both stop showing the flag. A note is optional.
   function markNotRepeat(sub, other, note, who, whenIso) {
@@ -1054,7 +1141,7 @@ body main.wrap #view-team .needs h2{margin-bottom:4px}
   // Client team only ever gets Accepted stories of one issue, in print order, and no email or internal notes.
   function clientView(subs, issueId, categories) {
     return orderStories(subs, issueId, categories).map(function (s) {
-      return { ref: s.ref, title: s.title, name: s.name, story: s.story, category: s.category || '', pages: estimatePages(s),
+      return { ref: s.ref, title: s.title, name: s.name, story: s.story, category: s.category || '', pages: estimatePages(s), edited: !!s.original, editedOn: s.editedOn || '',
         clientAnswer: s.clientAnswer || null,
         photos: (s.photos || []).map(function (p) { return { caption: p.caption, names: p.names, credit: p.credit, thumb: p.thumb }; }) };
     });
@@ -1305,7 +1392,7 @@ body main.wrap #view-team .needs h2{margin-bottom:4px}
     if (sub.status !== 'Changes asked') return { ok: false, message: 'There is nothing to resend.', fix: '' };
     var t = clean(edits && edits.title), st = String((edits && edits.story) || '').trim();
     if (!t) return { ok: false, message: 'The title is missing.', fix: 'Fix: type a title.' };
-    if (countWords(st) < 40) return { ok: false, message: 'The story is too short.', fix: 'Fix: add detail, at least 40 words.' };
+    var lenErr = textProblem(t, st, edits && edits.settings); if (lenErr) return lenErr;
     sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null;
     logIt(sub, sub.name, whenIso, 'Changes asked', 'New', 'Writer sent a new version'); return { ok: true };
   }
@@ -1540,7 +1627,7 @@ body main.wrap #view-team .needs h2{margin-bottom:4px}
 
   return {
     STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, issueBlockers: issueBlockers, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
-    mergeSettings: mergeSettings, clean: clean, countWords: countWords,
+    mergeSettings: mergeSettings, textProblem: textProblem, titleHint: titleHint, nameMismatches: nameMismatches, nameHintText: nameHintText, diffWords: diffWords, editLock: editLock, editStory: editStory, TITLE_MAX: TITLE_MAX, clean: clean, countWords: countWords,
     toGrey: toGrey, laplacianVariance: laplacianVariance, sharpnessScore: sharpnessScore,
     blurThreshold: blurThreshold, isBlurry: isBlurry, sharpnessWord: sharpnessWord, analysisSize: analysisSize,
     checkFileType: checkFileType, checkSize: checkSize, parseNames: parseNames, nameReviewList: nameReviewList,
@@ -1761,7 +1848,7 @@ function renderPhotos(){
   return '<details class="photo" data-id="'+p.id+'"'+(photoOpen(p)?' open':'')+'><summary id="sm-'+p.id+'"></summary><div class="pbody"><div class="head">'+(p.thumb?'<img class="thumb" src="'+p.thumb+'" alt="Preview of photo '+(i+1)+'">':'<div class="thumb">No preview</div>')+
   '<div style="flex:1;min-width:12rem">'+(typeof p.sharpness==='number'&&p.typeCheck.ok&&!needBlur?'<p class="sharp-ok"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#007B80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Sharp enough</p>':'')+
   '<button type="button" class="btn alt" data-remove="'+p.id+'">Remove this photo</button></div></div>'+
-  (p.typeCheck.ok?'<div class="field"><label for="cap-'+p.id+'">Caption</label><input type="text" id="cap-'+p.id+'" data-cap="'+p.id+'" value="'+esc(p.caption)+'"></div><div class="field"><label for="cr-'+p.id+'">Photo credit</label><p class="hint" id="ch-'+p.id+'">Name of the person who took the photo.</p><input type="text" id="cr-'+p.id+'" data-cr="'+p.id+'" value="'+esc(p.credit||'')+'" aria-describedby="ch-'+p.id+'"></div><fieldset class="field rolesf peoplef" id="pf-'+p.id+'"><legend class="lbl">People in this photo</legend><div class="roles"><label class="chk"><input type="radio" name="pp-'+p.id+'" id="pp-'+p.id+'-none" data-people="'+p.id+'" value="none"'+(p.people==='none'?' checked':'')+'> No people in this photo</label><label class="chk"><input type="radio" name="pp-'+p.id+'" id="pp-'+p.id+'-agreed" data-people="'+p.id+'" value="agreed"'+(p.people==='agreed'?' checked':'')+'> Everyone in it has agreed to be in the newsletter</label></div><div class="fe hidden" id="pe-'+p.id+'"></div></fieldset><div class="field'+(p.people==='agreed'?'':' hidden')+'" id="nf-'+p.id+'"><label for="nm-'+p.id+'">Names of the people in this photo</label><p class="hint" id="nh-'+p.id+'">Separate names with commas.</p><input type="text" id="nm-'+p.id+'" data-nm="'+p.id+'" value="'+esc(p.names)+'" aria-describedby="nh-'+p.id+'"></div>':'')+
+  (p.typeCheck.ok?'<div class="field"><label for="cap-'+p.id+'">Caption</label><input type="text" id="cap-'+p.id+'" data-cap="'+p.id+'" lang="en-GB" spellcheck="true" aria-describedby="nh-'+p.id+'" value="'+esc(p.caption)+'"><p class="hint softhint hidden" id="nh-'+p.id+'" aria-live="polite"></p></div><div class="field"><label for="cr-'+p.id+'">Photo credit</label><p class="hint" id="ch-'+p.id+'">Name of the person who took the photo.</p><input type="text" id="cr-'+p.id+'" data-cr="'+p.id+'" value="'+esc(p.credit||'')+'" aria-describedby="ch-'+p.id+'"></div><fieldset class="field rolesf peoplef" id="pf-'+p.id+'"><legend class="lbl">People in this photo</legend><div class="roles"><label class="chk"><input type="radio" name="pp-'+p.id+'" id="pp-'+p.id+'-none" data-people="'+p.id+'" value="none"'+(p.people==='none'?' checked':'')+'> No people in this photo</label><label class="chk"><input type="radio" name="pp-'+p.id+'" id="pp-'+p.id+'-agreed" data-people="'+p.id+'" value="agreed"'+(p.people==='agreed'?' checked':'')+'> Everyone in it has agreed to be in the newsletter</label></div><div class="fe hidden" id="pe-'+p.id+'"></div></fieldset><div class="field'+(p.people==='agreed'?'':' hidden')+'" id="nf-'+p.id+'"><label for="nm-'+p.id+'">Names of the people in this photo</label><p class="hint" id="nh-'+p.id+'">Separate names with commas.</p><input type="text" id="nm-'+p.id+'" data-nm="'+p.id+'" value="'+esc(p.names)+'" aria-describedby="nh-'+p.id+'"></div>':'')+
   '<ul class="checks" id="ck-'+p.id+'" aria-live="polite"></ul></div></details>';
  }).join('');
 }
@@ -1781,8 +1868,8 @@ var order=['name','email','title','story','photos','reread'];
 function friendly(e){var n=e.photo!==undefined?'photo '+(e.photo+1):'';
  switch(e.field){case 'name':return 'Enter your name';
   case 'email':return /missing|add your|empty/i.test(e.message)?'Enter your email':'Enter an email like name@example.com';
-  case 'title':return /long/i.test(e.message)?'Make the story title shorter (under 100 characters)':'Enter a story title';
-  case 'story':return e.words!==undefined||/empty/i.test(e.message)?'Add at least '+S.minStoryWords+' words (you have '+(e.words||0)+')':e.message;
+  case 'title':return /long/i.test(e.message)?'Make the story title shorter ('+HP.TITLE_MAX+' characters or fewer)':'Enter a story title';
+  case 'story':return e.words>S.maxStoryWords?'Shorten the story to '+S.maxStoryWords+' words or fewer (you have '+e.words+')':e.words!==undefined||/empty/i.test(e.message)?'Add at least '+S.minStoryWords+' words (you have '+(e.words||0)+')':e.message;
   case 'reread':return 'Tick to confirm you have checked the names';
   case 'form':return 'Stories are paused right now. Please come back when the next newsletter opens';}
  if(e.code==='caption')return 'Add a caption for '+n;
@@ -1801,8 +1888,8 @@ function updateAll(){
  if($('#view-form').classList.contains('hidden'))return;
  var model=formModel(),r=HP.checkForm(model,S);
  $('#closed').classList.toggle('hidden',S.submissionsOpen);
- $$('.minw').forEach(function(x){x.textContent=S.minStoryWords});
- var wc=HP.countWords(model.story);$('#wc').textContent=wc?'('+wc+' words so far)':'';
+ var wc=HP.countWords(model.story);$('#wc').textContent=wc+' words ('+S.minStoryWords+' to '+S.maxStoryWords+')'+(wc>S.maxStoryWords?'. That is '+(wc-S.maxStoryWords)+' too many.':wc&&wc<S.minStoryWords?'. Add '+(S.minStoryWords-wc)+' more.':'');
+ var tl=HP.clean(model.title).length;$('#tc').textContent=tl+' of '+HP.TITLE_MAX+' characters'+(tl>HP.TITLE_MAX?'. That is '+(tl-HP.TITLE_MAX)+' too many.':'');var th=HP.titleHint(model.title);$('#th').textContent=th?'Hint: '+th:'';$('#th').classList.toggle('hidden',!th);
  ['name','email','title','story','photos'].forEach(function(k){
   var el=$('#e-'+k),errs=r.errors.filter(function(x){return x.field===k}),inp=$('#f-'+k);
   var showIt=errs.length&&attempted;
@@ -1810,7 +1897,7 @@ function updateAll(){
   if(inp)inp.setAttribute('aria-invalid',showIt?'true':'false');
  });
  var fb=firstBad();
- photos.forEach(function(p,i){var iss=HP.checkPhoto(p,S),ul=$('#ck-'+p.id),cs=$('#cs-'+p.id);if(cs)cs.classList.toggle('hidden',!HP.hasPeople(p.names));if(!p.userSet&&ul&&ul.parentNode.open!==(p.id===fb))ul.parentNode.open=(p.id===fb);if(ul)ul.innerHTML=rowsFor(p,iss);
+ photos.forEach(function(p,i){var nm=HP.nameMismatches(p.caption,model.story),nh=$('#nh-'+p.id);if(nh){nh.textContent=nm.length?'Hint: '+nm.map(HP.nameHintText).join(' '):'';nh.classList.toggle('hidden',!nm.length)}var iss=HP.checkPhoto(p,S),ul=$('#ck-'+p.id),cs=$('#cs-'+p.id);if(cs)cs.classList.toggle('hidden',!HP.hasPeople(p.names));if(!p.userSet&&ul&&ul.parentNode.open!==(p.id===fb))ul.parentNode.open=(p.id===fb);if(ul)ul.innerHTML=rowsFor(p,iss);
   var n=photoShownCount(p),pend=photoIssueCount(p)-n,fl=iss.some(function(x){return x.severity==='flag'}),sm=$('#sm-'+p.id);
   if(sm){sm.setAttribute('aria-expanded',sm.parentNode.open);sm.innerHTML='<span class="sttl">Photo '+(i+1)+': '+esc(p.name)+'</span>'+(n?'<span class="pill bad"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="#9B2335" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="#9B2335" stroke-width="2" stroke-linecap="round"/></svg> '+n+' thing'+(n>1?'s':'')+' to fix</span>':pend>0?'<span class="pill flag"><span aria-hidden="true">\u2022</span> Details to add</span>':'<span class="pill '+(fl?'flag':'ok')+'"><span aria-hidden="true">'+(fl?'⚑':'✔')+'</span> '+(fl?'OK, flagged for the team':'Photo OK')+'</span>')}});
  var nl=HP.nameReviewList(photos.filter(function(p){return p.typeCheck.ok}));
@@ -1863,7 +1950,7 @@ function mineRow(s){
  h+='<p class="notebox"><span aria-hidden="true">\u2139</span><span>'+esc(w.note)+'</span></p>';
  if(s.status==='Changes asked')h+='<p class="notebox flagbox"><span aria-hidden="true">\u270E</span><span>The editor asked: \u201C'+esc(s.writerNote||'')+'\u201D</span></p>';
  if(s.status==='Declined')h+='<p class="notebox flagbox"><span aria-hidden="true">\u2715</span><span>The editor wrote: \u201C'+esc(s.declineReason||'')+'\u201D If you disagree, write to the team and quote '+s.ref+'. The editor can reopen it.</span></p>';
- h+='<p class="story">'+esc(s.story)+'</p>'+s.photos.map(photoBlock).join('');
+ h+='<p class="story">'+esc(s.story)+'</p>'+editedHtml(s)+s.photos.map(photoBlock).join('');
  if(s.status==='Accepted')h+='<p class="hint">To take an accepted story back, write to the editor and quote '+s.ref+'.</p>';
  if(HP.canWithdraw(s)){
   if(mineConfirm===s.ref)h+='<div class="notebox flagbox" role="alert"><span aria-hidden="true">\u2691</span><span>Withdraw this story? The editor will not see it in the Inbox any more.<span class="row" style="margin-top:12px"><button type="button" class="btn sm" data-mine-yes="'+s.ref+'">Yes, withdraw</button><button type="button" class="btn alt sm" data-mine-no="1">Keep it</button></span></span></div>';
@@ -1943,6 +2030,27 @@ function repeatBlock(s){var d=decide[s.ref]||(decide[s.ref]={});
   var open=d.mode==='notrep'&&d.repRef===r;
   return '<div class="notebox rep"><span aria-hidden="true">\u21BB</span><span>Possible repeat of \u201C'+esc(o.title)+'\u201D ('+esc(o.ref)+', '+esc(HP.statusLabel(o,D.issues))+'). '+esc(HP.repeatWhy(s,o))+' <button type="button" class="linkbtn" data-goto="'+o.ref+'">Open that story</button><br>Read both, then choose. If it is the same story, decline this one. If not, say so and the flag goes from both stories.'+
    '<span class="row" style="margin-top:12px">'+(active(s)?'<button type="button" class="btn alt sm" data-decline-rep="'+s.ref+'" data-of="'+o.ref+'">Decline as a repeat</button>':'')+'<button type="button" class="btn alt sm" data-mode="notrep" data-ref="'+s.ref+'" data-rep="'+o.ref+'">Not a repeat</button></span>'+(open?noteForm(s,d):'')+'</span></div>'}).join('')}
+/* ---------- copy editing ---------- */
+function diffHtml(a,b){return HP.diffWords(a,b).map(function(x){var w=esc(x.w);return x.t==='del'?'<del>'+w+'</del>':x.t==='add'?'<ins>'+w+'</ins>':w}).join(' ')}
+function editedHtml(s){if(!s.original)return '';var o=s.original,tch=o.title!==s.title;
+ return '<div class="edited"><p class="notebox"><span aria-hidden="true">✎</span><span>Edited by the editor'+(s.editedOn?' on '+short(s.editedOn):'')+'. The writer’s original is kept.</span></p><div class="btnrow"><button type="button" class="btn alt sm" data-chg="show" aria-expanded="false">Show changes</button><button type="button" class="btn alt sm" data-chg="orig" aria-expanded="false">View the original</button></div>'+
+  '<div class="chgpanel hidden" data-pnl="show"><h4>What changed</h4><p class="diff">'+(tch?'<strong>'+diffHtml(o.title,s.title)+'</strong><br>':'')+diffHtml(o.story,s.story)+'</p><p class="hint">Struck-through words were removed. Highlighted words were added.</p></div>'+
+  '<div class="chgpanel hidden" data-pnl="orig"><h4>The writer’s original</h4><p class="story"><strong>'+esc(o.title)+'</strong><br>'+esc(o.story)+'</p></div></div>'}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-chg]');if(!b)return;var box=b.closest('.edited'),k=b.dataset.chg,p=box.querySelector('[data-pnl='+k+']'),open=p.classList.contains('hidden');
+ box.querySelectorAll('.chgpanel').forEach(function(x){x.classList.add('hidden')});box.querySelectorAll('[data-chg]').forEach(function(x){x.setAttribute('aria-expanded','false');x.textContent=x.dataset.chg==='show'?'Show changes':'View the original'});
+ if(open){p.classList.remove('hidden');b.setAttribute('aria-expanded','true');b.textContent=k==='show'?'Hide changes':'Hide the original'}});
+function editCounts(title,story){var tl=HP.clean(title).length,w=HP.countWords(story),th=HP.titleHint(title);
+ return {t:tl+' of '+HP.TITLE_MAX+' characters'+(tl>HP.TITLE_MAX?'. That is '+(tl-HP.TITLE_MAX)+' too many.':''),w:w+' words ('+S.minStoryWords+' to '+S.maxStoryWords+')'+(w>S.maxStoryWords?'. That is '+(w-S.maxStoryWords)+' too many.':w&&w<S.minStoryWords?'. Add '+(S.minStoryWords-w)+' more.':''),h:th?'Hint: '+th:''}}
+function editPanel(s){if(!HP.hasRole(me().role,'Editor')||s.status==='Declined'||s.status==='Withdrawn')return '';
+ var d=decide[s.ref]=decide[s.ref]||{},e=d.edit,lock=HP.editLock(s,issById(s.issueId)),h='',r=s.ref;
+ if(d.editSaved)h+='<p class="notebox okbox" role="status"><span aria-hidden="true">✓</span><span>'+esc(d.editSaved)+'</span></p>';
+ if(lock)return h+'<p class="notebox"><span aria-hidden="true">○</span><span>'+esc(lock)+'</span></p>';
+ if(!e)return h+'<div class="btnrow"><button type="button" class="btn alt sm" data-edittext="'+r+'">Edit text</button></div>';
+ var c=editCounts(e.title,e.story);
+ return h+'<form class="decide editform" data-editform="'+r+'" novalidate><h3>Edit text</h3><p class="hint">The writer’s original is kept, and “Show changes” lists what you changed.</p><div class="field"><label for="et-t-'+r+'">Title</label><input type="text" id="et-t-'+r+'" data-nochange="1" lang="en-GB" spellcheck="true" value="'+esc(e.title)+'"><p class="hint" id="etc-'+r+'" aria-live="polite">'+c.t+'</p><p class="hint softhint'+(c.h?'':' hidden')+'" id="eth-'+r+'">'+esc(c.h)+'</p></div>'+
+  '<div class="field"><label for="et-s-'+r+'">Story text</label><textarea id="et-s-'+r+'" lang="en-GB" spellcheck="true">'+esc(e.story)+'</textarea><p class="hint" id="etw-'+r+'" aria-live="polite">'+c.w+'</p></div>'+
+  (e.err?'<p class="err" role="alert"><strong>Problem:</strong> '+esc(e.err.message)+' <span class="fix">'+esc(e.err.fix)+'</span></p>':'')+
+  '<div class="btnrow"><button type="submit" class="btn">Save changes</button><button type="button" class="btn alt" data-editcancel="'+r+'">Cancel</button></div></form>'}
 function rowHtml(s){
   var fl=[];
   if(s.clientAnswer)fl.push('<span class="fl '+(s.clientAnswer.answer==='approved'?'okc':'chg')+'"><span aria-hidden="true">'+(s.clientAnswer.answer==='approved'?'\u2713':'\u270E')+'</span> '+(s.clientAnswer.answer==='approved'?'Approved by client':'Change asked')+'</span>');
@@ -1954,7 +2062,7 @@ function rowHtml(s){
   (s.clientAnswer?'<p class="notebox '+(s.clientAnswer.answer==='approved'?'okbox':'flagbox')+'"><span aria-hidden="true">'+(s.clientAnswer.answer==='approved'?'✓':'✎')+'</span><span>'+(s.clientAnswer.answer==='approved'?'Client approved':'Client asked for a change')+' on '+short(s.clientAnswer.when)+(s.clientAnswer.comment?': “'+esc(s.clientAnswer.comment)+'”':'.')+'</span></p>':'')+
   (s.status==='In review'&&s.reviewer?'<p class="notebox"><span aria-hidden="true">\u25CB</span><span>Being reviewed by '+esc(s.reviewer.name)+(s.reviewer.name===me().name?' (you)':'')+' since '+fmt(s.reviewer.when)+'.</span></p>':'')+(s.repeats.length&&inInbox(s)?repeatBlock(s):'')+
 
-  '<p class="story">'+esc(s.story)+'</p>'+s.photos.map(photoBlock).join('')+decisionHtml(s)+
+  '<p class="story">'+esc(s.story)+'</p>'+editedHtml(s)+editPanel(s)+s.photos.map(photoBlock).join('')+decisionHtml(s)+
   storyForm(s)+
   '<details class="logbox"><summary>Decision log ('+s.log.length+')</summary><table class="logt"><colgroup><col class="c-when"><col class="c-who"><col></colgroup><thead><tr><th scope="col">When (UTC)</th><th scope="col">Who</th><th scope="col">What happened</th></tr></thead><tbody>'+s.log.map(function(l){return '<tr><td data-l="When">'+fmts(l.when)+'</td><td data-l="Who">'+esc(l.who)+'</td><td data-l="What happened">'+(l.note?esc(l.note):l.from?l.from+' to '+l.to:'Received as '+l.to)+'</td></tr>'}).join('')+'</tbody></table></details></div></details>'}
 function newsHtml(is){
@@ -2085,6 +2193,8 @@ $('#view-team').addEventListener('keydown',function(e){var g=e.target.closest&&e
  place(s.ref,s.category||'',j)});
 document.addEventListener('click',function(e){if(menu&&!e.target.closest('.gmenu,.grip')){menu=null;renderTeam()}});
 $('#view-team').addEventListener('click',function(e){var t=e.target.closest('button');if(!t||t.disabled)return;var me_=me().name,s;
+ if(t.dataset.edittext){s=find(t.dataset.edittext);var d0=decide[s.ref]=decide[s.ref]||{};d0.edit={title:s.title,story:s.story};d0.editSaved='';openRef=s.ref;renderTeam();var f0=$('#et-t-'+s.ref);if(f0)f0.focus();return}
+ if(t.dataset.editcancel){var d1=decide[t.dataset.editcancel];if(d1)d1.edit=null;openRef=t.dataset.editcancel;renderTeam();return}
  if(t.dataset.go){var g=t.dataset.go;moved='';if(g.indexOf('news:')===0){issTab=g.slice(5);show('newsletters')}else{tabT='inbox';fsv='all';$('#q').value='';$('#frep').checked=(g==='inbox-rep');show('team')}return}
  if(t.dataset.goto){goTo(t.dataset.goto);return}
  if(t.dataset.tab){tabT=t.dataset.tab;moved='';issOk='';ordMsg='';menu=null;tbOpen=null;tbErr=null;renderTeam();return}
@@ -2124,7 +2234,7 @@ if(t.dataset.grip){if(noClick)return;menu=menu&&menu.ref===t.dataset.grip?null:{
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(html).then(done,fail);else fail();return}
  if(t.dataset.writer){writerRef=t.dataset.writer;writerDone=false;writerConfirm=false;show('writer')}
 });
-$('#view-team').addEventListener('submit',function(e){e.preventDefault();if(e.target.id==='f-takeback'){var is2=issById(tbOpen),rb=HP.takeBackFromClient(is2,$('#tb-reason').value,me().name,nowIso());tbText=$('#tb-reason')?$('#tb-reason').value:'';if(rb.ok){tbOpen=null;tbErr=null;tbText='';issOk='Taken back from the client. It is open for changes again.'}else tbErr=rb;renderTeam();return}var ref=e.target.dataset.noteform;if(!ref)return;var s=find(ref),d=decide[ref],md=d.mode,pi=s.issueId;if(md==='notrep'){var oo=find(d.repRef),rn=HP.markNotRepeat(s,oo,d.text,me().name,nowIso());if(rn.ok)after(s,'\u201C'+s.title+'\u201D and \u201C'+(oo?oo.title:'')+'\u201D are not repeats. The flag is gone from both stories.');else{d.nerr=rn;renderTeam()}return}
+$('#view-team').addEventListener('submit',function(e){e.preventDefault();if(e.target.dataset.editform){var rf=e.target.dataset.editform,s0=find(rf),dd=decide[rf],ed=dd.edit,re=HP.editStory(s0,issById(s0.issueId),{title:ed.title,story:ed.story},me().role,me().name,stampNow(),short(stampNow()),S);openRef=rf;if(re.ok){dd.edit=null;dd.editSaved=re.message;recompute()}else ed.err=re;renderTeam();if(!re.ok){var fe=$('#et-s-'+rf);if(fe)fe.focus()}return}if(e.target.id==='f-takeback'){var is2=issById(tbOpen),rb=HP.takeBackFromClient(is2,$('#tb-reason').value,me().name,nowIso());tbText=$('#tb-reason')?$('#tb-reason').value:'';if(rb.ok){tbOpen=null;tbErr=null;tbText='';issOk='Taken back from the client. It is open for changes again.'}else tbErr=rb;renderTeam();return}var ref=e.target.dataset.noteform;if(!ref)return;var s=find(ref),d=decide[ref],md=d.mode,pi=s.issueId;if(md==='notrep'){var oo=find(d.repRef),rn=HP.markNotRepeat(s,oo,d.text,me().name,nowIso());if(rn.ok)after(s,'\u201C'+s.title+'\u201D and \u201C'+(oo?oo.title:'')+'\u201D are not repeats. The flag is gone from both stories.');else{d.nerr=rn;renderTeam()}return}
  var r=md==='changes'?HP.askChanges(s,d.text,me().name,nowIso()):md==='decline'?HP.declineStory(s,d.text,me().name,nowIso()):HP.pullFromIssue(s,issById(s.issueId),md==='pull-inbox'?'inbox':'changes',d.text,me().name,nowIso());
  if(r.ok){var pm=md==='changes'?'The writer has been asked for changes.':md==='decline'?'Declined. The writer has been told.':md==='pull-inbox'?'\u201C'+s.title+'\u201D is out of '+issName(pi)+' and back in the Inbox as New.':'\u201C'+s.title+'\u201D is out of '+issName(pi)+'. The writer has been asked for changes.';if(md.indexOf('pull')===0)issOk=pm;after(s,pm)}else{d.nerr=r;openRef=ref;renderTeam();var ta=$('#nt-'+ref);if(ta)ta.focus()}});
 $('#view-team').addEventListener('change',function(e){
@@ -2136,7 +2246,7 @@ $('#view-team').addEventListener('change',function(e){
  if(t.dataset.mv)return;
  renderTeam();
 });
-$('#view-team').addEventListener('input',function(e){if(e.target.id==='q')renderTeam();if(e.target.tagName==='TEXTAREA'&&e.target.id.indexOf('nt-')===0){var r=e.target.id.slice(3);(decide[r]=decide[r]||{}).text=e.target.value}});
+$('#view-team').addEventListener('input',function(e){var ti=e.target.id||'';if(ti.indexOf('et-t-')===0||ti.indexOf('et-s-')===0){var er=ti.slice(5),de=(decide[er]||{}).edit;if(de){de.err=null;if(ti.indexOf('et-t-')===0)de.title=e.target.value;else de.story=e.target.value;var cc=editCounts(de.title,de.story);$('#etc-'+er).textContent=cc.t;$('#etw-'+er).textContent=cc.w;$('#eth-'+er).textContent=cc.h;$('#eth-'+er).classList.toggle('hidden',!cc.h)}return}if(e.target.id==='q')renderTeam();if(e.target.tagName==='TEXTAREA'&&e.target.id.indexOf('nt-')===0){var r=e.target.id.slice(3);(decide[r]=decide[r]||{}).text=e.target.value}});
 $('#view-team').addEventListener('toggle',function(e){var d=e.target;if(!d.classList||!d.classList.contains('story-row'))return;
  if(d.open){openRef=d.dataset.ref;$$('.story-row').forEach(function(o){if(o!==d)o.open=false})}else if(openRef===d.dataset.ref)openRef=null},true);
 /* ---------- writer (private link) ---------- */
@@ -2152,7 +2262,7 @@ function renderWriter(){
   $('#writer-body').innerHTML='<div class="card"><p>This link is not in use any more.</p>'+nextActions()+'</div>';return}
  var canW=!sess||isContrib(),back=isContrib()?'Back to My stories':sess?'Close this page':'Back to Send a story',backv=isContrib()?'mine':sess?firstView():'form';
  $('#writer-body').innerHTML='<p class="meta"><span class="notebox flagbox"><span aria-hidden="true">✎</span><span>This page is private to you. The editor asked: “'+esc(s.writerNote)+'”</span></span></p>'+
- '<form class="card sec" id="f-writer" novalidate><div class="field"><label for="w-title">Title</label><input id="w-title" type="text" value="'+esc(s.title)+'"></div><div class="field"><label for="w-story">Your story</label><textarea id="w-story">'+esc(s.story)+'</textarea></div><div id="w-err"></div><div class="btnrow"><button class="btn" type="submit">Send my changes</button><button type="button" class="btn alt" data-view="'+backv+'">'+back+'</button>'+(canW&&!writerConfirm?'<button type="button" class="btn alt" data-wwithdraw="1">Withdraw my story</button>':'')+'</div>'+
+ editedHtml(s)+'<form class="card sec" id="f-writer" novalidate><div class="field"><label for="w-title">Title</label><input id="w-title" type="text" lang="en-GB" spellcheck="true" value="'+esc(s.title)+'"></div><div class="field"><label for="w-story">Your story</label><textarea id="w-story" lang="en-GB" spellcheck="true">'+esc(s.story)+'</textarea></div><div id="w-err"></div><div class="btnrow"><button class="btn" type="submit">Send my changes</button><button type="button" class="btn alt" data-view="'+backv+'">'+back+'</button>'+(canW&&!writerConfirm?'<button type="button" class="btn alt" data-wwithdraw="1">Withdraw my story</button>':'')+'</div>'+
  (canW&&writerConfirm?'<div class="notebox flagbox" role="alert"><span aria-hidden="true">\u2691</span><span>Withdraw this story? The editor will not see it in the Inbox any more.<span class="row" style="margin-top:12px"><button type="button" class="btn sm" data-wwithdraw-yes="1">Yes, withdraw</button><button type="button" class="btn alt sm" data-wwithdraw-no="1">Keep it</button></span></span></div>':'')+'</form>'}
 var writerDone=false;
 $('#view-writer').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;if(t.dataset.wwithdraw){writerConfirm=true;renderWriter();return}if(t.dataset.wwithdrawNo){writerConfirm=false;renderWriter();return}if(t.dataset.wwithdrawYes){var s=find(writerRef),r=HP.withdrawStory(s,s.name,nowIso());writerConfirm=false;if(r.ok){writerDone='withdrawn';recompute()}renderWriter()}});
@@ -2160,7 +2270,7 @@ new MutationObserver(function(){growW()}).observe(document.getElementById('write
 window.addEventListener('resize',function(){growW()});
 function growW(){var t=$('#w-story');if(t){t.style.height='auto';t.style.height=t.scrollHeight+6+'px'}}
 $('#view-writer').addEventListener('input',function(e){if(e.target.id==='w-story')growW()});
-$('#view-writer').addEventListener('submit',function(e){e.preventDefault();var s=find(writerRef),r=HP.resendStory(s,{title:$('#w-title').value,story:$('#w-story').value},nowIso());
+$('#view-writer').addEventListener('submit',function(e){e.preventDefault();var s=find(writerRef),r=HP.resendStory(s,{title:$('#w-title').value,story:$('#w-story').value,settings:S},nowIso());
  if(r.ok){writerDone='sent';recompute();renderWriter()}else $('#w-err').innerHTML='<div class="errbox" role="alert"><p><strong>Problem:</strong> '+esc(r.message)+' <span class="fix">'+esc(r.fix)+'</span></p></div>'});
 
 /* ---------- tables ---------- */
@@ -2206,7 +2316,7 @@ function renderClient(){
   else if(ans){foot='<div class="answer"><p class="arow">'+ansPill(ans.answer)+'<span class="meta">'+short(ans.when)+'</span></p>'+(ans.comment?'<p class="acomment">'+esc(ans.comment)+'</p>':'')+'<div class="btnrow"><button type="button" class="btn alt" data-undo="'+s.ref+'"'+(can?'':' disabled')+'>Change my answer</button></div>'+(can?'':'<p class="hint">Only the client team can change an answer.</p>')+'</div>'}
   else if(askRef===s.ref&&can){foot='<form class="askform" data-askform="'+s.ref+'" novalidate><div class="field"><label for="ask-'+s.ref+'">What should change?</label><textarea id="ask-'+s.ref+'" aria-describedby="aerr-'+s.ref+'">'+esc(askText)+'</textarea>'+(askErr?'<p class="err" id="aerr-'+s.ref+'" role="alert"><strong>Problem:</strong> '+esc(askErr.message)+' <span class="fix">'+esc(askErr.fix)+'</span></p>':'')+'</div><div class="btnrow"><button type="submit" class="btn">Send</button><button type="button" class="btn alt" data-cancel="1">Cancel</button></div></form>'}
   else foot='<div class="btnrow"><button type="button" class="btn" data-ok="'+s.ref+'"'+(can&&sent?'':' disabled')+'>Approve</button><button type="button" class="btn alt" data-ask="'+s.ref+'"'+(can&&sent?'':' disabled')+'>Ask for a change</button></div>'+(!can?'<p class="hint">Only the client team can approve</p>':sent?'':'<p class="hint">You can answer once the editor sends this newsletter to you.</p>');
-  return '<article class="card sec"><h2>'+esc(s.title)+'</h2><p class="meta">Byline: '+esc(s.name)+' &middot; '+esc(s.category||'No section')+'</p><p class="story">'+esc(s.story)+'</p>'+'<div class="cphotos">'+s.photos.map(function(p){return '<figure class="cphoto"><span class="cimg"><img src="'+esc(p.thumb||'')+'" alt="'+esc(p.caption)+'" onerror="this.parentNode.classList.add(\'missing\');this.remove()"><span class="ph-icon" aria-hidden="true">'+IMG_ICON+'</span></span><figcaption><strong>'+esc(p.caption)+'</strong><span class="meta">Photo credit: '+esc(p.credit||'none given')+'</span><span class="meta">People: '+esc(p.names)+'</span></figcaption></figure>'}).join('')+'</div>'+foot+'</article>'}).join(''):'<p class="card">No stories are accepted for this newsletter yet. They appear here as soon as the editorial team accepts them.</p>';
+  return '<article class="card sec"><h2>'+esc(s.title)+'</h2><p class="meta">Byline: '+esc(s.name)+' &middot; '+esc(s.category||'No section')+'</p><p class="story">'+esc(s.story)+'</p>'+(s.edited?'<p class="hint">Edited by the editor'+(s.editedOn?' on '+short(s.editedOn):'')+'. This is the version you are approving.</p>':'')+'<div class="cphotos">'+s.photos.map(function(p){return '<figure class="cphoto"><span class="cimg"><img src="'+esc(p.thumb||'')+'" alt="'+esc(p.caption)+'" onerror="this.parentNode.classList.add(\'missing\');this.remove()"><span class="ph-icon" aria-hidden="true">'+IMG_ICON+'</span></span><figcaption><strong>'+esc(p.caption)+'</strong><span class="meta">Photo credit: '+esc(p.credit||'none given')+'</span><span class="meta">People: '+esc(p.names)+'</span></figcaption></figure>'}).join('')+'</div>'+foot+'</article>'}).join(''):'<p class="card">No stories are accepted for this newsletter yet. They appear here as soon as the editorial team accepts them.</p>';
 }
 var npOpen=false,pubView=null;
 function clientAct(ref,fn){var x=subs.filter(function(q){return q.ref===ref})[0];if(!x||!HP.canAnswerClient(me().role))return;fn(x);renderClient()}
@@ -2279,10 +2389,10 @@ function renderAdmin(){
  }else{
   h=plain(null,'These checks run on every story. Each one says how to fix a problem in plain words.')+
   '<div class="sec"><details class="card calm" id="checks-box"><summary><strong>Checks ('+HP.CHECKS.length+')</strong></summary>'+tbl([{h:'Check',w:'c-med'},{h:'Looks for'},{h:'Runs',w:'c-med'},{h:'Fix message'}],HP.CHECKS.map(function(c){return [esc(c.name),esc(c.looksFor),esc(c.runs),esc(c.fix)]}),'Data checks')+'</details></div>'+
-  '<div class="sec card"><h2>Check settings</h2><p class="notebox okbox'+(aSet?'':' hidden')+'" id="s-msg" role="status"><span aria-hidden="true">\u2713</span><span>'+esc(aSet)+'</span></p><label class="chk"><input type="checkbox" id="s-open"> Accepting new stories</label><div class="field"><label for="s-strict">Blur strictness</label><select id="s-strict"><option value="relaxed">Relaxed</option><option value="normal">Normal</option><option value="strict">Strict</option></select></div><div class="field"><label for="s-w">Minimum photo width (pixels)</label><input type="number" id="s-w" min="100" step="10"></div><div class="field"><label for="s-h">Minimum photo height (pixels)</label><input type="number" id="s-h" min="100" step="10"></div></div>';
+  '<div class="sec card"><h2>Check settings</h2><p class="notebox okbox'+(aSet?'':' hidden')+'" id="s-msg" role="status"><span aria-hidden="true">\u2713</span><span>'+esc(aSet)+'</span></p><label class="chk"><input type="checkbox" id="s-open"> Accepting new stories</label><div class="field"><label for="s-strict">Blur strictness</label><select id="s-strict"><option value="relaxed">Relaxed</option><option value="normal">Normal</option><option value="strict">Strict</option></select></div><div class="field"><label for="s-w">Minimum photo width (pixels)</label><input type="number" id="s-w" min="100" step="10"></div><div class="field"><label for="s-h">Minimum photo height (pixels)</label><input type="number" id="s-h" min="100" step="10"></div><div class="field"><label for="s-minw">Shortest story (words)</label><input type="number" id="s-minw" min="1" step="1"></div><div class="field"><label for="s-maxw">Longest story (words)</label><input type="number" id="s-maxw" min="1" step="10"></div></div>';
  }
  $('#a-body').innerHTML=h;
- if(aTab==='checks'){$('#s-open').checked=S.submissionsOpen;$('#s-strict').value=S.strictness;$('#s-w').value=S.minWidth;$('#s-h').value=S.minHeight}
+ if(aTab==='checks'){$('#s-open').checked=S.submissionsOpen;$('#s-strict').value=S.strictness;$('#s-w').value=S.minWidth;$('#s-h').value=S.minHeight;$('#s-minw').value=S.minStoryWords;$('#s-maxw').value=S.maxStoryWords}
 }
 $('#view-admin').addEventListener('click',function(e){var b=e.target.closest('[data-at]');if(b){aTab=b.dataset.at;aSet='';aAdd='';aCat='';aOk='';renderAdmin();return}
  var d=e.target.closest('[data-delcat]');if(d){D.categories=D.categories.filter(function(c){return c!==d.dataset.delcat});aCat='Removed the section \u201C'+d.dataset.delcat+'\u201D.';aErr.cats=[];renderAdmin()}});
@@ -2300,6 +2410,8 @@ $('#view-admin').addEventListener('change',function(e){var t=e.target;
  if(t.id==='s-strict'){S.strictness=t.value;sm='Saved: blur strictness is now '+t.options[t.selectedIndex].text.toLowerCase()+'.'}
  if(t.id==='s-w'){S.minWidth=Number(t.value)||S.minWidth;sm='Saved: minimum photo width is now '+S.minWidth+' pixels.'}
  if(t.id==='s-h'){S.minHeight=Number(t.value)||S.minHeight;sm='Saved: minimum photo height is now '+S.minHeight+' pixels.'}
+ if(t.id==='s-minw'){var nv=Number(t.value);if(nv>=1&&nv<S.maxStoryWords){S.minStoryWords=nv;sm='Saved: shortest story is now '+nv+' words.'}else{t.value=S.minStoryWords;sm='Not saved: the shortest story must be 1 word or more, and fewer than the longest ('+S.maxStoryWords+'). It stays at '+S.minStoryWords+'.'}}
+ if(t.id==='s-maxw'){var xv=Number(t.value);if(xv>S.minStoryWords){S.maxStoryWords=xv;sm='Saved: longest story is now '+xv+' words.'}else{t.value=S.maxStoryWords;sm='Not saved: the longest story must be more than the shortest ('+S.minStoryWords+'). It stays at '+S.maxStoryWords+'.'}}
  if(sm){aSet=sm;var m=$('#s-msg');if(m){m.classList.remove('hidden');m.lastChild.textContent=sm}}});
 /* ---------- users and access ---------- */
 var uErr=[],uMsg='',confirmRef=null,uTblErr=null;

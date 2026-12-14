@@ -16,7 +16,7 @@
 var TABS = {
   subs: 'Submissions', log: 'Log', settings: 'Settings', users: 'Users', issues: 'Issues'
 };
-var SUB_HEADERS = ['Ref', 'Token', 'Submitted', 'Name', 'Email', 'Title', 'Story', 'Status', 'Photos', 'PhotoFlags', 'PossibleRepeatOf', 'FolderUrl', 'PhotosJson', 'ClientAnswer', 'ClientComment', 'ClientAnswerWhen', 'ClientAnswerBy', 'IssueId', 'Section', 'Pages', 'StoryOrder', 'DecisionNote', 'FlagsChecked'];
+var SUB_HEADERS = ['Ref', 'Token', 'Submitted', 'Name', 'Email', 'Title', 'Story', 'Status', 'Photos', 'PhotoFlags', 'PossibleRepeatOf', 'FolderUrl', 'PhotosJson', 'ClientAnswer', 'ClientComment', 'ClientAnswerWhen', 'ClientAnswerBy', 'IssueId', 'Section', 'Pages', 'StoryOrder', 'DecisionNote', 'FlagsChecked', 'OriginalTitle', 'OriginalStory', 'EditedBy', 'EditedOn'];
 var ISSUE_HEADERS = ['Id', 'Name', 'Label', 'Short', 'StoryDeadline', 'ClientApprovalDue', 'PublishDate', 'Pages', 'State', 'PublishedOn', 'SentOn', 'IssueAnswer', 'IssueComment', 'IssueAnswerWhen', 'IssueAnswerBy'];
 var FIRST_ISSUES = [
   ['dec-2026', 'December 2026 newsletter', 'December 2026', 'Dec 2026', '2026-11-20', '2026-11-24', '2026-12-02', 6, 'Published', '2026-12-02', '', 'approved', '', '2026-11-24T10:00:00Z', 'Jonas Pike'],
@@ -33,7 +33,7 @@ var SETTING_ROWS = [
   ['maxPhotos', 6, 'Most photos per story'],
   ['maxFileMB', 10, 'Biggest photo in MB'],
   ['minStoryWords', 40, 'Fewest words in a story'],
-  ['maxStoryWords', 800, 'Most words in a story'],
+  ['maxStoryWords', 600, 'Most words in a story'],
   ['sections', 'Community news, Events, Clubs and groups, Notices', 'Story sections, in print order']
 ];
 // First users. The people who run setup() become the first Admin by editing this row, then use Users and access.
@@ -143,7 +143,8 @@ function rowToSub_(r) {
   var meta = []; try { meta = JSON.parse(r[12] || '[]'); } catch (e) { meta = []; }
   return { ref: r[0], token: r[1], submitted: r[2], name: r[3], email: r[4], title: r[5], story: r[6], status: r[7], photoCount: r[8], flags: r[9] ? String(r[9]).split('; ') : [], repeats: r[10] ? String(r[10]).split(', ') : [], folderUrl: r[11], photos: meta,
     clientAnswer: r[13] ? { answer: r[13], comment: r[14] || '', when: r[15], who: r[16] } : null,
-    issueId: r[17] || null, category: r[18] || '', pages: r[19] ? Number(r[19]) : undefined, order: r[20] ? Number(r[20]) : 0, decisionNote: r[21] || '', flagsChecked: r[22] === true || r[22] === 'TRUE' };
+    issueId: r[17] || null, category: r[18] || '', pages: r[19] ? Number(r[19]) : undefined, order: r[20] ? Number(r[20]) : 0, decisionNote: r[21] || '', flagsChecked: r[22] === true || r[22] === 'TRUE',
+    original: r[23] || r[24] ? { title: r[23] || '', story: r[24] || '' } : null, editedBy: r[25] || '', editedOn: r[26] || '' };
 }
 function sections_() { return String(getSettings_().sections || '').split(',').map(function (x) { return HP.clean(x); }).filter(Boolean); }
 function issueFromRow_(r) {
@@ -165,6 +166,7 @@ function writeSub_(sub, logBefore) {
     sh.getRange(i + 1, 8).setValue(sub.status);
     sh.getRange(i + 1, 14, 1, 4).setValues([[a ? a.answer : '', a ? HP.safeCell(a.comment) : '', a ? a.when : '', a ? a.who : '']]);
     sh.getRange(i + 1, 18, 1, 6).setValues([[sub.issueId || '', sub.category || '', sub.pages || '', sub.order || '', HP.safeCell(sub.writerNote || sub.declineReason || ''), sub.flagsChecked ? 'TRUE' : '']]);
+    sh.getRange(i + 1, 24, 1, 4).setValues([[sub.original ? HP.safeCell(sub.original.title) : '', sub.original ? HP.safeCell(sub.original.story) : '', HP.safeCell(sub.editedBy || ''), sub.editedOn || '']]);
     if (sub.photos) sh.getRange(i + 1, 13).setValue(JSON.stringify(sub.photos));
     break;
   }
@@ -258,6 +260,19 @@ function setSectionAndPages(ref, category, pages) {
     writeSub_(sub, 0); return { ok: true };
   });
 }
+/** An editor copy-edits the title and text. The writer's original is kept. Refused for anyone but an editor, and once the newsletter is with the client. */
+function editStory(ref, title, story) {
+  require_('team');
+  return locked_(function () {
+    var f = findSub_(ref); if (!f) return NOT_FOUND_;
+    var sub = f.sub, is = list_(sub.issueId), now = new Date().toISOString();
+    var r = HP.editStory(sub, is, { title: title, story: story }, role_(), who_(), now, Utilities.formatDate(new Date(), 'UTC', 'd MMM yyyy'), getSettings_());
+    if (!r.ok) return r;
+    var sh = sheet_(TABS.subs), rows = sh.getDataRange().getValues(), i;
+    for (i = 1; i < rows.length; i++) if (rows[i][0] === ref) sh.getRange(i + 1, 6, 1, 2).setValues([[HP.safeCell(sub.title), HP.safeCell(sub.story)]]);
+    writeSub_(sub, 0); return r;
+  });
+}
 function list_(id) { return issues_().filter(function (i) { return i.id === id; })[0]; }
 function moveInOrder(ref, dir) {
   require_('team');
@@ -319,7 +334,7 @@ function publishIssue(issueId, publishDate) {
 function resendStory(ref, token, title, story) {
   return locked_(function () {
     var f = findSub_(ref); if (!f || !token || f.sub.token !== token) return { ok: false, message: 'This link is not in use.', fix: '' };
-    var sub = f.sub, r = HP.resendStory(sub, { title: title, story: story }, new Date().toISOString()); if (!r.ok) return r;
+    var sub = f.sub, r = HP.resendStory(sub, { title: title, story: story, settings: getSettings_() }, new Date().toISOString()); if (!r.ok) return r;
     var sh = sheet_(TABS.subs), rows = sh.getDataRange().getValues(), i;
     for (i = 1; i < rows.length; i++) if (rows[i][0] === ref) sh.getRange(i + 1, 6, 1, 2).setValues([[HP.safeCell(sub.title), HP.safeCell(sub.story)]]);
     writeSub_(sub, 0); return { ok: true };

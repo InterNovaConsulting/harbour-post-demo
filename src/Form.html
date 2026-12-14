@@ -9,8 +9,8 @@ label{display:block;font-weight:600;margin-top:.8rem}input[type=text],input[type
 <div id="closed" class="err" hidden>Fix: we are not taking stories right now. Please come back when the next issue opens.</div>
 <label>Your name<input type="text" id="name"></label>
 <label>Your email (like name@example.com)<input type="email" id="email"></label>
-<label>Story title<input type="text" id="title"></label>
-<label>Story text<textarea id="story" rows="8"></textarea></label>
+<label>Story title<input type="text" id="title" lang="en-GB" spellcheck="true"></label>
+<label>Story text<textarea id="story" rows="8" lang="en-GB" spellcheck="true"></textarea></label>
 <label>Photos (JPEG or PNG)<input type="file" id="files" accept="image/jpeg,image/png,.heic,.heif" multiple></label>
 <div id="photos"></div>
 <label><input type="checkbox" id="reread"> I have re-read the names above and the spelling is right</label>
@@ -31,7 +31,7 @@ function refresh(){
 ['name','email','title','story','reread'].forEach(function(i){$(i).addEventListener('input',refresh)});
 function show(){
   $('photos').innerHTML = photos.map(function(p,i){return '<div class="photo"><b>'+esc(p.name)+'</b> '+(p.width?p.width+' x '+p.height+' px, sharpness '+p.sharpness:'')+
-   '<label>Caption<input type="text" data-i="'+i+'" data-k="caption" value="'+esc(p.caption)+'"></label><label>People in this photo<select data-i="'+i+'" data-k="people"><option value="">Choose one</option><option value="none"'+(p.people==='none'?' selected':'')+'>No people in this photo</option><option value="agreed"'+(p.people==='agreed'?' selected':'')+'>Everyone in it has agreed to be in the newsletter</option></select></label>'+(p.people==='agreed'?'<label>Names of the people in it<input type="text" data-i="'+i+'" data-k="names" value="'+esc(p.names)+'"></label>':'')+'<button data-rm="'+i+'">Remove</button></div>'}).join('');
+   '<label>Caption<input type="text" data-i="'+i+'" data-k="caption" lang="en-GB" spellcheck="true" value="'+esc(p.caption)+'"></label><label>People in this photo<select data-i="'+i+'" data-k="people"><option value="">Choose one</option><option value="none"'+(p.people==='none'?' selected':'')+'>No people in this photo</option><option value="agreed"'+(p.people==='agreed'?' selected':'')+'>Everyone in it has agreed to be in the newsletter</option></select></label>'+(p.people==='agreed'?'<label>Names of the people in it<input type="text" data-i="'+i+'" data-k="names" value="'+esc(p.names)+'"></label>':'')+'<button data-rm="'+i+'">Remove</button></div>'}).join('');
 }
 $('photos').addEventListener('input',function(e){var t=e.target,p=photos[t.dataset.i];if(!p)return;p[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.k==='people'){show()}refresh()});
 $('photos').addEventListener('click',function(e){if(e.target.dataset.rm){photos.splice(e.target.dataset.rm,1);show();refresh()}});

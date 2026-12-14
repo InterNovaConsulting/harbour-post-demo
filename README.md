@@ -109,6 +109,7 @@ Desktop and phone versions of each. Every shot is taken from a fresh reset, with
 
 - Form: `form-empty`, `form-errors`, `form-ready`, `thanks`, `story-sent` (the "Story sent" confirmation with Send another story and View my stories side by side), and for a signed-in contributor `my-stories`, `my-stories-open`, `writer-edit`.
 - Exits: `declined-reopen`, `issue-take-out`.
+- Writing checks and copy edit: `form-writing-checks`, `edit-text`, `edit-show-changes`, `edit-locked`.
 - Process: `inbox`, `inbox-detail-repeat`, `repeat-detail`, `not-a-repeat`, `inbox-detail-review`, `story-decision`, `story-decision-error` (note required), `accept-for-issue` (issue picker with deadline and free pages), `changes-asked`, `declined`, `newsletter-board`, `newsletter-board-detail`, `newsletter-preview`, `issue-sent`, `issue-send-blocked`, `publish-confirm`, `issue-published`, `published-archive`, `issue-locked`, `writer-page`.
 - Client: `client`, `client-issue-approval`, `client-issue-change-error`, `client-issue-approved`, `client-published-list`, `client-approved`, `client-ask`, `client-preview` (admin preview), `team-client-answer`.
 - Reports and admin: `reports-planning`, `reports-deadline`, `admin-newsletters`, `admin-checks`.
@@ -175,8 +176,8 @@ Nothing new if all stays in Google. The demo page has no running costs. It loads
 
 ## How it was tested
 
-- `node tests/core.test.js`: 140 checks of the shared logic (now including exits, withdraw, reopen, My stories grouping, and a test that every weekday in the seed stories matches its date). Sizes, blur, required fields, file types, repeats, filters, roles by view, users (sign-in, invite, role change, remove, last admin), the story life cycle (review, accept, ask for changes, resend, decline, move between issues), issue ordering, issue send, approval and lock, publish, the issue summary line and the deadline maths. It also covers the people-in-photo rule, repeats clearing, and Not a repeat.
-- `node tests/appsscript.mock.test.js`: 31 checks of `Code.gs` against mock Sheets, Drive, Lock and Session. Saving, the double send, refusing bad input, formula safety, every role on every call (editor, client team, admin, removed, unknown and blank emails), decisions and moves, the writer's private link, sending, approving, locking and publishing an issue, and role changes taking effect at once.
+- `node tests/core.test.js`: 149 checks of the shared logic (now including exits, withdraw, reopen, My stories grouping, and a test that every weekday in the seed stories matches its date). Sizes, blur, required fields, file types, repeats, filters, roles by view, users (sign-in, invite, role change, remove, last admin), the story life cycle (review, accept, ask for changes, resend, decline, move between issues), issue ordering, issue send, approval and lock, publish, the issue summary line and the deadline maths. It also covers the people-in-photo rule, repeats clearing, and Not a repeat. It also covers the length limits, the title limit and hint, the name-spelling hint, word diffs and copy editing.
+- `node tests/appsscript.mock.test.js`: 32 checks of `Code.gs` against mock Sheets, Drive, Lock and Session. Saving, the double send, refusing bad input, formula safety, every role on every call (editor, client team, admin, removed, unknown and blank emails), decisions and moves, the writer's private link, sending, approving, locking and publishing an issue, and role changes taking effect at once. It includes editStory: editors only, the original kept, every edit logged, locked once sent to the client.
 - `python3 tests/browser_check.py`: clicks through the demo in Chromium at 1280 and 390: every form check, the Inbox decisions with required notes, the writer's resend, accept, move and order, the newsletter preview, sending an issue, the client's story and issue answers, the lock, publishing, the archive, sign-in and each role's navigation, blocked pages by URL, the spacing standard (32/24 between sections, 12 under headings, 8 label to field, 16 field to field), same-size fields, KPI numbers (Open Sans 700, 32px, lining tabular, navy) and a scan that no figure on any screen is set in Cormorant.
 - `python3 tests/fixes_check.py`: one Problem prefix on every error, the over-space save message, Take back from client (reason needed, logged with who and when, locks lifted), the published date label, the stage pill agreeing with the risk sentence, and inviting with several roles.
 - `python3 tests/drag_check.py`: ordering on the issue board. Mouse drag within and across sections, the drop line, the saved message ("Moved 'Title' to 2nd in Events."), the grip menu (Move up, Move down, Move to section, only what applies), arrow keys, the locked state once the issue is with the client, and a finger drag at 390 wide using touch events.
@@ -184,6 +185,7 @@ Nothing new if all stays in Google. The demo page has no running costs. It loads
 - `python3 tests/overflow_check.py`: opens every tab, every story detail (with the changes and decline forms open), every issue board and preview, and the client states at 1280, 1024 and 390, and fails if any text is wider than its box or sticks out of its card.
 - `python3 tests/month_check.py`: the whole month as each role at 1280 with a mouse and at 390 with touch. Send, withdraw, edit and resend, accept, decline and reopen, take a story out of the issue, send to the client, client asks for a change, take back, resend, approve, publish, next issue opens, the writer sees Published. Also checks side-by-side next actions, Open Sans 700 on titles, UK dates and access by role. `--shots DIR` keeps screenshots.
 - `python3 tests/repeat_check.py`: the repeat flag names the other story with its status and a link, clears on both when either is declined, and Not a repeat (with a note) clears both. No photo flags exist in the Inbox.
+- `python3 tests/writing_check.py`: spell check attributes, the live word and title counts, the limits as an admin setting, the all-caps and "!!" hint, the caption name-spelling hint, and the editor copy edit (Edit text, Save changes confirmation, Show changes, View the original, the writer and client seeing the edit, the lock with the client and the unlock after Take back from client). Run at 1280 and at 390 with touch.
 - `python3 tests/screenshots.py` retakes every screenshot from a fresh reset.
 - `npm test` runs the two Node tests. No packages are needed.
 - The Apps Script files were tested with mocks only, never in a real Google account.
@@ -252,3 +254,19 @@ A flag says what is wrong, and the open story shows the detail and the fix.
 - Stopped at entry (the writer cannot send): no answer to who is in a photo, people with no names, a photo too small to print, a blurry photo, a missing caption or credit. The seed has consent recorded on every photo. The server (`core.js`, `Code.gs`) refuses the same things.
 - Remains: **Possible repeat**, because only the editor can see another writer's story. It names the other story, gives its status and a link, and offers Decline as a repeat or Not a repeat (optional note). It clears on both stories when either is declined or withdrawn, or when marked Not a repeat.
 - Not a flag: "No section chosen" blocks Send newsletter for approval and links to the story.
+
+
+## Writing checks and copy editing
+
+**On the Send a story form (free, in the browser):**
+- Title, story text and captions use UK English spell check (`lang="en-GB"`, `spellcheck="true"`).
+- A live word count sits under the story text, for example "126 words (40 to 600)". The limits are the admin settings "Shortest story" and "Longest story" (Admin, Checks), defaulting to 40 and 600. Outside them is an error on Send, in the browser and on the server.
+- The title is limited to 80 characters, with a live count. An ALL CAPS title, or one with "!!" or more, gets a gentle hint, never an error.
+- If a name in a caption is a close spelling of a name in the story, a hint under the caption says: Check the spelling: 'Hamesh' in the story, 'Hamish' here.
+
+**Editors can copy-edit.** An open story in Stories or Newsletters has Edit text (editors only). It opens the title and text with the same spell check and counts, and one Save changes button that confirms, for example "Saved: story text edited by Maren Holt, 14 Dec 2026".
+- The writer's original is always kept (the first original is never overwritten). The story shows "Edited by the editor", Show changes (removed words struck through, added words highlighted) and View the original.
+- The writer sees the edited version and Show changes in My stories. The client sees and approves the edited version, marked "Edited by the editor".
+- Editing is allowed until the newsletter goes to the client. After that it is locked, and the message points to Take back from client. A declined or withdrawn story cannot be edited.
+- On the server, `editStory` in `Code.gs` refuses anyone who is not an editor and anything after the newsletter is sent, and logs each edit. The Submissions sheet has four new columns (OriginalTitle, OriginalStory, EditedBy, EditedOn).
+- The Apps Script `Form.html` has the spell check attributes only. The live counts and hints are in the demo page.

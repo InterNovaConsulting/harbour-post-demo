@@ -34,7 +34,7 @@ MEASURE='''()=>{
  secs.forEach((sec,i)=>{const h=sec.querySelector(':scope>h2');const nxt=h.nextElementSibling;out.below.push(R(r(nxt).top-r(h).bottom));
    if(i>0)out.above.push(R(r(sec).top-r(secs[i-1]).bottom));});
  document.querySelectorAll('#form .field>label').forEach(l=>{out.label.push(R(r(l.nextElementSibling).top-r(l).bottom)+(l.nextElementSibling.classList.contains('hint')?4:0))});
- document.querySelectorAll('#form .field>.hint').forEach(h=>{const inp=h.parentNode.querySelector('input,textarea,select');out.hint.push(R(r(inp).top-r(h).bottom))});
+ document.querySelectorAll('#form .field>.hint').forEach(h=>{const inp=h.parentNode.querySelector('input,textarea,select');if(h.compareDocumentPosition(inp)&Node.DOCUMENT_POSITION_FOLLOWING)out.hint.push(R(r(inp).top-r(h).bottom))});
  const t=document.querySelector('#f-title').closest('.field'),st=document.querySelector('#f-story').closest('.field');out.field.push(R(r(st).top-r(t).bottom));
  const f1=document.querySelector('#f-file').closest('.field'),ph=document.querySelector('#photos');
  return out}'''
@@ -51,7 +51,7 @@ def run(pg,tag,vw):
     check(set(m['below'])=={12},tag+': space below every heading = 12 px %s'%m['below'])
     check(set(m['label'])=={8},tag+': label to field = 8 px %s'%m['label'])
     check(set(m['hint'])=={8} and len(m['hint'])==1,tag+': only one hint (story text), sitting 8 px above its box %s'%m['hint'])
-    check(pg.get_attribute('#f-email','placeholder') is None and pg.locator('#f-name ~ .hint, #f-email ~ .hint, #f-title ~ .hint').count()==0,tag+': no hints or placeholders on obvious fields')
+    check(pg.get_attribute('#f-email','placeholder') is None and pg.locator('#f-name ~ .hint, #f-email ~ .hint, #f-title ~ .hint:not(#tc):not(#th)').count()==0,tag+': no hints or placeholders on obvious fields (the title count and hint sit below the box)')
     check(set(m['field'])=={16},tag+': field to field = 16 px %s'%m['field'])
     gl=pg.evaluate("document.body.innerText.toLowerCase()").replace("demo sign-in, no password","")
     check('demo' not in gl.replace('demo tools',''),tag+': no demo wording on screen outside Demo tools')
@@ -151,7 +151,7 @@ with sync_playwright() as p:
     opn(pg,'HP-202612-0003','#list')
     check('Waiting for the writer' in pg.inner_text('.story-row[open]'),'changes asked story waits for the writer')
     pg.click('.story-row[open] [data-writer]'); check('Please say who is in the photo' in pg.inner_text('#view-writer') and not pg.locator('nav').is_visible() and pg.locator('header.top').is_visible(),'the writer page shows the note, with no editor nav')
-    pg.fill('#w-story','Short'); pg.click('#f-writer button[type=submit]'); check('too short' in pg.inner_text('#w-err') and 'Fix:' in pg.inner_text('#w-err'),'writer resend is checked')
+    pg.fill('#w-story','Short'); pg.click('#f-writer button[type=submit]'); check('at least 40' in pg.inner_text('#w-err') and 'Fix:' in pg.inner_text('#w-err'),'writer resend is checked')
     pg.fill('#w-title','A safe crossing for Mill Lane, at last'); pg.fill('#w-story',' '.join(['crossing']*60)); pg.click('#f-writer button[type=submit]'); check('Thank you' in pg.inner_text('#writer-body'),'writer can resend')
     pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(250); check(pg.locator('#list .story-row[data-ref="HP-202612-0003"] .chip').inner_text().strip().endswith(('New','Being reviewed')),'resent story is back in the Inbox, no longer waiting for the writer')
     # accept into January, then see it on the board
