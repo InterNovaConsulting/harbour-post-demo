@@ -69,8 +69,8 @@ with sync_playwright() as p:
         tap(row+' form.editform button[type=submit]'); check('at least 40' in pg.inner_text(row+' form.editform'),name+': too-short edited text is refused')
         fw=orig.split(' ')[0]; new='Updated'+orig[len(fw):]
         pg.fill('#et-s-HP-202612-0001',new); tap(row+' form.editform button[type=submit]'); pg.wait_for_timeout(150)
-        check(pg.inner_text(row+' .okbox').strip().endswith('Saved: story text edited by Maren Holt, 12 Dec 2026'),name+': Save changes confirms who and when %r'%pg.inner_text(row+' .okbox'))
-        check('Edited by the editor' in pg.inner_text(row) and pg.locator(row+' [data-chg=show]').count()==1,name+': the story says Edited by the editor')
+        check(pg.inner_text('#toast').strip()=='Saved: story text edited by Maren Holt, 12 Dec 2026' and pg.get_attribute('#toast','aria-live')=='polite',name+': Save changes confirms who and when in a toast %r'%pg.inner_text('#toast'))
+        check('Edited by Maren Holt, 12 Dec' in pg.inner_text(row) and pg.locator(row+' [data-chg=show]').count()==1 and pg.locator(row+' [data-chg=orig]').count()==1,name+': the story says who edited it and when, with Changes and Original tools')
         tap(row+' [data-chg=show]'); check(pg.locator(row+' .chgpanel:not(.hidden) ins').count()>=1,name+': Show changes marks added words'); check(pg.evaluate("getComputedStyle(document.querySelector('.story-row[open] .chgpanel:not(.hidden) ins')).backgroundColor")!='rgba(0, 0, 0, 0)',name+': added words are highlighted')
         tap(row+' [data-chg=orig]'); check(orig[:60] in pg.inner_text(row+' .chgpanel:not(.hidden)') and 'original' in pg.inner_text(row+' .chgpanel:not(.hidden)').lower(),name+': View the original shows the writer text')
         check(not pg.evaluate('document.documentElement.scrollWidth>window.innerWidth'),name+': the changes panel does not overflow the page')
@@ -80,7 +80,7 @@ with sync_playwright() as p:
         tap(row+' [data-chg=show]'); check('<del>' in pg.inner_html(row+' .chgpanel:not(.hidden)') or pg.locator(row+' .chgpanel:not(.hidden) del').count()>=1,name+': Show changes strikes through removed words (title change)')
         # the writer sees the edit and the changes
         sign(pg,AOIFE); pg.click('nav [data-view=mine]'); pg.locator('#view-mine .story-row > summary').filter(has_text='Lifeboat open day raises record funds for the station').first.click()
-        check('Edited by the editor' in pg.inner_text('#view-mine .story-row[open]') and pg.locator('#view-mine .story-row[open] [data-chg=show]').count()==1,name+': My stories shows the edited version with Show changes')
+        check('Edited by Maren Holt' in pg.inner_text('#view-mine .story-row[open]') and pg.locator('#view-mine .story-row[open] [data-chg=show]').count()==1,name+': My stories shows the edited version with Show changes')
         pg.click('#view-mine .story-row[open] [data-chg=show]'); check(pg.locator('#view-mine .story-row[open] .chgpanel:not(.hidden) ins').count()>=1,name+': the writer can see what changed')
         # lock once with the client
         sign(pg,MAREN); pg.click('nav [data-view=newsletters]'); pg.click('[data-iss=jan-2027]'); pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
@@ -97,9 +97,9 @@ with sync_playwright() as p:
         # ---- C. the limits are admin settings
         sign(pg,ILSE); pg.click('nav [data-view=admin]'); pg.click('[data-at=checks]')
         check(pg.input_value('#s-minw')=='40' and pg.input_value('#s-maxw')=='600',name+': Admin shows the default limits 40 and 600')
-        pg.fill('#s-maxw','300'); pg.dispatch_event('#s-maxw','change'); check('Saved: longest story is now 300 words.' in pg.inner_text('#s-msg'),name+': changing the longest story confirms what changed')
-        pg.fill('#s-minw','500'); pg.dispatch_event('#s-minw','change'); check('Not saved' in pg.inner_text('#s-msg'),name+': a shortest story above the longest is refused with a reason')
-        pg.fill('#s-minw','50'); pg.dispatch_event('#s-minw','change'); check('Saved: shortest story is now 50 words.' in pg.inner_text('#s-msg'),name+': changing the shortest story confirms what changed')
+        pg.fill('#s-maxw','300'); pg.click('#f-settings button[type=submit]'); check('longest story 600 to 300 words' in pg.inner_text('#a-body') and 'Saved:' in pg.inner_text('#a-body'),name+': saving the longest story confirms what changed')
+        pg.fill('#s-minw','500'); pg.click('#f-settings button[type=submit]'); check('must be more than the shortest' in pg.inner_text('#a-body') and 'Fix:' in pg.inner_text('#a-body'),name+': a shortest story above the longest is refused with a Problem and Fix')
+        pg.fill('#s-minw','50'); pg.fill('#s-maxw','300'); pg.click('#f-settings button[type=submit]'); check('shortest story 40 to 50 words' in pg.inner_text('#a-body'),name+': saving the shortest story confirms what changed')
         sign(pg,AOIFE); pg.click('nav [data-view=form]'); pg.fill('#f-story',words(301)); check('(50 to 300)' in pg.inner_text('#wc') and '1 too many' in pg.inner_text('#wc'),name+': the form uses the new limits %r'%pg.inner_text('#wc'))
         pg.click('#send'); pg.wait_for_timeout(200); check('Shorten the story to 300 words or fewer (you have 301)' in pg.inner_text('#summary'),name+': Send refuses a story over the new maximum')
         ctx.close()

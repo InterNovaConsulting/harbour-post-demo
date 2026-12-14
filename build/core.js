@@ -23,7 +23,8 @@
     maxFileMB: 10,
     minStoryWords: 40,
     maxStoryWords: 600,
-    maxTitleChars: 80
+    maxTitleChars: 80,
+    allowWords: ''
   };
 
   function mergeSettings(s) {
@@ -277,6 +278,176 @@
     for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     return d[m][n];
   }
+
+  /* ---------- capitalisation and punctuation hints (never block sending) ---------- */
+  var ABBR = ['mr', 'mrs', 'ms', 'dr', 'st', 'prof', 'mt', 'no', 'vs', 'etc', 'jr', 'sr', 'rev', 'fr', 'capt', 'col', 'gen', 'sgt', 'cllr', 'hon', 'approx', 'dept', 'est', 'fig', 'inc', 'ltd', 'co'];
+  var KNOWN_CAPS = 'RNLI NHS UK USA BBC ITV PTA AGM GP MP DIY PE VAT CCTV RSPCA NSPCC OAP ID EU TV DJ PC PCSO OK AM PM CEO FAQ PDF WI RAF DVLA SATS PTFA';
+  var ALWAYS_CAPITAL = 'monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december christmas easter mr mrs ms dr st mt';
+  function allowSet(settings) {
+    var o = {}; (KNOWN_CAPS + ' ' + String((settings && settings.allowWords) || '').replace(/,/g, ' ')).split(/\s+/).forEach(function (w) { if (w) o[w.toUpperCase()] = 1; });
+    return o;
+  }
+  function isUrlToken(tok) { return /@|^(https?:|www\.)|\.(com|co|uk|org|net|gov|ac|info|io|scot|wales|edu|eu|js|html?|pdf|jpe?g|png|docx?|txt|csv|xlsx?)(\b|\/)/i.test(tok); }
+  function tokenAt(t, i) { var a = i, b = i; while (a > 0 && !/\s/.test(t.charAt(a - 1))) a--; while (b < t.length && !/\s/.test(t.charAt(b))) b++; return t.slice(a, b); }
+  // Where each sentence starts. Full stops in abbreviations (Mr., e.g., a.m., J.), decimals and ellipses do not end a sentence.
+  function sentenceStarts(t) {
+    var starts = [], m = /\S/.exec(t); if (!m) return starts;
+    starts.push({ pos: m.index, dialogue: false });
+    var re = /([.!?]+)(["'”’)\]]*)(\s+)(?=\S)/g, x;
+    while ((x = re.exec(t))) {
+      var marks = x[1];
+      if (/^\.{2,}$/.test(marks)) continue;
+      if (marks === '.') {
+        var wm = /([A-Za-z.]+)$/.exec(t.slice(0, x.index)), w = wm ? wm[1] : '';
+        if (w.indexOf('.') >= 0 || ABBR.indexOf(w.toLowerCase()) >= 0 || /^[A-Za-z]$/.test(w)) continue;
+      }
+      starts.push({ pos: re.lastIndex, dialogue: !!x[2] && marks.charAt(marks.length - 1) !== '.' });
+    }
+    return starts;
+  }
+  function sentenceNo(starts, p) { var n = 0; for (var i = 0; i < starts.length; i++) if (starts[i].pos <= p) n = i + 1; return Math.max(n, 1); }
+  var MARK_NAME = { ',': 'a comma', '.': 'a full stop', '!': 'an exclamation mark', '?': 'a question mark', ':': 'a colon', ';': 'a semicolon' };
+
+  // Every capitalisation and punctuation finding in the story text. Findings with fix:true are mechanical.
+  function scanStyle(text, settings) {
+    var t = String(text == null ? '' : text), out = [], starts = sentenceStarts(t), allow = allowSet(settings), m, re, i;
+    function add(code, index, len, extra) { var f = { code: code, index: index, len: len, sentence: sentenceNo(starts, index), fix: false }; for (var k in extra) f[k] = extra[k]; out.push(f); }
+    // capitals: sentence starts
+    starts.forEach(function (st) {
+      if (/[a-z]/.test(t.charAt(st.pos)) && !st.dialogue) add('lowerStart', st.pos, 1, { shown: t.slice(st.pos).split(/\s+/).slice(0, 3).join(' ') + '…' });
+    });
+    // lone small i
+    re = /(?<![\w.'’\-\/@(])i(?:(?=['’](?:m|ll|ve|d)\b)|(?![\w'’.\-@\/)])|(?=\.(?!\w)))/g;
+    while ((m = re.exec(t))) {
+      var ctx = t.slice(Math.max(0, m.index - 12), m.index + 14).split(/\s+/), mid = t.slice(0, m.index).split(/\s+/).length - 1;
+      var before = (t.slice(0, m.index).match(/(\S+)\s*$/) || [, ''])[1], after = (t.slice(m.index + 1).match(/^\s*(\S+)/) || [, ''])[1];
+      add('loneI', m.index, 1, { fix: true, to: 'I', shown: (before ? before + ' ' : '') + 'i' + (after ? ' ' + after : '') });
+    }
+    // shouting
+    var words = [], wre = /(?<![A-Za-z0-9'’\-])[A-Z]{2,}(?![A-Za-z0-9'’\-])/g;
+    while ((m = wre.exec(t))) words.push({ w: m[0], index: m.index, ok: !!allow[m[0]] });
+    for (i = 0; i < words.length; i++) {
+      var run = [words[i]];
+      while (i + 1 < words.length && /^ $/.test(t.slice(words[i].index + words[i].w.length, words[i + 1].index))) { run.push(words[++i]); }
+      if (run.length >= 2 && !run.every(function (x) { return x.ok; })) add('shout', run[0].index, run[run.length - 1].index + run[run.length - 1].w.length - run[0].index, { shown: run.map(function (x) { return x.w; }).join(' ') });
+      else if (run.length === 1 && !run[0].ok && run[0].w.length > 5) add('shout', run[0].index, run[0].w.length, { shown: run[0].w });
+    }
+    // no space after . , ? !
+    re = /([,.?!])(?=[A-Za-z])/g;
+    while ((m = re.exec(t))) {
+      var tok = tokenAt(t, m.index), mk = m[1];
+      if (isUrlToken(tok)) continue;
+      if (mk === '.') { if (t.charAt(m.index - 1) === '.') continue; var pw = (/([A-Za-z]+)$/.exec(t.slice(0, m.index)) || [, ''])[1]; if (pw.length === 1 && !/[A-Za-z]/.test(t.charAt(m.index - 2) || ' ')) continue; }
+      add('noafter', m.index + 1, 0, { fix: true, mark: mk, shown: tok });
+    }
+    // space before , . ! ? : ;
+    re = /(?<=\S)([ \t]+)([,.!?:;])(?!\))/g;
+    while ((m = re.exec(t))) {
+      if (m[2] === '.' && t.substr(m.index + m[1].length, 3) === '...') continue;
+      add('spbefore', m.index, m[1].length, { fix: true, mark: m[2], shown: ((t.slice(0, m.index).match(/(\S+)$/) || [, ''])[1] + ' ' + m[2]).trim() });
+    }
+    // double spaces
+    re = /(?<=\S) {2,}(?=\S)/g;
+    while ((m = re.exec(t))) {
+      if (out.some(function (f) { return f.code === 'spbefore' && f.index === m.index; })) continue;
+      add('dspace', m.index, m[0].length, { fix: true, shown: (t.slice(0, m.index).match(/(\S+)$/) || [, ''])[1] });
+    }
+    // doubled punctuation
+    re = /!{2,}|\?{2,}|\.{4,}/g;
+    while ((m = re.exec(t))) add('dpunct', m.index, m[0].length, { fix: true, mark: m[0].charAt(0), to: m[0].charAt(0) === '.' ? '...' : m[0].charAt(0), shown: (t.slice(Math.max(0, m.index - 8), m.index).match(/(\S*)$/) || [, ''])[1] + m[0] });
+    // a word twice in a row
+    re = /\b([A-Za-z][A-Za-z']*)(\s+)\1\b(?![A-Za-z'])/gi;
+    while ((m = re.exec(t))) {
+      if (/^(had|that)$/i.test(m[1])) continue;
+      add('repeat', m.index + m[1].length, m[0].length - m[1].length, { fix: true, shown: m[1] + ' ' + m[1] });
+    }
+    // the end
+    var tr = t.replace(/\s+$/, '');
+    if (tr && !/[.!?]["'”’)\]]*$/.test(tr)) add('noend', tr.length, 0, { shown: '' });
+    out.sort(function (a, b) { return a.index - b.index; });
+    return out;
+  }
+  function hintText(f) {
+    var w = 'Sentence ' + f.sentence;
+    switch (f.code) {
+      case 'lowerStart': return w + ' starts with a small letter: ‘' + f.shown + '’';
+      case 'loneI': return w + ' has a lone small ‘i’: ‘' + f.shown + '’';
+      case 'shout': return w + ' has ' + (f.shown.indexOf(' ') > 0 ? 'words' : 'a word') + ' in capitals: ‘' + f.shown + '’';
+      case 'noafter': return w + ' has no space after ' + MARK_NAME[f.mark] + ': ‘' + f.shown + '’';
+      case 'spbefore': return w + ' has a space before ' + MARK_NAME[f.mark] + ': ‘' + f.shown + '’';
+      case 'dspace': return w + ' has a double space after ‘' + f.shown + '’';
+      case 'dpunct': return w + (f.mark === '.' ? ' has more than three dots' : ' has ‘' + f.mark + f.mark + '’ where one is enough') + ': ‘' + f.shown + '’';
+      case 'repeat': return w + ' repeats a word: ‘' + f.shown + '’';
+      case 'noend': return 'The story does not end with a full stop, question mark or exclamation mark.';
+    }
+    return '';
+  }
+  // What the page shows under the story text: at most 5 hints, then "and N more". The last-line hint only shows once the story is long enough.
+  function styleReport(text, settings) {
+    var s = mergeSettings(settings), all = scanStyle(text, s).filter(function (f) { return f.code !== 'noend' || countWords(text) >= s.minStoryWords; });
+    var shown = all.slice(0, 5).map(hintText);
+    return { hints: shown, more: Math.max(0, all.length - 5), total: all.length, fixable: all.filter(function (f) { return f.fix; }).length };
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  // Corrects only the mechanical findings: spacing, doubled punctuation, a lone i, a repeated word. Never touches other capitals.
+  function autoFix(text, settings) {
+    var t = String(text == null ? '' : text), counts = {}, order = [], pass, n = 0;
+    function label(f) {
+      switch (f.code) {
+        case 'dspace': return ['1dspace', 0];
+        case 'spbefore': return ['2sp' + f.mark, 0];
+        case 'noafter': return ['3na' + f.mark, 0];
+        case 'dpunct': return ['4dp' + f.mark, 0];
+        case 'loneI': return ['5i', 0];
+        default: return ['6rep', 0];
+      }
+    }
+    for (pass = 0; pass < 4; pass++) {
+      var fs = scanStyle(t, settings).filter(function (f) { return f.fix; }), used = [], applied = [];
+      fs.forEach(function (f) {
+        var a = f.index, b = f.index + f.len;
+        if (used.some(function (u) { return a < u[1] && b > u[0] || (f.len === 0 && a >= u[0] && a <= u[1]); })) return;
+        used.push([a, b]); applied.push(f);
+      });
+      if (!applied.length) break;
+      applied.sort(function (a, b) { return b.index - a.index; }).forEach(function (f) {
+        var rep = f.code === 'dspace' ? ' ' : f.code === 'noafter' ? ' ' : f.code === 'loneI' ? 'I' : f.code === 'dpunct' ? f.to : '';
+        t = t.slice(0, f.index) + rep + t.slice(f.index + f.len); n++;
+        var k = label(f)[0]; if (!counts[k]) { counts[k] = 0; order.push(k); } counts[k]++;
+      });
+    }
+    order.sort();
+    var parts = order.map(function (k) {
+      var c = counts[k], mk = k.slice(3 - (k.charAt(1) === 'p' && k.charAt(0) === '2' ? 0 : 0));
+      if (k === '1dspace') return plural(c, 'double space', 'double spaces');
+      if (k.indexOf('2sp') === 0) return plural(c, 'space', 'spaces') + ' before ' + MARK_NAME[k.slice(3)];
+      if (k.indexOf('3na') === 0) return plural(c, 'missing space', 'missing spaces') + ' after ' + MARK_NAME[k.slice(3)];
+      if (k.indexOf('4dp') === 0) return k.slice(3) === '.' ? plural(c, 'run of extra dots', 'runs of extra dots') : plural(c, 'doubled ‘' + k.slice(3) + '’', 'doubled ‘' + k.slice(3) + '’');
+      if (k === '5i') return c + ' ‘i’';
+      return plural(c, 'repeated word', 'repeated words');
+    });
+    return { text: t, count: n, message: n ? 'Fixed ' + plural(n, 'thing', 'things') + ': ' + parts.join(', ') : 'Nothing to fix here. The other hints need your decision.' };
+  }
+  // Title house style: sentence case. Words capitalised in the middle of a sentence in the story, acronyms and the allow list stay as they are.
+  function titleStyleHint(title, story, settings) {
+    var t = clean(title), allow = allowSet(settings);
+    if (!t || t === t.toUpperCase()) return '';
+    var st = String(story || ''), starts = sentenceStarts(st).map(function (x) { return x.pos; }), proper = {}, m, re = /[A-Z][a-z']*/g;
+    ALWAYS_CAPITAL.split(' ').forEach(function (w) { proper[w] = 1; });
+    while ((m = re.exec(st))) if (starts.indexOf(m.index) < 0 && !(m.index > 0 && /[.!?]/.test(st.charAt(m.index - 2)) && /\s/.test(st.charAt(m.index - 1)))) proper[m[0].toLowerCase().replace(/['’]s$/, '')] = 1;
+    var toks = t.split(' '), bad = [], fixed = toks.map(function (w, i) {
+      var core = w.replace(/^[^A-Za-z]+|[^A-Za-z']+$/g, '');
+      if (!core || !/^[A-Z][a-z']*$/.test(core) || core === 'I') return w;
+      var prev = i ? toks[i - 1] : '';
+      if (i === 0 || /:$/.test(prev) || /^[.!?]$/.test(prev.slice(-1))) return w;
+      if (allow[core.toUpperCase()] || proper[core.toLowerCase().replace(/['’]s$/, '')]) return w;
+      bad.push(core); return w.replace(core, core.toLowerCase());
+    });
+    if (!bad.length) return '';
+    var shown = bad.slice(0, 3).map(function (x) { return '‘' + x + '’'; });
+    var names = shown.length > 1 ? shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1] : shown[0];
+    return 'The title is not in sentence case: ' + names + (bad.length > 3 ? ' and ' + (bad.length - 3) + ' more' : '') + ' start with a capital. Try ‘' + fixed.join(' ') + '’.';
+  }
   // Names in a caption that look like a different spelling of a name in the story, for example Hamish and Hamesh.
   function nameMismatches(caption, story) {
     var cw = (String(caption || '').match(/[A-Z][a-z]{3,}/g) || []), sw = (String(story || '').match(/[A-Z][a-z]{3,}/g) || []);
@@ -445,12 +616,12 @@
     if (STATUSES.indexOf(to) < 0) return false;
     return hasRole(role, 'Editor');
   }
-  // The table shown on the Users and access page.
+  // The table shown on the Maintain users page.
   var ROLE_TABLE = [
     { role: 'Contributor', signIn: 'Optional. Sign in to see your own stories', sees: 'Send a story, and My stories (their own stories only)', does: 'Send a story with photos, change a story the editor sent back, withdraw a story before it is accepted' },
     { role: 'Editor', signIn: 'Google sign-in', sees: 'Stories (Inbox, Declined), Newsletters, Reports', does: 'Decide on each story, plan the newsletters. Cannot send stories' },
     { role: 'Client team', signIn: 'Google sign-in', sees: 'Newsletter to approve, Published newsletters', does: 'Approve or ask for a change' },
-    { role: 'Admin', signIn: 'Google sign-in', sees: 'Users and access, Admin (Newsletters, Sections, Checks)', does: 'Set up newsletters, checks and users' }
+    { role: 'Admin', signIn: 'Google sign-in', sees: 'Maintain users, Admin (Maintain newsletters, categories and checks)', does: 'Set up newsletters, checks and users' }
   ];
 
   /* ---------- users and access ---------- */
@@ -607,7 +778,7 @@
     if (!issueEditable(issue)) return { ok: false, message: issue.name + ' is locked.', fix: 'Fix: choose a newsletter that is still open.' };
     var pg = opts && opts.pages !== undefined && opts.pages !== '' ? Math.round(Number(opts.pages) * 4) / 4 : null;
     if (pg !== null && !(pg >= 0.25 && pg <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Fix: type a number such as 1.5.' };
-    if (opts && opts.category !== undefined && opts.category !== sub.category) { logIt(sub, who, whenIso, '', '', 'Section set to ' + (opts.category || 'none')); sub.category = opts.category; }
+    if (opts && opts.category !== undefined && opts.category !== sub.category) { logIt(sub, who, whenIso, '', '', 'Category set to ' + (opts.category || 'none')); sub.category = opts.category; }
     if (pg !== null && pg !== estimatePages(sub)) { logIt(sub, who, whenIso, '', '', 'Planned space set to ' + pagesText(pg)); sub.pages = pg; }
     var from = sub.status;
     sub.order = nextOrder(subs, issue.id); sub.issueId = issue.id; sub.status = 'Accepted'; sub.clientAnswer = null;
@@ -730,13 +901,13 @@
     rest.splice(at, 0, s);
     rest.forEach(function (x, k) { x.order = k + 1; });
     var changedSection = before !== cat;
-    if (changedSection) s.log = (s.log || []).concat([{ when: whenIso, who: clean(who), note: 'Section set to ' + (cat || 'none') }]);
+    if (changedSection) s.log = (s.log || []).concat([{ when: whenIso, who: clean(who), note: 'Category set to ' + (cat || 'none') }]);
     return { ok: true, changed: changedSection || oldIndex !== idx, changedSection: changedSection, position: idx + 1, total: peers.length + 1, category: cat };
   }
   // The only thing that can stop an issue going to the client is a story with no section. Photo checks happen when the story is sent in.
   function issueBlockers(issue, subs) {
     var out = [];
-    inIssue(subs, issue.id).forEach(function (s) { if (!s.category) out.push({ ref: s.ref, title: s.title, reason: 'No section chosen' }); });
+    inIssue(subs, issue.id).forEach(function (s) { if (!s.category) out.push({ ref: s.ref, title: s.title, reason: 'No category chosen' }); });
     return out;
   }
   function sendIssueForApproval(issue, subs, who, whenIso) {
@@ -869,7 +1040,7 @@
 
   return {
     STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, issueBlockers: issueBlockers, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
-    mergeSettings: mergeSettings, textProblem: textProblem, titleHint: titleHint, nameMismatches: nameMismatches, nameHintText: nameHintText, diffWords: diffWords, editLock: editLock, editStory: editStory, TITLE_MAX: TITLE_MAX, clean: clean, countWords: countWords,
+    mergeSettings: mergeSettings, scanStyle: scanStyle, styleReport: styleReport, autoFix: autoFix, titleStyleHint: titleStyleHint, textProblem: textProblem, titleHint: titleHint, nameMismatches: nameMismatches, nameHintText: nameHintText, diffWords: diffWords, editLock: editLock, editStory: editStory, TITLE_MAX: TITLE_MAX, clean: clean, countWords: countWords,
     toGrey: toGrey, laplacianVariance: laplacianVariance, sharpnessScore: sharpnessScore,
     blurThreshold: blurThreshold, isBlurry: isBlurry, sharpnessWord: sharpnessWord, analysisSize: analysisSize,
     checkFileType: checkFileType, checkSize: checkSize, parseNames: parseNames, nameReviewList: nameReviewList,

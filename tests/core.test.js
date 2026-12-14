@@ -202,7 +202,7 @@ t('users: one person can hold several roles, and the last Admin or Client keeps 
 });
 t('users: you cannot change or remove yourself, or the last admin', () => { const u = mkUsers(); assert(!HP.changeRole(u, 'ilse@example.com', 'Editor', 'ilse@example.com').ok); assert(!HP.removeUser(u, 'ilse@example.com', 'ilse@example.com').ok); assert(!HP.removeUser(u, 'ilse@example.com', 'maren@example.com').ok); assert(HP.removeUser(u, 'maren@example.com', 'ilse@example.com').ok); assert.strictEqual(HP.roleOf(u, 'maren@example.com'), null); });
 t('order: ordinal words', () => { assert.deepStrictEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(HP.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']); });
-t('order: placeStory sets section and place, renumbers, and logs a section change', () => {
+t('order: placeStory sets category and place, renumbers, and logs a category change', () => {
   const cats = ['A', 'B'], mk = (ref, category, order) => ({ ref, category, order, status: 'Accepted', issueId: 'i', log: [] });
   const subs = [mk('a1', 'A', 1), mk('a2', 'A', 2), mk('b1', 'B', 3)];
   let r = HP.placeStory(subs, 'i', cats, 'a2', 'A', 0, 'Maren', 'x'); assert(r.ok && r.changed && !r.changedSection && r.position === 1);
@@ -338,14 +338,14 @@ t('life: a locked issue cannot give or take a story', () => {
   const jan = mkIssue('jan', 'Approved'), feb = mkIssue('feb', 'Planned'); const a = mkStory('1', 'Accepted', { issueId: 'jan' }), b = mkStory('2', 'Accepted', { issueId: 'feb' });
   assert(!HP.moveStory(a, feb, jan, [a], WHO, T).ok); assert(!HP.moveStory(b, jan, feb, [b], WHO, T).ok); assert.strictEqual(a.issueId, 'jan');
 });
-t('life: story order follows section order, then the editor order, and can be moved within a section', () => {
+t('life: story order follows category order, then the editor order, and can be moved within a category', () => {
   const cats = ['Community news', 'Events'];
   const a = mkStory('1', 'Accepted', { issueId: 'j', category: 'Events', order: 1 }), b = mkStory('2', 'Accepted', { issueId: 'j', category: 'Community news', order: 2 }), c = mkStory('3', 'Accepted', { issueId: 'j', category: 'Community news', order: 3 }), d = mkStory('4', 'Accepted', { issueId: 'j', category: '', order: 0 });
   const l = [a, b, c, d]; assert.deepStrictEqual(HP.orderStories(l, 'j', cats).map(x => x.ref), ['2', '3', '1', '4']);
   assert(HP.moveInOrder(l, 'j', cats, '3', -1).ok); assert.deepStrictEqual(HP.orderStories(l, 'j', cats).map(x => x.ref), ['3', '2', '1', '4']);
   assert(!HP.moveInOrder(l, 'j', cats, '3', -1).ok); assert(!HP.moveInOrder(l, 'j', cats, '2', 1).ok);
 });
-t('issue: sending for approval needs an open issue, a story and a section for each story', () => {
+t('issue: sending for approval needs an open issue, a story and a category for each story', () => {
   const j = mkIssue('j'), a = mkStory('1', 'Accepted', { issueId: 'j', category: 'Events' });
   assert(!HP.sendIssueForApproval(j, [], WHO, T).ok); assert(!HP.sendIssueForApproval(mkIssue('f', 'Planned'), [a], WHO, T).ok);
   const nosec = mkStory('2', 'Accepted', { issueId: 'j', category: '' }); const r = HP.sendIssueForApproval(j, [a, nosec], WHO, T); assert(!r.ok && /Fix:/.test(r.fix)); assert.strictEqual(j.state, 'Open');
@@ -404,16 +404,16 @@ t('approve: only when every story is approved, with the reason in words otherwis
 t('approve: a change request still works with unanswered stories, and an empty issue cannot be approved', () => {
   const j = mkIssue('j', 'Sent for approval'); assert(!HP.answerIssue(j, 'approved', '', 'J', T, []).ok); assert(HP.answerIssue(j, 'change', 'Move it', 'J', T, []).ok);
 });
-t('send: only a story with no section blocks sending, and it names the story', () => {
+t('send: only a story with no category blocks sending, and it names the story', () => {
   const j = mkIssue('j'), a = mkStory('1', 'Accepted', { issueId: 'j', category: 'Events', photos: [{ names: 'Ann Lee', consent: false }] }), b = mkStory('2', 'Accepted', { issueId: 'j', category: '' });
-  const bl = HP.issueBlockers(j, [a, b]); assert.deepStrictEqual(bl.map(x => x.ref + ':' + x.reason), ['2:No section chosen']);
+  const bl = HP.issueBlockers(j, [a, b]); assert.deepStrictEqual(bl.map(x => x.ref + ':' + x.reason), ['2:No category chosen']);
   const r = HP.sendIssueForApproval(j, [a, b], WHO, T); assert(!r.ok && r.blockers.length === 1 && /Fix:/.test(r.fix)); assert.strictEqual(j.state, 'Open');
   b.category = 'Notices'; assert.strictEqual(HP.issueBlockers(j, [a, b]).length, 0); assert(HP.sendIssueForApproval(j, [a, b], WHO, T).ok);
 });
-t('accept: section and pages can be set in the same step, and bad pages are refused', () => {
+t('accept: category and pages can be set in the same step, and bad pages are refused', () => {
   const j = mkIssue('j'), s = mkStory('1', 'In review', { category: '' });
   assert(!HP.acceptStory(s, j, [s], WHO, T, { category: 'Events', pages: 99 }).ok); assert.strictEqual(s.status, 'In review');
-  assert(HP.acceptStory(s, j, [s], WHO, T, { category: 'Events', pages: 1.3 }).ok); assert.strictEqual(s.category, 'Events'); assert.strictEqual(s.pages, 1.25); assert(s.log.some(l => /Section set to Events/.test(l.note)) && s.log.some(l => /Planned space set to 1\.25 pages/.test(l.note)));
+  assert(HP.acceptStory(s, j, [s], WHO, T, { category: 'Events', pages: 1.3 }).ok); assert.strictEqual(s.category, 'Events'); assert.strictEqual(s.pages, 1.25); assert(s.log.some(l => /Category set to Events/.test(l.note)) && s.log.some(l => /Planned space set to 1\.25 pages/.test(l.note)));
 });
 t('publish: needs a real date, and keeps the date the editor confirmed', () => {
   const j = mkIssue('j', 'Approved'); assert(!HP.publishIssue(j, 'nonsense').ok); assert.strictEqual(j.state, 'Approved'); assert(HP.publishIssue(j, '2027-01-03T12:00:00Z').ok); assert.strictEqual(j.publishedOn, '2027-01-03');
@@ -530,6 +530,80 @@ t('edit: locked once the newsletter is with the client, and the reason points to
   const s = Object.assign(edSub(), { status: 'Accepted' }), r = HP.editStory(s, sentIss, { title: 'New', story: words(55) }, 'Editor', 'Maren Holt', 'n', 'd');
   assert(!r.ok && /Take back from client/.test(r.message)); assert(HP.editLock(s, openIss) === ''); assert(HP.editLock(s, { state: 'Approved' }) && HP.editLock(s, { state: 'Published' }));
   assert(HP.editLock(Object.assign(edSub(), { status: 'Declined' }), null)); assert.strictEqual(HP.editLock(edSub(), null), '');
+});
+
+// ---- capitalisation and punctuation hints
+const codes = (txt, st) => HP.scanStyle(txt, st).map(f => f.code);
+const has = (txt, code, st) => codes(txt, st).includes(code);
+t('style: a sentence starting with a small letter is found, with its number and a snippet', () => {
+  const f = HP.scanStyle('The quay is busy. We met at noon. the harbour wall is old. Fine.').filter(x => x.code === 'lowerStart');
+  assert.strictEqual(f.length, 1); assert.strictEqual(f[0].sentence, 3);
+  assert.strictEqual(HP.styleReport('The quay is busy. We met at noon. the harbour wall is old. Fine.').hints[0], 'Sentence 3 starts with a small letter: ‘the harbour wall…’');
+  assert(has('the first word is small.', 'lowerStart'));
+});
+t('style: capitals are fine after Mr., e.g., etc., a.m., initials, decimals, ellipses and dialogue', () => {
+  ['We saw Mr. smith there.', 'Bring things, e.g. cakes and tea.', 'Cakes, tea, etc. and more came.', 'It starts at 9 a.m. sharp.', 'Ask J. smith about it.', 'It cost 3.5 million. Then more.', 'Well... maybe not.', '"Where now?" he asked.'].forEach(x => assert(!has(x, 'lowerStart'), x));
+  assert(!has('St Ives is lovely. St Ives is busy.', 'lowerStart'));
+});
+t('style: a lone small i is found, including i’m, but not i.e. or words containing i', () => {
+  assert(has('Then i went home.', 'loneI')); assert(has('Then i’m sure. Really.', 'loneI')); assert(has('So did i.', 'loneI'));
+  assert(!has('That is, i.e. the quay.', 'loneI')); assert(!has('It is in the pie.', 'loneI')); assert(!has('Part (i) of the plan.', 'loneI')); assert(!has('I went home.', 'loneI'));
+});
+t('style: shouting is found, short acronyms and the allow list are not', () => {
+  assert(has('This is WONDERFULLY good.', 'shout')); assert(has('Come to the OPEN DAY now.', 'shout'));
+  assert(!has('The RNLI and the NHS helped.', 'shout')); assert(!has('Ask the PTA about it.', 'shout')); assert(!has('Come to the CAKE sale.', 'shout'));
+  assert(has('The FESTIVAL is here.', 'shout')); assert(!has('The FESTIVAL is here.', 'shout', { allowWords: 'festival, other' }));
+  assert(!has('Visit NHS RNLI today.', 'shout'));
+});
+t('style: no space after a full stop, comma, question or exclamation mark', () => {
+  const f = HP.scanStyle('It was calm.The boat left,then came back?Yes!Really.');
+  assert.deepStrictEqual(f.filter(x => x.code === 'noafter').map(x => x.mark), ['.', ',', '?', '!']);
+  assert.strictEqual(HP.styleReport('It was calm.The boat.').hints[0].indexOf('Sentence 1 has no space after a full stop'), 0);
+});
+t('style: decimals, times, URLs, emails and abbreviations do not count as a missing space', () => {
+  ['It was 3.5 miles.', 'At 9.30 we met.', 'Open at 9.30am daily.', 'Pay £1,000 now.', 'See www.harbour.co.uk for more.', 'Write to ann.lee@example.com today.', 'Go to https://example.org/page.html now.', 'Bring items, e.g. cakes.', 'It opens at 9 a.m. today.', 'Ask J.Smith please.', 'Open Mon.-Fri. only.'].forEach(x => assert(!has(x, 'noafter'), x));
+});
+t('style: a space before , . ! ? : ; is found, ellipses and emoticons are not', () => {
+  ['It was calm , really.', 'Really !', 'Why ?', 'Note : this.', 'Done ; next.', 'End .'].forEach(x => assert(has(x, 'spbefore'), x));
+  assert(!has('Wait ... what.', 'spbefore')); assert(!has('Great (really ;) fun).', 'spbefore')); assert(!has('Normal, text: here; fine.', 'spbefore'));
+});
+t('style: double spaces, !! ?? and more than three dots are found, three dots are not', () => {
+  assert(has('Two  spaces.', 'dspace')); assert(!has('One space.\n\nNew line.', 'dspace'));
+  assert(has('Great!!', 'dpunct')); assert(has('Really??', 'dpunct')); assert(has('Wait....', 'dpunct')); assert(!has('Wait... ok.', 'dpunct')); assert(!has('What?! Really.', 'dpunct'));
+});
+t('style: a story without a full stop, question mark or exclamation mark at the end is found', () => {
+  assert(has('It ended with no stop', 'noend')); assert(!has('It ended.', 'noend')); assert(!has('It ended!', 'noend')); assert(!has('He said "it ended."', 'noend')); assert(!has('It ended?', 'noend')); assert(!has('', 'noend'));
+  assert.strictEqual(HP.styleReport('Short bit').total, 0); // the last-line hint waits until the story has the minimum words
+  assert.strictEqual(HP.styleReport('Alpha ' + Array.from({ length: 45 }, (_, i) => ['alpha', 'beta', 'gamma'][i % 3] + (i % 7 ? '' : 'x')).join(' ')).hints[0].indexOf('The story does not end'), 0);
+});
+t('style: a repeated word is found, but not across a full stop or inside a longer word', () => {
+  assert(has('We saw the the boat.', 'repeat')); assert(has('We saw The the boat.', 'repeat'));
+  assert(!has('We saw the theme.', 'repeat')); assert(!has('He had had enough.', 'repeat')); assert(!has('Go. Go now.', 'repeat')); assert(!has('The 1 1 code.', 'repeat'));
+});
+t('style: at most five hints are shown, then "and N more"', () => {
+  const r = HP.styleReport('quay.The boat.Then wall.Next sea.And port.Old lane.New road.Last.'); assert.strictEqual(r.hints.length, 5); assert(r.more >= 1 && r.total === r.hints.length + r.more);
+  assert.strictEqual(HP.styleReport('Clean text here.').total, 0);
+});
+t('fix: spacing, doubled punctuation, a lone i and a repeated word are fixed and counted', () => {
+  const r = HP.autoFix('We met  at noon  and then ,i went home.Then the the boat left!! Wait....');
+  assert.strictEqual(r.text, 'We met at noon and then, I went home. Then the boat left! Wait...');
+  assert.strictEqual(r.message, 'Fixed 9 things: 2 double spaces, 1 space before a comma, 1 missing space after a comma, 1 missing space after a full stop, 1 doubled ‘!’, 1 run of extra dots, 1 ‘i’, 1 repeated word');
+});
+t('fix: the message matches the spec example and never touches capitals or other text', () => {
+  const r = HP.autoFix('A  b  c , d i e.');
+  assert.strictEqual(r.message, 'Fixed 4 things: 2 double spaces, 1 space before a comma, 1 ‘i’'); assert.strictEqual(r.text, 'A b c, d I e.');
+  const keep = 'the harbour is calm. Visit www.harbour.co.uk at 9.30 with Mr. Smith, e.g. the RNLI.';
+  const k = HP.autoFix(keep); assert.strictEqual(k.text, keep); assert.strictEqual(k.count, 0); assert(/Nothing to fix/.test(k.message));
+  const caps = HP.autoFix('the   shouting STOP here and OPEN DAY.'); assert.strictEqual(caps.text, 'the shouting STOP here and OPEN DAY.');
+});
+t('title style: sentence case is kept, title case gets a hint, proper nouns from the story stay', () => {
+  assert.strictEqual(HP.titleStyleHint('Boxing Day dip: sign up now', 'Join the Boxing Day dip.'), '');
+  assert.strictEqual(HP.titleStyleHint('Open day at the quay', 'x'), '');
+  assert.strictEqual(HP.titleStyleHint('Boxing Day Dip: Sign Up Now', 'Join the Boxing Day dip at Mill Lane.'), 'The title is not in sentence case: \u2018Dip\u2019, \u2018Up\u2019 and \u2018Now\u2019 start with a capital. Try \u2018Boxing Day dip: Sign up now\u2019.');
+  assert.strictEqual(HP.titleStyleHint('Ann Lee wins at St Ives', 'Ann Lee won at St Ives.'), '');
+  assert.strictEqual(HP.titleStyleHint('RNLI open day at the NHS', 'x'), '');
+  assert.strictEqual(HP.titleStyleHint('OPEN DAY AT THE QUAY', 'x'), '');
+  assert(HP.titleStyleHint('Lifeboat Open Day', 'The lifeboat open day was good.').length > 0);
 });
 
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

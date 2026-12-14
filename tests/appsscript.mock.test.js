@@ -123,11 +123,11 @@ t('move: an accepted story moves to another open issue and loses its client answ
   const ref = C.listForTeam()[0].ref; assert(C.decide(ref, 'move', 'feb-2027').ok); assert.strictEqual(subRow(ref)[17], 'feb-2027');
   assert(!C.decide(ref, 'move', 'dec-2026').ok); assert(C.decide(ref, 'move', 'jan-2027').ok);
 });
-t('section and pages: saved on the row, and bad values refused', () => {
+t('category and pages: saved on the row, and bad values refused', () => {
   const ref = C.listForTeam()[0].ref; assert(C.setSectionAndPages(ref, 'Events', 1.4).ok); assert.strictEqual(subRow(ref)[18], 'Events'); assert.strictEqual(subRow(ref)[19], 1.5);
   assert(!C.setSectionAndPages(ref, 'Nonsense', 1).ok); assert(!C.setSectionAndPages(ref, 'Events', 99).ok);
 });
-t('issue: send needs sections, then the client approves and the issue is locked', () => {
+t('issue: send needs categories, then the client approves and the issue is locked', () => {
   const ref = C.listForTeam()[0].ref; C.setSectionAndPages(ref, '', 1); assert(!C.sendIssueForApproval('jan-2027').ok); C.setSectionAndPages(ref, 'Events', 1);
   email.value = 'editor@client.example.com'; assert.throws(() => C.sendIssueForApproval('jan-2027')); assert.throws(() => C.publishIssue('jan-2027'));
   email.value = 'maren.holt@example.com'; assert(C.sendIssueForApproval('jan-2027').ok); assert.strictEqual(C.listIssues()[1].state, 'Sent for approval');

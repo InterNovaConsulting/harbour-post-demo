@@ -34,7 +34,8 @@ var SETTING_ROWS = [
   ['maxFileMB', 10, 'Biggest photo in MB'],
   ['minStoryWords', 40, 'Fewest words in a story'],
   ['maxStoryWords', 600, 'Most words in a story'],
-  ['sections', 'Community news, Events, Clubs and groups, Notices', 'Story sections, in print order']
+  ['allowWords', '', 'Extra words that may be in capitals, comma separated'],
+  ['sections', 'Community news, Events, Clubs and groups, Notices', 'Story categories, in print order']
 ];
 // First users. The people who run setup() become the first Admin by editing this row, then use Users and access.
 var FIRST_USERS = [['Ilse Verhoeven', 'ilse.verhoeven@example.com', 'Admin', 'Active', '']];
@@ -253,7 +254,7 @@ function setSectionAndPages(ref, category, pages) {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
     var sub = f.sub, is = list_(sub.issueId);
     if (sub.status === 'Declined' || (sub.status === 'Accepted' && !HP.issueEditable(is))) return { ok: false, message: 'This story is locked.', fix: '' };
-    if (category && sections_().indexOf(category) < 0) return { ok: false, message: 'Unknown section.', fix: 'Fix: choose a section from the list.' };
+    if (category && sections_().indexOf(category) < 0) return { ok: false, message: 'Unknown category.', fix: 'Fix: choose a category from the list.' };
     var p = Math.round(Number(pages) * 4) / 4;
     if (pages !== '' && pages != null && !(p >= 0.25 && p <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Fix: type a number such as 1.5.' };
     sub.category = category || ''; if (pages !== '' && pages != null) sub.pages = p;

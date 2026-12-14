@@ -29,7 +29,7 @@ with sync_playwright() as p:
         # not a repeat, with a note
         tap(pg,'.story-row[open] [data-mode=notrep]'); pg.fill('.story-row[open] textarea','Different repairs, different wall'); tap(pg,'.story-row[open] [data-noteform] button[type=submit]'); pg.wait_for_timeout(150)
         check(not flagged(pg,R7) and not flagged(pg,R8),name+': Not a repeat clears the flag on both stories')
-        check('1 possible repeat to check' in pg.inner_text('#needs'),name+': What needs you counts only the remaining repeat %r'%pg.inner_text('#needs')[:200])
+        check(pg.inner_text('[data-go=inbox-rep] .blk').strip()=='1' and pg.inner_text('[data-go=inbox-rep] .lbl')=='Possible repeats',name+': the Possible repeats tile counts only the remaining repeat %r'%pg.inner_text('#needs')[:200])
         tap(pg,'#list .story-row[data-ref="%s"] > summary'%R8); check('not a repeat' in pg.text_content('.story-row[open]').lower() and 'Different repairs' in pg.text_content('.story-row[open]'),name+': the note is in the story log')
         pg.context.close()
         # declining one clears the other

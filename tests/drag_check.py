@@ -54,16 +54,16 @@ with sync_playwright() as p:
     # menu fallback
     pg.click('.drow[data-ref="%s"] .grip'%LIFE); pg.wait_for_timeout(100)
     items=[x.strip() for x in pg.locator('.gmenu button').all_inner_texts()]
-    check(items==['Move down','Move to section…'],'menu shows only what applies for the first story %s'%items)
+    check(items==['Move down','Move to category…'],'menu shows only what applies for the first story %s'%items)
     check(pg.evaluate("document.activeElement.textContent")=='Move down' and pg.get_attribute('.drow[data-ref="%s"] .grip'%LIFE,'aria-expanded')=='true','menu opens with focus inside and aria-expanded')
     pg.click('.gmenu [data-gdown]'); pg.wait_for_timeout(150)
     check(board(pg)[:2]==[['Community news','0012'],['Community news','0001']] and 'to 2nd in Community news.' in msg(pg),'menu: Move down')
     pg.click('.drow[data-ref="%s"] .grip'%LIFE); items=[x.strip() for x in pg.locator('.gmenu button').all_inner_texts()]
-    check(items==['Move up','Move to section…'],'menu for the last story offers Move up and Move to section %s'%items)
+    check(items==['Move up','Move to category…'],'menu for the last story offers Move up and Move to category %s'%items)
     pg.click('.gmenu [data-gsecs]'); sec=[x.strip() for x in pg.locator('.gmenu button').all_inner_texts()]
     check('Events' in sec and 'Community news' not in sec and sec[-1]=='Back','section list leaves out the current section %s'%sec)
     pg.click('.gmenu [data-gsec="Events"]'); pg.wait_for_timeout(150)
-    check(['Events','0001'] in board(pg) and "to 1st in Events." in msg(pg),'menu: Move to section Events %s'%msg(pg))
+    check(['Events','0001'] in board(pg) and "to 1st in Events." in msg(pg),'menu: Move to category Events %s'%msg(pg))
     pg.click('.drow[data-ref="%s"] .grip'%TEA); pg.keyboard.press('Escape'); check(pg.locator('.gmenu').count()==0 and pg.evaluate("document.activeElement.dataset.grip")==TEA,'Escape closes the menu and keeps focus on the grip')
     pg.click('.drow[data-ref="%s"] .grip'%LIFE); pg.click('.gmenu [data-gsecs]'); pg.click('.gmenu [data-gsec="Community news"]'); pg.wait_for_timeout(150)
     # keyboard arrows

@@ -128,7 +128,7 @@ with sync_playwright() as p:
     check('HP-' not in pg.inner_text('#list'),'no reference numbers in closed rows')
     rects=pg.evaluate("[...document.querySelectorAll('#list .story-row')].filter(r=>!r.open).map(r=>{const q=x=>r.querySelector(x).getBoundingClientRect();return [Math.round(r.getBoundingClientRect().right),Math.round(q('summary .chip').width),Math.round(q('summary .flag-s').width),Math.round(r.getBoundingClientRect().height)]})")
     check(len({tuple(x) for x in rects})==1,'rows share right edge, pill, flag column, height %s'%rects[:2])
-    pg.evaluate("document.querySelector('#filters-box').open=true"); pg.check('#frep'); n_rep=pg.locator('#list .story-row').count(); check(n_rep>=2,'repeat filter finds the repeats (%d)'%n_rep); pg.uncheck('#frep')
+    pg.check('#frep'); n_rep=pg.locator('#list .story-row').count(); check(n_rep>=2,'repeat filter finds the repeats (%d)'%n_rep); pg.uncheck('#frep')
     pg.click('.story-row[data-ref="HP-202612-0001"] summary') if False else None
     pg.click('#list .story-row[data-ref="HP-202612-0002"] summary'); pg.wait_for_timeout(200); pg.click('#list .story-row[data-ref="HP-202612-0006"] summary'); pg.wait_for_timeout(300)
     check(pg.locator('.story-row[open]').count()==1,'one story open at a time')
@@ -153,7 +153,7 @@ with sync_playwright() as p:
     pg.click('.story-row[open] [data-writer]'); check('Please say who is in the photo' in pg.inner_text('#view-writer') and not pg.locator('nav').is_visible() and pg.locator('header.top').is_visible(),'the writer page shows the note, with no editor nav')
     pg.fill('#w-story','Short'); pg.click('#f-writer button[type=submit]'); check('at least 40' in pg.inner_text('#w-err') and 'Fix:' in pg.inner_text('#w-err'),'writer resend is checked')
     pg.fill('#w-title','A safe crossing for Mill Lane, at last'); pg.fill('#w-story',' '.join(['crossing']*60)); pg.click('#f-writer button[type=submit]'); check('Thank you' in pg.inner_text('#writer-body'),'writer can resend')
-    pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(250); check(pg.locator('#list .story-row[data-ref="HP-202612-0003"] .chip').inner_text().strip().endswith(('New','Being reviewed')),'resent story is back in the Inbox, no longer waiting for the writer')
+    pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(250); check(pg.locator('#list .story-row[data-ref="HP-202612-0003"] > summary .chip').inner_text().strip().endswith(('New','Being reviewed')),'resent story is back in the Inbox, no longer waiting for the writer')
     # accept into January, then see it on the board
     opn(pg,'HP-202612-0003','#list'); pg.click('.story-row[open] [data-accept]')
     check('Accepted for Jan 2027' in pg.inner_text('#listcount'),'accepting says where the story went')
@@ -181,16 +181,16 @@ with sync_playwright() as p:
     check('Lifeboat open day raises' in t and 'harbour wall' not in t.lower() and '@' not in t and 'Boxing Day' not in t,'client sees accepted stories of the newsletter only, no emails')
     shot(pg,'desktop-client.png')
     sign(pg,'Ilse Verhoeven')
-    pg.click('nav [data-view=admin]'); pg.click('[data-at=checks]'); pg.uncheck('#s-open')
+    pg.click('nav [data-view=admin]'); pg.click('[data-at=checks]'); pg.uncheck('#s-open'); pg.click('#f-settings button[type=submit]'); check('the form is now not accepting new stories' in pg.inner_text('#a-body'),'Save changes confirms the off switch')
     pg.click('#switch-role'); pg.click('#signin-back'); check(pg.is_visible('#closed') and pg.is_enabled('#send'),'off switch closes form, Send stays a normal button')
 
     # ---- roles, reports, admin ----
     sign(pg,'Noor Haddad'); pg.click('nav [data-view=reports]')
     t=pg.inner_text('#r-body'); check('accepted stor' in t and 'pages' in t and 'Decision it supports' not in t,'reports open with plain words and no process wording')
     pg.click('[data-rt=deadline]');  check('1.5 pages still need stories, 6 days left.' in pg.inner_text('#r-body') and 'Waiting stories would use 2.25 pages, 0.75 more than are free.' in pg.inner_text('#r-body') and 'At risk' in pg.inner_text('#r-body'),'deadline report shows the status and the sum')
-    pg.click('nav [data-view=admin]'); pg.click('[data-at=issues]'); pg.fill('#i-name','January 2027 newsletter'); pg.fill('#i-dl','01/01/2020'); pg.fill('#i-ap','01/01/2019'); pg.fill('#i-pd','x'); pg.fill('#i-pg','0'); pg.click('#f-issue button')
+    pg.click('nav [data-view=admin]'); pg.click('[data-at=issues]'); check(pg.locator('#f-issue').count()==0,'the add form is closed until Add a newsletter is pressed'); pg.click('[data-add=issues]'); pg.fill('#i-name','January 2027 newsletter'); pg.fill('#i-dl','01/01/2020'); pg.fill('#i-ap','01/01/2019'); pg.fill('#i-pd','x'); pg.fill('#i-pg','0'); pg.click('#f-issue button[type=submit]')
     t=pg.inner_text('#a-body'); check('already a newsletter' in t and 'in the past' in t and 'whole number' in t and 'client approval date' in t and 'publish date' in t and 'Fix:' in t,'admin newsletter form shows plain Fix messages')
-    pg.click('[data-at=checks]'); check(pg.locator('#a-body table tbody tr').count()==9,'data checks list has 9 checks')
+    pg.click('[data-at=checks]'); check(pg.locator('#a-body table').first.locator('tbody tr').count()==9,'data checks list has 9 checks')
     sign(pg,'Maren Holt')
     check(pg.locator('nav [data-view=admin]').is_hidden() and pg.locator('nav [data-view=client]').is_hidden() and pg.locator('nav [data-view=users]').is_hidden(),'editor does not see Admin, Users or Client view')
     pg.click('nav [data-view=team]'); pg.click('[data-tab=inbox]'); opn(pg,'HP-202612-0008')
@@ -229,10 +229,10 @@ with sync_playwright() as p:
     pg.goto(url+'#admin'); pg.reload(); check(pg.is_visible('#view-noaccess') or pg.locator('#view-admin').is_hidden(),'editor blocked from #admin by URL')
     sign(pg,'Jonas Pike'); check(vis()==['client'],'client team nav: Newsletter to approve only')
     pg.click('nav [data-view=client]'); pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(150); check(pg.is_visible('#view-noaccess'),'client team blocked from #team after hash change')
-    sign(pg,'Ilse Verhoeven'); check(vis()==['admin','users'],'admin nav: Admin and Users and access only')
+    sign(pg,'Ilse Verhoeven'); check(vis()==['admin','users'],'admin nav: Admin and Maintain users only')
     # ---- every role sees only its own sections, also by URL ----
     ALL=['form','team','newsletters','client','reports','admin','users']
-    NAVNAME={'form':'Send a story','team':'Stories','newsletters':'Newsletters','client':'Newsletter to approve','reports':'Reports','admin':'Admin','users':'Users and access'}
+    NAVNAME={'form':'Send a story','team':'Stories','newsletters':'Newsletters','client':'Newsletter to approve','reports':'Reports','admin':'Admin','users':'Maintain users'}
     def access(who,allowed,label):
         sign(pg,who) if who else None
         check(vis()==allowed,'%s: nav shows only %s (%s)'%(label,allowed,vis()))
@@ -249,20 +249,23 @@ with sync_playwright() as p:
     pg.click('#switch-role'); check('Admin + Editor' in pg.inner_text('#signin-user'),'picker lists the combined role')
     pg.click('#signin-back')
     sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=users]')
-    check(pg.locator('[data-urole="noor.haddad@example.com"]:checked').count()==2 and pg.locator('[data-urole="maren.holt@example.com"]').count()==3,'users: roles are checkboxes, Noor has two ticked')
-    pg.check('[data-urole="maren.holt@example.com"][value="Admin"]'); check(pg.locator('[data-urole="maren.holt@example.com"]:checked').count()==2 and 'Role changed' in pg.inner_text('#u-body'),'users: tick a second role and it applies')
-    pg.click('[data-urole="maren.holt@example.com"][value="Admin"]')
-    pg.click('[data-urole="maren.holt@example.com"][value="Editor"]'); check('at least one role' in pg.inner_text('#u-body') and pg.locator('[data-urole="maren.holt@example.com"]:checked').count()==1,'users: cannot untick the last role')
+    check(pg.locator('[data-urole]').count()==0,'users: the list comes first, no role boxes until Edit is pressed')
+    pg.click('[data-uedit="noor.haddad@example.com"]'); check(pg.locator('[data-urole="noor.haddad@example.com"]:checked').count()==2 and pg.locator('[data-urole]').count()==3,'users: Edit opens the role boxes under the row, Noor has two ticked')
+    pg.click('[data-uedit="maren.holt@example.com"]'); check(pg.locator('[data-urole="noor.haddad@example.com"]').count()==0 and pg.locator('#f-urole').count()==1,'users: only one row is open at a time')
+    pg.check('[data-urole="maren.holt@example.com"][value="Admin"]'); pg.click('#f-urole button[type=submit]'); check('Role changed' in pg.inner_text('#u-body') and 'Editor + Admin' in pg.inner_text('#u-body'),'users: tick a second role and Save changes applies it')
+    pg.click('[data-uedit="maren.holt@example.com"]'); pg.uncheck('[data-urole="maren.holt@example.com"][value="Admin"]'); pg.click('#f-urole button[type=submit]')
+    pg.click('[data-uedit="maren.holt@example.com"]'); pg.uncheck('[data-urole="maren.holt@example.com"][value="Editor"]'); pg.click('#f-urole button[type=submit]'); check('at least one role' in pg.inner_text('#u-body') and pg.locator('#f-urole').count()==1,'users: cannot untick the last role')
+    pg.click('[data-uedit-cancel]'); check(pg.locator('#f-urole').count()==0,'users: Cancel closes the panel')
     pg.click('#switch-role'); force_signin(pg,NAMES['Priya Nair'])
     check('has been removed' in pg.inner_text('#signin-err') and 'Fix:' in pg.inner_text('#signin-err') and vis()==['form'],'removed user is locked out at sign-in')
     pg.click('#signin-go') if False else None
     pg.select_option('#signin-user',''); pg.click('#signin-go'); check('Nobody is chosen' in pg.inner_text('#signin-err'),'sign-in with nobody chosen shows Problem and Fix')
     pg.select_option('#signin-user',NAMES['Ilse Verhoeven']); pg.click('#signin-go')
-    pg.click('nav [data-view=users]'); pg.fill('#u-name',''); pg.check('input[name=irole][value="Editor"]'); pg.fill('#u-email','bad'); pg.click('#f-invite button[type=submit]')
+    pg.click('nav [data-view=users]'); check(pg.locator('#f-invite').count()==0,'users: the invite form is closed until Invite someone is pressed'); pg.click('[data-add=invite]'); pg.fill('#u-name',''); pg.check('input[name=irole][value="Editor"]'); pg.fill('#u-email','bad'); pg.click('#f-invite button[type=submit]')
     check('Fix:' in pg.inner_text('#u-body') and pg.locator('#u-body .errbox p').count()==2,'invite shows Problem and Fix for name and email')
     pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.check('input[name=irole][value="Client team"]'); pg.click('#f-invite button[type=submit]')
     check('Invited' in pg.inner_text('#u-body') and 'tess.orr@example.com' in pg.inner_text('#u-body'),'invited user shows as Invited')
-    pg.check('[data-urole="maren.holt@example.com"][value="Client team"]'); pg.uncheck('[data-urole="maren.holt@example.com"][value="Editor"]'); sign(pg,'Maren Holt'); check(vis()==['client'],'role change takes effect at once')
+    pg.click('[data-uedit="maren.holt@example.com"]'); pg.check('[data-urole="maren.holt@example.com"][value="Client team"]'); pg.uncheck('[data-urole="maren.holt@example.com"][value="Editor"]'); pg.click('#f-urole button[type=submit]'); sign(pg,'Maren Holt'); check(vis()==['client'],'role change takes effect at once')
     sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=users]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); check('blocked straight away' in pg.inner_text('#u-body'),'remove asks for confirmation')
     pg.click('[data-uremove-no]'); check(pg.locator('[data-uremove-yes]').count()==0,'cancel keeps the user')
     pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes]'); sign(pg,'Ilse Verhoeven') if False else None

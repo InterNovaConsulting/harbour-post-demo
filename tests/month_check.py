@@ -77,7 +77,7 @@ def run(b,tag,vw,vh,touch):
     # copy edit: the editor fixes a story before it goes to the client, the writer's original is kept
     tap('#issue-body .story-row[data-ref="HP-202612-0001"] summary'); tap('.story-row[open] [data-edittext]'); cur=pg.input_value('#et-s-HP-202612-0001')
     pg.fill('#et-s-HP-202612-0001',cur.replace('thanked everyone','thanked all of the neighbours',1) if 'thanked everyone' in cur else 'Edited: '+cur); tap('.story-row[open] form.editform button[type=submit]')
-    check('Saved: story text edited by Maren Holt, 12 Dec 2026' in txt('#issue-body') and 'Edited by the editor' in txt('#issue-body'),tag+': Edit text saves and confirms who and when'); tap('.story-row[open] [data-chg=show]'); check(pg.locator('.story-row[open] .chgpanel:not(.hidden) ins').count()>=1,tag+': Show changes marks the new words'); shot('09-edit-changes')
+    check('Saved: story text edited by Maren Holt, 12 Dec 2026' in txt('#toast') and 'Edited by Maren Holt, 12 Dec' in txt('#issue-body'),tag+': Edit text saves and confirms who and when'); tap('.story-row[open] [data-chg=show]'); check(pg.locator('.story-row[open] .chgpanel:not(.hidden) ins').count()>=1,tag+': Show changes marks the new words'); shot('09-edit-changes')
     # take a story out of the issue: reason required
     tap('#issue-body .story-row[data-ref="HP-202612-0013"] summary'); tap('.story-row[open] [data-mode=pull-changes]'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('Please give a reason' in txt('#issue-body'),tag+': taking a story out needs a reason'); shot('09-pull')
     pg.fill('#nt-HP-202612-0013','Please add the date of the second collection'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('out of January 2027 newsletter' in txt('#issue-body') and '5.25 of 6 pages' in txt('#issue-body'),tag+': it leaves the newsletter and the page says what changed')
@@ -92,7 +92,7 @@ def run(b,tag,vw,vh,touch):
     pg.fill('#ia-text','Move the lifeboat story to the front'); tap('#f-issue-ask button[type=submit]'); pg.wait_for_timeout(150)
     check('is still being put together' in txt('#client-intro') and 'Move the lifeboat' in txt('#client-intro'),tag+': change goes back to the editor with the note'); shot('11-client-change')
     # --- editor: sees the note, sends again, client takes back
-    sign('E'); tap('nav [data-view=team]'); check('asked for a change' in txt('#needs'),tag+': editor is told in What needs you'); tap('nav [data-view=newsletters]')
+    sign('E'); tap('nav [data-view=team]'); check('Change asked' in txt('#needs'),tag+': editor is told in What needs you'); tap('nav [data-view=newsletters]')
     check('Move the lifeboat story' in txt('#issue-body'),tag+': the newsletter card shows the client note')
     tap('[data-sendiss]'); tap('[data-tb]'); tap('#f-takeback button[type=submit]'); check('Please give a reason' in txt('#issue-body'),tag+': take back needs a reason')
     pg.fill('#tb-reason','Changing the order of stories'); tap('#f-takeback button[type=submit]'); check('Taken back from the client' in txt('#issue-body') and 'Open' not in ''  ,tag+': taken back and says so'); shot('12-taken-back')
@@ -108,7 +108,7 @@ def run(b,tag,vw,vh,touch):
     tap('[data-iss=feb-2027]'); check('Taking stories' in txt('#issue-body'),tag+': February now takes stories')
     # --- contributor sees it finish
     sign('C'); tap('nav [data-view=mine]'); check('Published' in txt('#mine-body') and 'In progress (1)' in txt('#mine-body') and 'Finished (5)' in txt('#mine-body'),tag+': the writer sees the story as Published, under Finished'); shot('15-mine-end')
-    tap('#mine-body .story-row[data-ref="HP-202612-0001"] summary'); check('Edited by the editor' in txt('#mine-body .story-row[open]') and pg.locator('#mine-body .story-row[open] [data-chg=show]').count()==1,tag+': the writer sees the edited story and Show changes in My stories'); tap('#mine-body .story-row[open] [data-chg=show]'); check(pg.locator('#mine-body .story-row[open] .chgpanel:not(.hidden) ins').count()>=1,tag+': the writer can read what changed'); shot('14-my-stories-edited')
+    tap('#mine-body .story-row[data-ref="HP-202612-0001"] summary'); check('Edited by Maren Holt' in txt('#mine-body .story-row[open]') and pg.locator('#mine-body .story-row[open] [data-chg=show]').count()==1,tag+': the writer sees the edited story and Show changes in My stories'); tap('#mine-body .story-row[open] [data-chg=show]'); check(pg.locator('#mine-body .story-row[open] .chgpanel:not(.hidden) ins').count()>=1,tag+': the writer can read what changed'); shot('14-my-stories-edited')
     # --- access by role
     sign('A'); check(pg.locator('nav [data-view]:visible').evaluate_all('e=>e.map(x=>x.dataset.view)')==['admin','users'],tag+': admin sees Admin and Users only')
     pg.goto(url+'#mine'); pg.wait_for_timeout(200); check('No access' in txt('main'),tag+': My stories is closed to an admin')

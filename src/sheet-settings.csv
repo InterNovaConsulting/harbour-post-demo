@@ -9,3 +9,4 @@ minStoryWords,40,Fewest words in a story
 maxStoryWords,600,Most words in a story
 teamEmails,"sam.calder@example.com, rhea.lindqvist@example.com",Who can open the team page
 clientEmails,editor@client.example.com,Who can open the client page
+allowWords,,Extra words that may be in capitals (comma separated)

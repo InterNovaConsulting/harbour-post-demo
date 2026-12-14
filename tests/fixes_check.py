@@ -20,12 +20,12 @@ with sync_playwright() as p:
         t=pg.inner_text('#form'); check('Problem: Problem' not in t and len(re.findall(r'Problem:',t))>=1,name+': form errors have one Problem prefix')
         e=pg.inner_text('#e-email'); check(e.count('Problem')==1 and 'Enter your email' in e,name+': email error reads once: %r'%e)
         pg.click('#staff-link'); pg.select_option('#signin-user',''); pg.click('#signin-go'); check(pg.inner_text('#signin-err').count('Problem:')==1,name+': sign-in error has one prefix')
-        sign(pg,ILSE); pg.click('nav [data-view=users]'); pg.click('#f-invite button[type=submit]')
+        sign(pg,ILSE); pg.click('nav [data-view=users]'); pg.click('[data-add=invite]'); pg.click('#f-invite button[type=submit]')
         check(pg.inner_text('#u-body').count('Problem: Problem')==0 and 'Pick at least one role' in pg.inner_text('#u-body'),name+': invite errors, including no role ticked')
         # 6. invite with two roles
         pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.check('input[name=irole][value="Editor"]'); pg.check('input[name=irole][value="Admin"]'); pg.click('#f-invite button[type=submit]'); pg.wait_for_timeout(150)
-        check(pg.locator('[data-urole="tess.orr@example.com"]:checked').count()==2 and 'Invitation sent' in pg.inner_text('#u-body'),name+': invite with two ticked roles gives a person with both')
-        check(pg.locator('#f-invite select').count()==0 and pg.locator('#f-invite input[name=irole]').count()==3,name+': invite form has role checkboxes, no dropdown')
+        sent='Invitation sent' in pg.inner_text('#u-body'); pg.click('[data-uedit="tess.orr@example.com"]'); check(pg.locator('[data-urole="tess.orr@example.com"]:checked').count()==2 and sent,name+': invite with two ticked roles gives a person with both')
+        pg.click('[data-add=invite]'); check(pg.locator('#f-invite select').count()==0 and pg.locator('#f-invite input[name=irole]').count()==3,name+': invite form has role checkboxes, no dropdown')
         # 5. stage pill agrees with the risk sentence
         sign(pg,MAREN); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-iss=jan-2027]')
         card=pg.inner_text('#issue-body .issuebox'); check('Taking stories' in card and 'pages still need stories' in card and 'Ready to send' not in card,name+': pages empty: pill says Taking stories next to the risk sentence')
@@ -33,9 +33,9 @@ with sync_playwright() as p:
         # 2. over-space confirmation: set planned space to 6 pages for one story
         row='#issue-body .story-row[data-ref="HP-202612-0001"]'
         pg.fill(row+' [data-pg]','3'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)
-        st=pg.inner_text(row+' .storyform'); check('Saved: planned space 3 pages.' in st and 'over its' not in st,name+': save with room left has no warning (%s)'%st.split('\n')[-3:])
+        st=pg.inner_text('#toast'); check('Saved: planned space 3 pages.' in st and 'over its' not in st,name+': save with room left has no warning (%s)'%st.split('\n')[-3:])
         pg.fill(row+' [data-pg]','6'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)
-        st=pg.inner_text(row+' .storyform'); check('Saved: planned space 6 pages. January is now 3 pages over its 6 pages.' in st,name+': over-space warning names the change and the excess')
+        st=pg.inner_text('#toast'); check('Saved: planned space 6 pages. January is now 3 pages over its 6 pages.' in st,name+': over-space warning names the change and the excess')
         check('Ready to send' not in pg.inner_text('#issue-body .issuebox'),name+': over space is not Ready to send')
         pg.fill(row+' [data-pg]','1.5'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)
         pg.fill(row+' [data-pg]','2.5'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)  # 2.5+... total 6 pages exactly?
