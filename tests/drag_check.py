@@ -14,7 +14,7 @@ def board(pg):
 def secs(pg): return [(c,r) for c,r in board(pg)]
 def open_board(pg):
     pg.goto(url); pg.click('#staff-link'); pg.select_option('#signin-user','maren.holt@example.com'); pg.click('#signin-go')
-    pg.click('nav [data-view=team]'); pg.click('[data-tab=issues]'); pg.click('[data-iss=jan-2027]'); pg.wait_for_timeout(150)
+    pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-iss=jan-2027]'); pg.wait_for_timeout(150)
 def box(pg,sel): return pg.locator(sel).first.bounding_box()
 def mouse_drag(pg,ref,to_ref,above=True):
     g=box(pg,'.drow[data-ref="%s"] .grip'%ref); t=box(pg,'.drow[data-ref="%s"]'%to_ref)
@@ -73,21 +73,21 @@ with sync_playwright() as p:
     pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(150)
     check(board(pg)[:2]==[['Community news','0012'],['Community news','0001']] and 'to 2nd in Community news.' in msg(pg),'ArrowDown moves it down')
     # the order survives a reload of the tab and shows in the preview order
-    pg.click('[data-tab=inbox]'); pg.click('[data-tab=issues]'); pg.wait_for_timeout(100)
+    pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.wait_for_timeout(100)
     check(board(pg)[:2]==[['Community news','0012'],['Community news','0001']],'order is kept after changing tab')
     # locked state
     pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
     if pg.locator('[data-sendiss]').count()==0 or pg.locator('.grip').count()==0:
-        check(pg.locator('.grip').count()==0,'locked: no grips once the issue is with the client')
-        check('The order is locked. This issue is with the client. Use Take back from client on the issue card to change the order.' in pg.inner_text('#issue-body'),'locked: the reason is shown')
+        check(pg.locator('.grip').count()==0,'locked: no grips once the newsletter is with the client')
+        check('The order is locked. This newsletter is with the client. Use Take back from client on the newsletter card to change the order.' in pg.inner_text('#issue-body'),'locked: the reason is shown')
         check(pg.locator('.drow').count()==4,'locked: rows still listed')
     else:
         check(False,'send for approval did not lock %s'%pg.inner_text('#issue-body .issuebox')[:200])
     pg.close()
     # approved and published also lock
     pg=b.new_page(viewport={'width':1280,'height':2200}); pg.goto(url); pg.click('#staff-link'); pg.select_option('#signin-user','maren.holt@example.com'); pg.click('#signin-go')
-    pg.click('nav [data-view=team]'); pg.click('[data-tab=issues]'); pg.click('[data-iss=dec-2026]'); pg.wait_for_timeout(150)
-    check(pg.locator('.grip').count()==0 and 'locked' in pg.inner_text('#issue-body'),'published issue: no grips, locked note'); pg.close()
+    pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-iss=dec-2026]'); pg.wait_for_timeout(150)
+    check(pg.locator('.grip').count()==0 and 'locked' in pg.inner_text('#issue-body'),'published newsletter: no grips, locked note'); pg.close()
     # touch drag at 390 wide
     ctx=b.new_context(viewport={'width':390,'height':3200},has_touch=True,is_mobile=True,device_scale_factor=2); pg=ctx.new_page(); open_board(pg)
     cdp=ctx.new_cdp_session(pg)

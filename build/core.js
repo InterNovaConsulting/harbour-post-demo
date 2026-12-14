@@ -116,8 +116,8 @@
     if (!(w > 0) || !(h > 0)) return { ok: false, code: 'unreadable', message: 'We could not read the size of this photo.', fix: 'Fix: try a different copy of the photo, saved as JPEG or PNG.' };
     if (w < s.minWidth || h < s.minHeight) {
       return { ok: false, code: 'small',
-        message: 'This photo is ' + w + ' by ' + h + ' pixels. It is too small to print well.',
-        fix: 'Fix: send the original photo from your camera or phone. It needs to be at least ' + s.minWidth + ' by ' + s.minHeight + ' pixels.' };
+        message: 'This photo is too small to print. Choose a larger one.',
+        fix: 'Fix: send the original photo from your camera or phone. It is ' + w + ' by ' + h + ' pixels and needs to be at least ' + s.minWidth + ' by ' + s.minHeight + ' pixels.' };
     }
     return { ok: true, code: 'ok' };
   }
@@ -143,6 +143,7 @@
   function nameReviewList(photos) {
     var list = [];
     (photos || []).forEach(function (p, i) {
+      if (p.people !== 'agreed') return;
       parseNames(p.names).forEach(function (n) {
         var notes = [];
         if (n.split(' ').length < 2) notes.push('Only one word. Add a surname if you know it.');
@@ -165,7 +166,7 @@
   }
 
   /* ---------- photo and form checks ---------- */
-  // photo: { name, type, size, width, height, sharpness, caption, names, blurConfirmed, typeError }
+  // photo: { name, type, size, width, height, sharpness, caption, people ('none' or 'agreed'), names, typeError }
   function checkPhoto(photo, settings) {
     var s = mergeSettings(settings), issues = [], label = photo.name || 'photo';
     function add(code, severity, message, fix) { issues.push({ code: code, severity: severity, message: message, fix: fix }); }
@@ -177,21 +178,20 @@
     var sz = checkSize(photo.width, photo.height, s);
     if (!sz.ok) add(sz.code, 'error', sz.message, sz.fix);
     else if (typeof photo.sharpness === 'number' && isBlurry(photo.sharpness, s)) {
-      if (photo.blurConfirmed) add('blur-confirmed', 'flag', 'You said the soft look is on purpose. We will flag it for the team.', '');
-      else add('blur', 'error', 'Too blurry, please choose a clearer photo.',
-        'Fix: choose a sharper photo. Or, if the soft look is meant, tick "This is meant to look this way" and the team will take a look.');
+      add('blur', 'error', 'This photo is too blurry to print. Choose a sharper one.', 'Fix: take or choose a sharper copy of the photo.');
     }
     if (!clean(photo.caption)) add('caption', 'error', 'This photo has no caption.', 'Fix: write a short caption, for example "Volunteers painting the pier railings, May".');
-    if (!parseNames(photo.names).length) add('names', 'error', 'No names for the people in this photo.', 'Fix: type the names of everyone you can see. If nobody is in the photo, type "No people".');
     if (!clean(photo.credit)) add('credit', 'error', 'This photo has no photo credit.', 'Fix: type the name of the person who took it.');
-    if (hasPeople(photo.names) && !photo.consent) add('consent', 'error', 'Consent for the people shown is not confirmed.', 'Fix: tick the box to confirm the people shown agree to the photo being published. If they do not, remove the photo.');
+    // Who is in the photo is a required answer. Saying "everyone agreed" is the consent. Nothing is stored without it.
+    if (photo.people !== 'none' && photo.people !== 'agreed') add('people', 'error', 'This photo does not say who is in it.', 'Fix: choose "No people in this photo" or "Everyone in it has agreed to be in the newsletter".');
+    else if (photo.people === 'agreed' && !hasPeople(photo.names)) add('names', 'error', 'No names for the people in this photo.', 'Fix: type the names of everyone you can see in it.');
     return issues;
   }
 
   function checkForm(form, settings) {
     var s = mergeSettings(settings), errors = [], flags = [];
     function err(field, message, fix, extra) { var e = { field: field, message: message, fix: fix }; if (extra) for (var k in extra) e[k] = extra[k]; errors.push(e); }
-    if (!s.submissionsOpen) err('form', 'The Harbour Post is not taking stories right now.', 'Fix: please come back when the next issue opens.');
+    if (!s.submissionsOpen) err('form', 'The Harbour Post is not taking stories right now.', 'Fix: please come back when the next newsletter opens.');
     if (!clean(form.name)) err('name', 'Your name is missing.', 'Fix: type your full name.');
     var em = checkEmail(form.email);
     if (!em.ok) err('email', em.message, em.fix);
@@ -221,9 +221,7 @@
   function photoFlags(photo, settings) {
     var out = [];
     checkPhoto(photo, settings).forEach(function (i) {
-      if (i.code === 'consent') out.push('Consent');
-      else if (i.code === 'blur-confirmed') out.push('Soft on purpose');
-      else if (i.code === 'blur') out.push('Soft');
+      if (i.code === 'blur') out.push('Soft');
       else if (i.code === 'small') out.push('Small');
       else if (i.severity === 'error') out.push('Check');
     });
@@ -243,11 +241,32 @@
     A.forEach(function (w) { if (setB[w]) inter++; union[w] = 1; });
     return inter / Object.keys(union).length;
   }
+  // Why two stories look alike, in plain words.
+  function repeatWhy(sub, o) {
+    var sameEmail = clean(o.email).toLowerCase() === clean(sub.email).toLowerCase() && clean(sub.email) !== '';
+    var simTitle = similarity(sub.title, o.title), simStory = similarity(String(sub.story || '').slice(0, 300), String(o.story || '').slice(0, 300));
+    if (simTitle >= 0.6) return 'The titles are almost the same.';
+    if (sameEmail && simTitle >= 0.34) return 'It is from the same writer and the titles are alike.';
+    if (simStory >= 0.7) return 'The opening text is almost the same.';
+    return 'The wording is alike.';
+  }
+  // The editor says two stories are not repeats. Both stop showing the flag. A note is optional.
+  function markNotRepeat(sub, other, note, who, whenIso) {
+    if (!other) return { ok: false, message: 'There is no other story to compare.', fix: '' };
+    var n = clean(note); if (n.length > 300) return { ok: false, message: 'The note is too long.', fix: 'Fix: keep it under 300 characters.' };
+    sub.notRepeat = (sub.notRepeat || []).concat([other.ref]); other.notRepeat = (other.notRepeat || []).concat([sub.ref]);
+    logIt(sub, who, whenIso, '', '', 'Marked as not a repeat of \u201C' + other.title + '\u201D' + (n ? ': ' + n : ''));
+    logIt(other, who, whenIso, '', '', 'Marked as not a repeat of \u201C' + sub.title + '\u201D' + (n ? ': ' + n : ''));
+    return { ok: true };
+  }
   // Returns refs of earlier submissions that look like the same story.
   function findRepeats(sub, others) {
     var hits = [];
     (others || []).forEach(function (o) {
       if (o.ref === sub.ref) return;
+      // A story that is declined or withdrawn is no longer a repeat of anything. An editor can also say "not a repeat".
+      if (o.status === 'Declined' || o.status === 'Withdrawn') return;
+      if ((sub.notRepeat || []).indexOf(o.ref) >= 0 || (o.notRepeat || []).indexOf(sub.ref) >= 0) return;
       var sameEmail = clean(o.email).toLowerCase() === clean(sub.email).toLowerCase() && clean(sub.email) !== '';
       var simTitle = similarity(sub.title, o.title);
       var simStory = similarity(String(sub.story || '').slice(0, 300), String(o.story || '').slice(0, 300));
@@ -334,6 +353,7 @@
     team: ['Editor'],
     client: ['Client team'],
     reports: ['Editor'],
+    newsletters: ['Editor'],
     admin: ['Admin'],
     users: ['Admin']
   };
@@ -346,9 +366,9 @@
   // The table shown on the Users and access page.
   var ROLE_TABLE = [
     { role: 'Contributor', signIn: 'Optional. Sign in to see your own stories', sees: 'Send a story, and My stories (their own stories only)', does: 'Send a story with photos, change a story the editor sent back, withdraw a story before it is accepted' },
-    { role: 'Editor', signIn: 'Google sign-in', sees: 'Editorial team (Inbox, Issues, Declined), Reports', does: 'Decide on each story, plan the issues. Cannot send stories' },
-    { role: 'Client team', signIn: 'Google sign-in', sees: 'Issue to approve, Published issues', does: 'Approve or ask for a change' },
-    { role: 'Admin', signIn: 'Google sign-in', sees: 'Users and access, Admin (Issues and deadlines, Checks)', does: 'Set up issues, checks and users' }
+    { role: 'Editor', signIn: 'Google sign-in', sees: 'Stories (Inbox, Declined), Newsletters, Reports', does: 'Decide on each story, plan the newsletters. Cannot send stories' },
+    { role: 'Client team', signIn: 'Google sign-in', sees: 'Newsletter to approve, Published newsletters', does: 'Approve or ask for a change' },
+    { role: 'Admin', signIn: 'Google sign-in', sees: 'Users and access, Admin (Newsletters, Sections, Checks)', does: 'Set up newsletters, checks and users' }
   ];
 
   /* ---------- users and access ---------- */
@@ -472,16 +492,6 @@
       : 'Waiting stories would use ' + pagesText(sm.maybe) + ', ' + fmtPages(sm.gap - sm.maybe) + ' fewer than the ' + fmtPages(sm.gap) + ' free.';
     return { level: level, why: why, sum: sum, daysLeft: days, summary: sm, shortfall: Math.max(0, sm.gap - sm.maybe), surplus: Math.max(0, sm.maybe - sm.gap) };
   }
-  // Photos that show people but have no consent ticked.
-  function consentGaps(subs) {
-    var out = [];
-    subs.forEach(function (s) {
-      var n = [];
-      (s.photos || []).forEach(function (p, i) { if (hasPeople(p.names) && !p.consent) n.push(i + 1); });
-      if (n.length) out.push({ ref: s.ref, title: s.title, name: s.name, status: s.status, photos: n });
-    });
-    return out;
-  }
   function contributorActivity(subs) {
     var m = {};
     subs.forEach(function (s) {
@@ -510,9 +520,9 @@
   }
   function nextOrder(subs, issueId) { return inIssue(subs, issueId).reduce(function (m, s) { return Math.max(m, s.order || 0); }, 0) + 1; }
   function acceptStory(sub, issue, subs, who, whenIso, opts) {
-    if (!decidable(sub)) return { ok: false, message: 'This story has already been decided.', fix: 'Fix: use "Move to another issue" to change where it goes.' };
-    if (!issue) return { ok: false, message: 'Pick an issue.', fix: 'Fix: choose the issue for this story.' };
-    if (!issueEditable(issue)) return { ok: false, message: issue.name + ' is locked.', fix: 'Fix: choose an issue that is still open.' };
+    if (!decidable(sub)) return { ok: false, message: 'This story has already been decided.', fix: 'Fix: use "Move to another newsletter" to change where it goes.' };
+    if (!issue) return { ok: false, message: 'Pick a newsletter.', fix: 'Fix: choose the newsletter for this story.' };
+    if (!issueEditable(issue)) return { ok: false, message: issue.name + ' is locked.', fix: 'Fix: choose a newsletter that is still open.' };
     var pg = opts && opts.pages !== undefined && opts.pages !== '' ? Math.round(Number(opts.pages) * 4) / 4 : null;
     if (pg !== null && !(pg >= 0.25 && pg <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Fix: type a number such as 1.5.' };
     if (opts && opts.category !== undefined && opts.category !== sub.category) { logIt(sub, who, whenIso, '', '', 'Section set to ' + (opts.category || 'none')); sub.category = opts.category; }
@@ -555,19 +565,19 @@
   // The writer can take a story back until it is accepted.
   function canWithdraw(sub) { return sub.status === 'New' || sub.status === 'In review' || sub.status === 'Changes asked'; }
   function withdrawStory(sub, who, whenIso) {
-    if (!canWithdraw(sub)) return { ok: false, message: sub.status === 'Accepted' ? 'This story is already accepted.' : 'This story cannot be withdrawn.', fix: sub.status === 'Accepted' ? 'Fix: ask the editor to take it out of the issue.' : '' };
+    if (!canWithdraw(sub)) return { ok: false, message: sub.status === 'Accepted' ? 'This story is already accepted.' : 'This story cannot be withdrawn.', fix: sub.status === 'Accepted' ? 'Fix: ask the editor to take it out of the newsletter.' : '' };
     var from = sub.status; sub.status = 'Withdrawn'; sub.reviewer = null; sub.writerNote = '';
     logIt(sub, who, whenIso, from, 'Withdrawn', 'Withdrawn by the writer'); return { ok: true };
   }
   // An accepted story that is not right for its issue (for example the client asked for a change). mode is 'inbox' or 'changes'. A reason is needed.
   function pullFromIssue(sub, issue, mode, reason, who, whenIso) {
     var n = clean(reason);
-    if (sub.status !== 'Accepted') return { ok: false, message: 'Only an accepted story can be taken out of an issue.', fix: '' };
-    if (!issueEditable(issue)) return { ok: false, message: (issue ? issue.name : 'This issue') + ' is locked.', fix: 'Fix: take the issue back from the client first.' };
+    if (sub.status !== 'Accepted') return { ok: false, message: 'Only an accepted story can be taken out of a newsletter.', fix: '' };
+    if (!issueEditable(issue)) return { ok: false, message: (issue ? issue.name : 'This newsletter') + ' is locked.', fix: 'Fix: take the newsletter back from the client first.' };
     if (!n) return { ok: false, message: 'Please give a reason.', fix: 'Fix: type a short note, for example "The caption needs the date".' };
     if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'Fix: keep it under 500 characters.' };
     if (mode !== 'inbox' && mode !== 'changes') return { ok: false, message: 'Unknown choice.', fix: '' };
-    sub.issueId = null; sub.order = null; sub.clientAnswer = null; sub.flagsChecked = false;
+    sub.issueId = null; sub.order = null; sub.clientAnswer = null;
     if (mode === 'changes') { sub.status = 'Changes asked'; sub.writerNote = n; logIt(sub, who, whenIso, 'Accepted', 'Changes asked', 'Taken out of ' + issue.name + ' and the writer asked for changes: ' + n); }
     else { sub.status = 'New'; logIt(sub, who, whenIso, 'Accepted', 'New', 'Taken out of ' + issue.name + ' and sent back to the Inbox: ' + n); }
     return { ok: true };
@@ -581,7 +591,7 @@
       case 'Changes asked': return { label: 'Needs your changes', group: 'progress', note: 'The editor asked you to change your story.' };
       case 'Accepted':
         if (i && i.state === 'Published') return { label: 'Published', group: 'finished', note: 'Your story was published in the ' + i.name + '.' };
-        return { label: 'Accepted', group: 'progress', note: 'Your story is accepted for the ' + (i ? i.name : 'next issue') + '. The client team approves it before it goes out.' };
+        return { label: 'Accepted', group: 'progress', note: 'Your story is accepted for the ' + (i ? i.name : 'next newsletter') + '. The client team approves it before it goes out.' };
       case 'Declined': return { label: 'Declined', group: 'finished', note: 'The editor did not use this story.' };
       case 'Withdrawn': return { label: 'Withdrawn', group: 'finished', note: 'You took this story back. The editor no longer sees it in the Inbox.' };
     }
@@ -590,9 +600,9 @@
   function storiesOf(subs, email) { var e = clean(email).toLowerCase(); return subs.filter(function (s) { return clean(s.email).toLowerCase() === e; }).sort(function (a, b) { return a.submitted < b.submitted ? 1 : a.submitted > b.submitted ? -1 : 0; }); }
   function moveStory(sub, toIssue, fromIssue, subs, who, whenIso) {
     if (sub.status !== 'Accepted') return { ok: false, message: 'Only accepted stories can be moved.', fix: '' };
-    if (!toIssue || toIssue.id === sub.issueId) return { ok: false, message: 'Pick a different issue.', fix: 'Fix: choose the issue to move the story to.' };
-    if (!issueEditable(fromIssue)) return { ok: false, message: (fromIssue ? fromIssue.name : 'This issue') + ' is locked.', fix: 'Fix: ask the client team to change their answer first.' };
-    if (!issueEditable(toIssue)) return { ok: false, message: toIssue.name + ' is locked.', fix: 'Fix: choose an issue that is still open.' };
+    if (!toIssue || toIssue.id === sub.issueId) return { ok: false, message: 'Pick a different newsletter.', fix: 'Fix: choose the newsletter to move the story to.' };
+    if (!issueEditable(fromIssue)) return { ok: false, message: (fromIssue ? fromIssue.name : 'This newsletter') + ' is locked.', fix: 'Fix: ask the client team to change their answer first.' };
+    if (!issueEditable(toIssue)) return { ok: false, message: toIssue.name + ' is locked.', fix: 'Fix: choose a newsletter that is still open.' };
     sub.order = nextOrder(subs, toIssue.id); sub.issueId = toIssue.id; sub.clientAnswer = null;
     logIt(sub, who, whenIso, 'Accepted', 'Accepted', 'Moved from ' + fromIssue.name + ' to ' + toIssue.name); return { ok: true };
   }
@@ -602,7 +612,7 @@
     if (sub.status !== 'Accepted') return sub.status;
     var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
     if (i && i.state === 'Published') return 'Published: ' + (i.short || i.name);
-    return 'Accepted: ' + (i ? (i.short || i.name) : 'no issue');
+    return 'Accepted: ' + (i ? (i.short || i.name) : 'no newsletter');
   }
 
   /* ---------- issue board and approval ---------- */
@@ -628,7 +638,7 @@
   function placeStory(subs, issueId, categories, ref, toCategory, toIndex, who, whenIso) {
     var list = orderStories(subs, issueId, categories), s = null;
     list.forEach(function (x) { if (x.ref === ref) s = x; });
-    if (!s) return { ok: false, message: 'That story is not in this issue.', fix: '' };
+    if (!s) return { ok: false, message: 'That story is not in this newsletter.', fix: '' };
     var cat = toCategory || '', before = (s.category || ''), oldIndex = list.filter(function (x) { return (x.category || '') === before; }).indexOf(s);
     var rest = list.filter(function (x) { return x !== s; });
     var peers = rest.filter(function (x) { return (x.category || '') === cat; });
@@ -641,31 +651,15 @@
     if (changedSection) s.log = (s.log || []).concat([{ when: whenIso, who: clean(who), note: 'Section set to ' + (cat || 'none') }]);
     return { ok: true, changed: changedSection || oldIndex !== idx, changedSection: changedSection, position: idx + 1, total: peers.length + 1, category: cat };
   }
-  // Photo problems an editor must settle before the client sees the issue.
-  function storyFlags(sub) {
-    var f = [];
-    if ((sub.photos || []).some(function (p) { return hasPeople(p.names) && !p.consent; })) f.push('Consent missing');
-    if ((sub.photos || []).some(function (p) { return p.blurConfirmed; })) f.push('Soft photo flagged');
-    return f;
-  }
+  // The only thing that can stop an issue going to the client is a story with no section. Photo checks happen when the story is sent in.
   function issueBlockers(issue, subs) {
     var out = [];
-    inIssue(subs, issue.id).forEach(function (s) {
-      if (!s.category) out.push({ ref: s.ref, title: s.title, reason: 'No section chosen' });
-      if (!s.flagsChecked) storyFlags(s).forEach(function (f) { out.push({ ref: s.ref, title: s.title, reason: f }); });
-    });
+    inIssue(subs, issue.id).forEach(function (s) { if (!s.category) out.push({ ref: s.ref, title: s.title, reason: 'No section chosen' }); });
     return out;
   }
-  // The editor says the photo flags are settled: consent was checked with the contributor and soft photos were looked at.
-  function resolveFlags(sub, who, whenIso) {
-    if (!storyFlags(sub).length) return { ok: false, message: 'There is nothing to check.', fix: '' };
-    sub.photos.forEach(function (p) { if (hasPeople(p.names)) p.consent = true; });
-    sub.flagsChecked = true;
-    logIt(sub, who, whenIso, '', '', 'Photo flags checked: consent confirmed with the contributor, soft photos looked at'); return { ok: true };
-  }
   function sendIssueForApproval(issue, subs, who, whenIso) {
-    if (!issueEditable(issue)) return { ok: false, message: 'This issue has already been sent.', fix: '' };
-    if (!inIssue(subs, issue.id).length) return { ok: false, message: 'There are no accepted stories in this issue.', fix: 'Fix: accept at least one story from the Inbox, then send the issue.' };
+    if (!issueEditable(issue)) return { ok: false, message: 'This newsletter has already been sent.', fix: '' };
+    if (!inIssue(subs, issue.id).length) return { ok: false, message: 'There are no accepted stories in this newsletter.', fix: 'Fix: accept at least one story from the Inbox, then send the newsletter.' };
     var bl = issueBlockers(issue, subs);
     if (bl.length) return { ok: false, message: 'Not everything is settled yet.', fix: 'Fix: sort out each item in the list, then send again.', blockers: bl };
     issue.state = 'Sent for approval'; issue.sentOn = whenIso.slice(0, 10); issue.issueAnswer = null;
@@ -679,10 +673,10 @@
     return { ok: p.total > 0 && !r.length, reason: r.join(', ') };
   }
   function answerIssue(issue, answer, comment, who, whenIso, subs) {
-    if (issue.state !== 'Sent for approval') return { ok: false, message: 'This issue is not waiting for approval.', fix: '' };
-    if (answer === 'approved') { var ac = approvalCheck(issue, subs || []); if (!ac.ok) return { ok: false, message: 'The issue cannot be approved yet.', fix: 'Fix: ' + (ac.reason || 'there are no stories') + '. Answer every story with Approve first.' }; }
+    if (issue.state !== 'Sent for approval') return { ok: false, message: 'This newsletter is not waiting for approval.', fix: '' };
+    if (answer === 'approved') { var ac = approvalCheck(issue, subs || []); if (!ac.ok) return { ok: false, message: 'The newsletter cannot be approved yet.', fix: 'Fix: ' + (ac.reason || 'there are no stories') + '. Answer every story with Approve first.' }; }
     var c = clean(comment);
-    if (answer !== 'approved' && answer !== 'change') return { ok: false, message: 'Unknown answer.', fix: 'Fix: choose Approve issue or Ask for a change.' };
+    if (answer !== 'approved' && answer !== 'change') return { ok: false, message: 'Unknown answer.', fix: 'Fix: choose Approve newsletter or Ask for a change.' };
     if (answer === 'change' && !c) return { ok: false, message: 'Please say what should change.', fix: 'Fix: type a short note, for example "Please move the crossing story to the front".' };
     if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'Fix: keep it under 500 characters.' };
     issue.issueAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) };
@@ -691,7 +685,7 @@
   }
   // The editor takes an issue back from the client. A reason is needed. It is logged with who and when.
   function takeBackFromClient(issue, reason, who, whenIso) {
-    if (issue.state !== 'Sent for approval') return { ok: false, message: 'This issue is not with the client.', fix: '' };
+    if (issue.state !== 'Sent for approval') return { ok: false, message: 'This newsletter is not with the client.', fix: '' };
     var r = clean(reason);
     if (!r) return { ok: false, message: 'Please give a reason.', fix: 'Fix: type a short reason, for example "Fixing a photo caption".' };
     if (r.length > 300) return { ok: false, message: 'The reason is too long.', fix: 'Fix: keep it under 300 characters.' };
@@ -702,7 +696,7 @@
   }
   function publishIssue(issue, whenIso) {
     if (!validIsoDate(String(whenIso).slice(0, 10))) return { ok: false, message: 'The publish date is not a valid date.', fix: 'Fix: type the date as dd/mm/yyyy, for example 02/01/2027.' };
-    if (issue.state !== 'Approved') return { ok: false, message: 'Only an approved issue can be published.', fix: 'Fix: wait for the client team to approve it.' };
+    if (issue.state !== 'Approved') return { ok: false, message: 'Only an approved newsletter can be published.', fix: 'Fix: wait for the client team to approve it.' };
     issue.state = 'Published'; issue.publishedOn = whenIso.slice(0, 10); return { ok: true };
   }
   // When an issue goes out, the next planned issue starts taking stories by itself. Nobody has to click for it.
@@ -726,8 +720,8 @@
   function validIsoDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d)) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d; }
   function validateIssue(i, existing, todayIso) {
     var errs = [];
-    if (!clean(i.name)) errs.push({ field: 'name', message: 'The issue needs a name.', fix: 'Fix: type a name such as "March 2027 issue".' });
-    else if ((existing || []).some(function (x) { return x.name.toLowerCase() === clean(i.name).toLowerCase(); })) errs.push({ field: 'name', message: 'There is already an issue with this name.', fix: 'Fix: use a different name.' });
+    if (!clean(i.name)) errs.push({ field: 'name', message: 'The newsletter needs a name.', fix: 'Fix: type a name such as "March 2027 newsletter".' });
+    else if ((existing || []).some(function (x) { return x.name.toLowerCase() === clean(i.name).toLowerCase(); })) errs.push({ field: 'name', message: 'There is already a newsletter with this name.', fix: 'Fix: use a different name.' });
     if (!validIsoDate(i.deadline)) errs.push({ field: 'deadline', message: 'The deadline is not a valid date.', fix: 'Fix: type the date as dd/mm/yyyy, for example 22/01/2027.' });
     else if (i.deadline < todayIso) errs.push({ field: 'deadline', message: 'The deadline is in the past.', fix: 'Fix: pick today or a later date.' });
     if (!validIsoDate(i.approvalDue)) errs.push({ field: 'approvalDue', message: 'The client approval date is not a valid date.', fix: 'Fix: type the date as dd/mm/yyyy, for example 22/01/2027.' });
@@ -740,7 +734,7 @@
   }
   // Admin edits an issue that is still Planned or Open. Past dates are allowed only if they did not change.
   function updateIssue(issue, ch, existing, todayIso) {
-    if (!issueEditable(issue)) return { ok: false, errors: [{ field: 'state', message: issue.name + ' is locked.', fix: 'Fix: only Planned and Open issues can be changed.' }] };
+    if (!issueEditable(issue)) return { ok: false, errors: [{ field: 'state', message: issue.name + ' is locked.', fix: 'Fix: only Planned and Open newsletters can be changed.' }] };
     var next = { name: clean(ch.name) || issue.name, deadline: ch.deadline, approvalDue: ch.approvalDue, publishDate: ch.publishDate, pages: ch.pages };
     var errs = validateIssue(next, (existing || []).filter(function (x) { return x.id !== issue.id; }), todayIso);
     errs = errs.filter(function (e) { return !(e.field === 'deadline' && next.deadline === issue.deadline && /past/.test(e.message)); });
@@ -772,9 +766,9 @@
     { name: 'Story length', looksFor: 'The copy is between the minimum and maximum word counts.', runs: 'While typing', fix: 'Fix: add detail, or shorten the story.' },
     { name: 'File type', looksFor: 'JPEG or PNG only. HEIC gets its own message.', runs: 'When a photo is added', fix: 'Fix: send the photo as JPEG.' },
     { name: 'Photo size', looksFor: 'Width and height meet the minimum, and the file is not too big.', runs: 'When a photo is added', fix: 'Fix: send the original photo from the camera.' },
-    { name: 'Sharpness', looksFor: 'A blur score against the strictness setting. The sender can confirm a soft photo on purpose.', runs: 'When a photo is added', fix: 'Fix: choose a sharper photo, or confirm it is meant to look soft.' },
-    { name: 'Caption, photo credit and names', looksFor: 'Each photo has a caption, a photo credit and the names of the people shown.', runs: 'While typing', fix: 'Fix: fill in the missing line.' },
-    { name: 'Consent', looksFor: 'Photos showing people have their consent confirmed.', runs: 'While typing', fix: 'Fix: tick the consent box, or remove the photo.' },
+    { name: 'Sharpness', looksFor: 'A blur score against the strictness setting. A blurry photo cannot be sent.', runs: 'When a photo is added', fix: 'Fix: choose a sharper photo.' },
+    { name: 'Caption and photo credit', looksFor: 'Each photo has a caption and a photo credit.', runs: 'While typing', fix: 'Fix: fill in the missing line.' },
+    { name: 'People and consent', looksFor: 'Each photo says "No people" or that everyone in it has agreed to be in the newsletter, and names them. Without this the story cannot be sent.', runs: 'While typing, and again on the server', fix: 'Fix: choose an answer, and type the names if people are in the photo.' },
     { name: 'Names re-read', looksFor: 'The sender has read the typed names again.', runs: 'Before sending', fix: 'Fix: read the names, then tick the box.' },
     { name: 'Possible repeat', looksFor: 'A similar title, or the same sender with a similar story.', runs: 'After sending', fix: 'The editorial team decides. Nothing for the sender to do.' }
   ];
@@ -792,16 +786,16 @@
   function safeFolderName(s) { return clean(s).replace(/[\\\/:*?"<>|]/g, '-').slice(0, 80); }
 
   return {
-    STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, storyFlags: storyFlags, issueBlockers: issueBlockers, resolveFlags: resolveFlags, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, issueBlockers: issueBlockers, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     mergeSettings: mergeSettings, clean: clean, countWords: countWords,
     toGrey: toGrey, laplacianVariance: laplacianVariance, sharpnessScore: sharpnessScore,
     blurThreshold: blurThreshold, isBlurry: isBlurry, sharpnessWord: sharpnessWord, analysisSize: analysisSize,
     checkFileType: checkFileType, checkSize: checkSize, parseNames: parseNames, nameReviewList: nameReviewList,
     checkEmail: checkEmail, checkPhoto: checkPhoto, checkForm: checkForm, photoFlags: photoFlags,
-    similarity: similarity, findRepeats: findRepeats, changeStatus: changeStatus, filterSubs: filterSubs,
+    similarity: similarity, repeatWhy: repeatWhy, markNotRepeat: markNotRepeat, findRepeats: findRepeats, changeStatus: changeStatus, filterSubs: filterSubs,
     hasPeople: hasPeople, ROLES: ROLES, VIEW_ACCESS: VIEW_ACCESS, canAccess: canAccess, hasRole: hasRole, rolesOf: rolesOf, joinRoles: joinRoles, canChangeStatus: canChangeStatus, ROLE_TABLE: ROLE_TABLE, USER_STATUSES: USER_STATUSES, findUser: findUser, roleOf: roleOf, inviteUser: inviteUser, changeRole: changeRole, removeUser: removeUser, signIn: signIn,
     WORDS_PER_PAGE: WORDS_PER_PAGE, quarterUp: quarterUp, estimatePages: estimatePages, statusCounts: statusCounts, issueSummary: issueSummary,
-    daysBetween: daysBetween, deadlineRisk: deadlineRisk, consentGaps: consentGaps, contributorActivity: contributorActivity,
+    daysBetween: daysBetween, deadlineRisk: deadlineRisk, contributorActivity: contributorActivity,
     validIsoDate: validIsoDate, validateIssue: validateIssue, validateCategory: validateCategory, validateMember: validateMember, CHECKS: CHECKS,
     clientView: clientView, canAnswerClient: canAnswerClient, CLIENT_ANSWERS: CLIENT_ANSWERS, setClientAnswer: setClientAnswer, clearClientAnswer: clearClientAnswer, clientProgress: clientProgress, makeReference: makeReference, safeCell: safeCell, safeFolderName: safeFolderName
   };

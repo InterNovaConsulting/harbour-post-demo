@@ -31,15 +31,14 @@ function refresh(){
 ['name','email','title','story','reread'].forEach(function(i){$(i).addEventListener('input',refresh)});
 function show(){
   $('photos').innerHTML = photos.map(function(p,i){return '<div class="photo"><b>'+esc(p.name)+'</b> '+(p.width?p.width+' x '+p.height+' px, sharpness '+p.sharpness:'')+
-   '<label>Caption<input type="text" data-i="'+i+'" data-k="caption" value="'+esc(p.caption)+'"></label><label>Names of people in it<input type="text" data-i="'+i+'" data-k="names" value="'+esc(p.names)+'"></label>'+
-   (p.blurNote?'<label><input type="checkbox" data-i="'+i+'" data-k="blurConfirmed"> This is meant to look this way</label>':'')+'<button data-rm="'+i+'">Remove</button></div>'}).join('');
+   '<label>Caption<input type="text" data-i="'+i+'" data-k="caption" value="'+esc(p.caption)+'"></label><label>People in this photo<select data-i="'+i+'" data-k="people"><option value="">Choose one</option><option value="none"'+(p.people==='none'?' selected':'')+'>No people in this photo</option><option value="agreed"'+(p.people==='agreed'?' selected':'')+'>Everyone in it has agreed to be in the newsletter</option></select></label>'+(p.people==='agreed'?'<label>Names of the people in it<input type="text" data-i="'+i+'" data-k="names" value="'+esc(p.names)+'"></label>':'')+'<button data-rm="'+i+'">Remove</button></div>'}).join('');
 }
-$('photos').addEventListener('input',function(e){var t=e.target,p=photos[t.dataset.i];if(!p)return;p[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;refresh()});
+$('photos').addEventListener('input',function(e){var t=e.target,p=photos[t.dataset.i];if(!p)return;p[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;if(t.dataset.k==='people'){show()}refresh()});
 $('photos').addEventListener('click',function(e){if(e.target.dataset.rm){photos.splice(e.target.dataset.rm,1);show();refresh()}});
 $('files').addEventListener('change',function(e){
   Array.prototype.forEach.call(e.target.files,function(f){
     f.slice(0,12).arrayBuffer().then(function(b){
-      var bytes=new Uint8Array(b),tc=HP.checkFileType(f.name,f.type,bytes),p={name:f.name,mime:f.type,size:f.size,typeCheck:tc,caption:'',names:'',blurConfirmed:false};
+      var bytes=new Uint8Array(b),tc=HP.checkFileType(f.name,f.type,bytes),p={name:f.name,mime:f.type,size:f.size,typeCheck:tc,caption:'',names:'',people:''};
       photos.push(p);
       if(!tc.ok){show();refresh();return}
       var im=new Image();im.onload=function(){
@@ -57,7 +56,7 @@ $('files').addEventListener('change',function(e){
 });
 $('send').addEventListener('click',function(){
   if(busy)return;busy=true;$('send').disabled=true;$('send').textContent='Sending...';
-  var m=model();m.token=token;m.photos=photos.map(function(p){return {name:p.name,mime:p.mime,size:p.size,width:p.width,height:p.height,sharpness:p.sharpness,caption:p.caption,names:p.names,blurConfirmed:p.blurConfirmed,data:p.data}});
+  var m=model();m.token=token;m.photos=photos.map(function(p){return {name:p.name,mime:p.mime,size:p.size,width:p.width,height:p.height,sharpness:p.sharpness,caption:p.caption,people:p.people,names:p.names,data:p.data}});
   google.script.run.withSuccessHandler(function(r){
     if(r.ok){document.querySelector('button#send').hidden=true;$('done').hidden=false;$('done').innerHTML='<h2>Thank you. Your story is in.</h2><p>Your reference number is <b>'+esc(r.ref)+'</b>. Please keep it.</p>'}
     else{busy=false;$('send').textContent='Send my story';$('problems').innerHTML=r.errors.map(function(e){return '<div>⚠ '+esc(e.message)+' '+esc(e.fix||'')+'</div>'}).join('')}

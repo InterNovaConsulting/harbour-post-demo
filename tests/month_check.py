@@ -28,7 +28,7 @@ def run(b,tag,vw,vh,touch):
     # --- public visitor
     check(txt('h1')=='Send a story' and pg.locator('nav [data-view=mine]').is_hidden(),tag+': visitor sees "Send a story" and no My stories tab')
     pg.goto(url+'#mine'); pg.wait_for_timeout(200); check('No access' in txt('main'),tag+': My stories by hash is closed to a visitor')
-    pg.goto(url+'#team'); pg.wait_for_timeout(200); check('No access' in txt('main'),tag+': Editorial team by hash is closed to a visitor')
+    pg.goto(url+'#team'); pg.wait_for_timeout(200); check('No access' in txt('main'),tag+': Stories by hash is closed to a visitor')
     pg.goto(url+'#form'); pg.wait_for_timeout(200)
     # --- contributor
     sign('C'); check(txt('h1')=='Send a story' and pg.input_value('#f-name')=='Aoife Bell' and pg.input_value('#f-email')=='aoife.bell@example.com','%s: contributor signs in, form is prefilled'%tag)
@@ -73,21 +73,21 @@ def run(b,tag,vw,vh,touch):
     # the contributor sees withdrawn stories grouped for the editor
     tap('[data-tab=declined]'); check('Withdrawn by the writer' in txt('#declined-list'),tag+': editor sees the withdrawn story under its own heading'); shot('08-withdrawn-editor')
     # issue board
-    tap('[data-tab=issues]'); tap('[data-iss=jan-2027]'); check('6 of 6 pages' in txt('#issue-body') and 'Ready to send' in txt('#issue-body'),tag+': January is full and Ready to send')
+    tap('nav [data-view=newsletters]'); tap('[data-iss=jan-2027]'); check('6 of 6 pages' in txt('#issue-body') and 'Ready to send' in txt('#issue-body'),tag+': January is full and Ready to send')
     # take a story out of the issue: reason required
     tap('#issue-body .story-row[data-ref="HP-202612-0013"] summary'); tap('.story-row[open] [data-mode=pull-changes]'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('Please give a reason' in txt('#issue-body'),tag+': taking a story out needs a reason'); shot('09-pull')
-    pg.fill('#nt-HP-202612-0013','Please add the date of the second collection'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('out of January 2027 issue' in txt('#issue-body') and '5.25 of 6 pages' in txt('#issue-body'),tag+': it leaves the issue and the page says what changed')
-    tap('[data-tab=inbox]'); check('Changes asked' in txt('#list .story-row[data-ref="HP-202612-0013"]'),tag+': the writer has it as Changes asked')
-    tap('[data-tab=issues]'); tap('[data-sendiss]'); check('Sent to the client team on 12 Dec 2026' in txt('#issue-body'),tag+': issue sent, locked, dated UK style'); shot('10-sent')
+    pg.fill('#nt-HP-202612-0013','Please add the date of the second collection'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('out of January 2027 newsletter' in txt('#issue-body') and '5.25 of 6 pages' in txt('#issue-body'),tag+': it leaves the newsletter and the page says what changed')
+    tap('nav [data-view=team]'); check('Changes asked' in txt('#list .story-row[data-ref="HP-202612-0013"]'),tag+': the writer has it as Changes asked')
+    tap('nav [data-view=newsletters]'); tap('[data-sendiss]'); check('Sent to the client team on 12 Dec 2026' in txt('#issue-body'),tag+': newsletter sent, locked, dated UK style'); shot('10-sent')
     # --- client asks for a change on the issue
     sign('K'); tap('nav [data-view=client]')
-    check(pg.locator('[data-iss-ok]').is_disabled() and 'still need your answer' in txt('#client-issue'),tag+': Approve issue before answering is off and says why, beside it')
-    tap('[data-iss-ask]'); tap('#f-issue-ask button[type=submit]'); check('Please say what should change' in txt('#client-issue'),tag+': an issue change needs a reason')
+    check(pg.locator('[data-iss-ok]').is_disabled() and 'still need your answer' in txt('#client-issue'),tag+': Approve newsletter before answering is off and says why, beside it')
+    tap('[data-iss-ask]'); tap('#f-issue-ask button[type=submit]'); check('Please say what should change' in txt('#client-issue'),tag+': a newsletter change needs a reason')
     pg.fill('#ia-text','Move the lifeboat story to the front'); tap('#f-issue-ask button[type=submit]'); pg.wait_for_timeout(150)
     check('is still being put together' in txt('#client-intro') and 'Move the lifeboat' in txt('#client-intro'),tag+': change goes back to the editor with the note'); shot('11-client-change')
     # --- editor: sees the note, sends again, client takes back
-    sign('E'); tap('nav [data-view=team]'); check('asked for a change' in txt('#needs'),tag+': editor is told in What needs you'); tap('[data-tab=issues]')
-    check('Move the lifeboat story' in txt('#issue-body'),tag+': the issue card shows the client note')
+    sign('E'); tap('nav [data-view=team]'); check('asked for a change' in txt('#needs'),tag+': editor is told in What needs you'); tap('nav [data-view=newsletters]')
+    check('Move the lifeboat story' in txt('#issue-body'),tag+': the newsletter card shows the client note')
     tap('[data-sendiss]'); tap('[data-tb]'); tap('#f-takeback button[type=submit]'); check('Please give a reason' in txt('#issue-body'),tag+': take back needs a reason')
     pg.fill('#tb-reason','Changing the order of stories'); tap('#f-takeback button[type=submit]'); check('Taken back from the client' in txt('#issue-body') and 'Open' not in ''  ,tag+': taken back and says so'); shot('12-taken-back')
     # reorder via grip menu, then resend
@@ -96,9 +96,9 @@ def run(b,tag,vw,vh,touch):
     tap('[data-sendiss]'); sign('K'); tap('nav [data-view=client]')
     n=pg.locator('#client-list [data-ok]').count()
     for _ in range(n): tap('#client-list [data-ok]')
-    check('All stories approved' in txt('#client-intro'),tag+': client approves every story'); tap('[data-iss-ok]'); check('Approved by' in txt('#client-issue') and 'locked' in txt('#client-issue'),tag+': client approves the issue and it locks'); shot('13-approved')
-    sign('E'); tap('nav [data-view=team]'); tap('[data-tab=issues]'); tap('[data-publish]'); tap('[data-pubgo]'); pg.wait_for_timeout(150)
-    check('Published on 12 Dec 2026' in txt('#issue-body') and 'February 2027 issue is now taking stories' in txt('#issue-body'),tag+': published, and the next issue opens by itself'); shot('14-published')
+    check('All stories approved' in txt('#client-intro'),tag+': client approves every story'); tap('[data-iss-ok]'); check('Approved by' in txt('#client-issue') and 'locked' in txt('#client-issue'),tag+': client approves the newsletter and it locks'); shot('13-approved')
+    sign('E'); tap('nav [data-view=team]'); tap('nav [data-view=newsletters]'); tap('[data-publish]'); tap('[data-pubgo]'); pg.wait_for_timeout(150)
+    check('Published on 12 Dec 2026' in txt('#issue-body') and 'February 2027 newsletter is now taking stories' in txt('#issue-body'),tag+': published, and the next newsletter opens by itself'); shot('14-published')
     tap('[data-iss=feb-2027]'); check('Taking stories' in txt('#issue-body'),tag+': February now takes stories')
     # --- contributor sees it finish
     sign('C'); tap('nav [data-view=mine]'); check('Published' in txt('#mine-body') and 'In progress (1)' in txt('#mine-body') and 'Finished (5)' in txt('#mine-body'),tag+': the writer sees the story as Published, under Finished'); shot('15-mine-end')

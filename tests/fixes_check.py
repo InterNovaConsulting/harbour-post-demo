@@ -27,7 +27,7 @@ with sync_playwright() as p:
         check(pg.locator('[data-urole="tess.orr@example.com"]:checked').count()==2 and 'Invitation sent' in pg.inner_text('#u-body'),name+': invite with two ticked roles gives a person with both')
         check(pg.locator('#f-invite select').count()==0 and pg.locator('#f-invite input[name=irole]').count()==3,name+': invite form has role checkboxes, no dropdown')
         # 5. stage pill agrees with the risk sentence
-        sign(pg,MAREN); pg.click('nav [data-view=team]'); pg.click('[data-tab=issues]'); pg.click('[data-iss=jan-2027]')
+        sign(pg,MAREN); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-iss=jan-2027]')
         card=pg.inner_text('#issue-body .issuebox'); check('Taking stories' in card and 'pages still need stories' in card and 'Ready to send' not in card,name+': pages empty: pill says Taking stories next to the risk sentence')
         pg.click('.drow[data-ref="HP-202612-0001"] .story-row summary'); pg.wait_for_timeout(150)
         # 2. over-space confirmation: set planned space to 6 pages for one story
@@ -53,12 +53,12 @@ with sync_playwright() as p:
         check(pg.locator('[data-tb]').count()==0 and pg.locator('.grip').count()==4,name+': grips and editing are back')
         pg.click('[data-sendiss]'); pg.wait_for_timeout(100)
         pg.click('.drow[data-ref="HP-202612-0001"] .story-row summary') if pg.locator('.drow[data-ref="HP-202612-0001"] .story-row[open]').count()==0 else None
-        check('Use Take back from client on the issue card' in pg.inner_text('#issue-body'),name+': locked text points to the Take back action')
+        check('Use Take back from client on the newsletter card' in pg.inner_text('#issue-body'),name+': locked text points to the Take back action')
         # 4. published issue
         pg.click('[data-iss=dec-2026]'); pg.wait_for_timeout(150)
-        card=pg.inner_text('#issue-body .issuebox'); check('Published on 2 Dec 2026' in card and 'Publish date' not in card and 'Planned publish date' not in card,name+': published issue shows the real date only')
+        card=pg.inner_text('#issue-body .issuebox'); check('Published on 2 Dec 2026' in card and 'Publish date' not in card and 'Planned publish date' not in card,name+': published newsletter shows the real date only')
         pg.click('[data-iss=feb-2027]'); pg.wait_for_timeout(150)
-        check('Planned publish date:' in pg.inner_text('#issue-body .issuebox'),name+': unpublished issue says Planned publish date')
+        check('Planned publish date:' in pg.inner_text('#issue-body .issuebox'),name+': unpublished newsletter says Planned publish date')
         pg.close()
     b.close()
 print('FAILS:',fails); sys.exit(1 if fails else 0)

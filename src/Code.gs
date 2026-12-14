@@ -19,9 +19,9 @@ var TABS = {
 var SUB_HEADERS = ['Ref', 'Token', 'Submitted', 'Name', 'Email', 'Title', 'Story', 'Status', 'Photos', 'PhotoFlags', 'PossibleRepeatOf', 'FolderUrl', 'PhotosJson', 'ClientAnswer', 'ClientComment', 'ClientAnswerWhen', 'ClientAnswerBy', 'IssueId', 'Section', 'Pages', 'StoryOrder', 'DecisionNote', 'FlagsChecked'];
 var ISSUE_HEADERS = ['Id', 'Name', 'Label', 'Short', 'StoryDeadline', 'ClientApprovalDue', 'PublishDate', 'Pages', 'State', 'PublishedOn', 'SentOn', 'IssueAnswer', 'IssueComment', 'IssueAnswerWhen', 'IssueAnswerBy'];
 var FIRST_ISSUES = [
-  ['dec-2026', 'December 2026 issue', 'December 2026', 'Dec 2026', '2026-11-20', '2026-11-24', '2026-12-02', 6, 'Published', '2026-12-02', '', 'approved', '', '2026-11-24T10:00:00Z', 'Jonas Pike'],
-  ['jan-2027', 'January 2027 issue', 'January 2027', 'Jan 2027', '2026-12-18', '2026-12-22', '2027-01-02', 6, 'Open', '', '', '', '', '', ''],
-  ['feb-2027', 'February 2027 issue', 'February 2027', 'Feb 2027', '2027-01-15', '2027-01-19', '2027-02-01', 6, 'Planned', '', '', '', '', '', '']
+  ['dec-2026', 'December 2026 newsletter', 'December 2026', 'Dec 2026', '2026-11-20', '2026-11-24', '2026-12-02', 6, 'Published', '2026-12-02', '', 'approved', '', '2026-11-24T10:00:00Z', 'Jonas Pike'],
+  ['jan-2027', 'January 2027 newsletter', 'January 2027', 'Jan 2027', '2026-12-18', '2026-12-22', '2027-01-02', 6, 'Open', '', '', '', '', '', ''],
+  ['feb-2027', 'February 2027 newsletter', 'February 2027', 'Feb 2027', '2027-01-15', '2027-01-19', '2027-02-01', 6, 'Planned', '', '', '', '', '', '']
 ];
 var USER_HEADERS = ['Name', 'Email', 'Role', 'Status', 'LastActive'];
 var LOG_HEADERS = ['When', 'Ref', 'Who', 'From', 'To', 'Note'];
@@ -98,13 +98,13 @@ function publicSettings_() {
   return getSettings_();
 }
 
-/** Called from the form. payload = { token, name, email, title, story, namesReread, photos:[{name,mime,size,width,height,sharpness,caption,credit,names,consent,blurConfirmed,data(base64)}] } */
+/** Called from the form. payload = { token, name, email, title, story, namesReread, photos:[{name,mime,size,width,height,sharpness,caption,credit,people,names,data(base64)}]; people is 'none' or 'agreed' and is required for every photo } */
 function submitStory(payload) {
   var settings = getSettings_();
   var form = {
     name: payload.name, email: payload.email, title: payload.title, story: payload.story, namesReread: !!payload.namesReread,
     photos: (payload.photos || []).map(function (p) {
-      return { name: p.name, mime: p.mime, size: p.size, width: p.width, height: p.height, sharpness: p.sharpness, caption: p.caption, names: p.names, credit: p.credit, consent: !!p.consent, blurConfirmed: !!p.blurConfirmed };
+      return { name: p.name, mime: p.mime, size: p.size, width: p.width, height: p.height, sharpness: p.sharpness, caption: p.caption, names: p.names, credit: p.credit, people: p.people };
     })
   };
   var check = HP.checkForm(form, settings);
@@ -129,7 +129,7 @@ function submitStory(payload) {
     (payload.photos || []).forEach(function (p, n) {
       var blob = Utilities.newBlob(Utilities.base64Decode(p.data), p.mime, (n + 1) + '-' + HP.safeFolderName(p.name));
       folder.createFile(blob);
-      meta.push({ name: p.name, width: p.width, height: p.height, sharpness: p.sharpness, caption: p.caption, names: HP.parseNames(p.names).join(', '), credit: HP.clean(p.credit), consent: !!p.consent, blurConfirmed: !!p.blurConfirmed });
+      meta.push({ name: p.name, width: p.width, height: p.height, sharpness: p.sharpness, caption: p.caption, people: p.people, names: p.people === 'none' ? 'No people' : HP.parseNames(p.names).join(', '), credit: HP.clean(p.credit), consent: p.people === 'agreed' });
     });
     var flags = check.flags.join('; ');
     sh.appendRow([ref, payload.token, now, HP.safeCell(HP.clean(form.name)), HP.safeCell(HP.clean(form.email)), HP.safeCell(HP.clean(form.title)), HP.safeCell(form.story),
@@ -205,7 +205,7 @@ function setClientAnswer(ref, answer, comment) {
   return locked_(function () {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
     var is = issues_().filter(function (i) { return i.id === f.sub.issueId; })[0];
-    if (!is || (is.state !== 'Open' && is.state !== 'Sent for approval')) return { ok: false, message: 'This issue is locked.', fix: '' };
+    if (!is || (is.state !== 'Open' && is.state !== 'Sent for approval')) return { ok: false, message: 'This newsletter is locked.', fix: '' };
     var res = HP.setClientAnswer(f.sub, answer, comment, who_(), new Date().toISOString());
     if (!res.ok) return res;
     writeSub_(f.sub, 0); return { ok: true };
@@ -218,7 +218,7 @@ function clearClientAnswer(ref) {
   return locked_(function () {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
     var is = issues_().filter(function (i) { return i.id === f.sub.issueId; })[0];
-    if (!is || (is.state !== 'Open' && is.state !== 'Sent for approval')) return { ok: false, message: 'This issue is locked.', fix: '' };
+    if (!is || (is.state !== 'Open' && is.state !== 'Sent for approval')) return { ok: false, message: 'This newsletter is locked.', fix: '' };
     var res = HP.clearClientAnswer(f.sub, who_(), new Date().toISOString());
     if (!res.ok) return res;
     writeSub_(f.sub, 0); return { ok: true };
@@ -234,7 +234,6 @@ function decide(ref, action, arg, opts) {
     var pick = function (id) { return list.filter(function (i) { return i.id === id; })[0]; };
     if (action === 'review') res = HP.openForReview(sub, who_(), now);
     else if (action === 'accept') res = HP.acceptStory(sub, pick(arg), f.all, who_(), now, opts && { category: opts.category, pages: opts.pages });
-    else if (action === 'flags') res = HP.resolveFlags(sub, who_(), now);
     else if (action === 'changes') res = HP.askChanges(sub, arg, who_(), now);
     else if (action === 'decline') res = HP.declineStory(sub, arg, who_(), now);
     else if (action === 'move') res = HP.moveStory(sub, pick(arg), pick(sub.issueId), f.all, who_(), now);
@@ -264,7 +263,7 @@ function moveInOrder(ref, dir) {
   require_('team');
   return locked_(function () {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
-    if (!HP.issueEditable(list_(f.sub.issueId))) return { ok: false, message: 'This issue is locked.', fix: '' };
+    if (!HP.issueEditable(list_(f.sub.issueId))) return { ok: false, message: 'This newsletter is locked.', fix: '' };
     var r = HP.moveInOrder(f.all, f.sub.issueId, sections_(), ref, dir < 0 ? -1 : 1); if (!r.ok) return r;
     f.all.forEach(function (s) { if (s.issueId === f.sub.issueId && s.status === 'Accepted') writeSub_(s, 0); });
     return { ok: true };
@@ -274,7 +273,7 @@ function moveInOrder(ref, dir) {
 function updateIssue(issueId, ch) {
   require_('admin');
   return locked_(function () {
-    var is = list_(issueId); if (!is) return { ok: false, message: 'No such issue.' };
+    var is = list_(issueId); if (!is) return { ok: false, message: 'No such newsletter.' };
     var r = HP.updateIssue(is, ch, issues_(), new Date().toISOString().slice(0, 10)); if (!r.ok) return r;
     var sh = sheet_(TABS.issues), rows = sh.getDataRange().getValues(), i;
     for (i = 1; i < rows.length; i++) if (rows[i][0] === issueId) sh.getRange(i + 1, 5, 1, 4).setValues([[is.deadline, is.approvalDue, is.publishDate, is.pages]]);
@@ -284,7 +283,7 @@ function updateIssue(issueId, ch) {
 function sendIssueForApproval(issueId) {
   require_('team');
   return locked_(function () {
-    var is = list_(issueId); if (!is) return { ok: false, message: 'No such issue.' };
+    var is = list_(issueId); if (!is) return { ok: false, message: 'No such newsletter.' };
     var all = allSubs_(), r = HP.sendIssueForApproval(is, all, who_(), new Date().toISOString()); if (!r.ok) return r;
     writeIssue_(is); HP.inIssue(all, issueId).forEach(function (s) { writeSub_(s, 0); });
     sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', 'Sent ' + is.name + ' for approval']); return { ok: true };
@@ -294,7 +293,7 @@ function sendIssueForApproval(issueId) {
 function takeBackFromClient(issueId, reason) {
   require_('team');
   return locked_(function () {
-    var is = list_(issueId); if (!is) return { ok: false, message: 'No such issue.' };
+    var is = list_(issueId); if (!is) return { ok: false, message: 'No such newsletter.' };
     var r = HP.takeBackFromClient(is, reason, who_(), new Date().toISOString()); if (!r.ok) return r;
     writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': taken back from the client. ' + HP.safeCell(is.takenBack.reason)]); return { ok: true };
   });
@@ -303,7 +302,7 @@ function takeBackFromClient(issueId, reason) {
 function answerIssue(issueId, answer, comment) {
   if (!isClientOnly_()) throw new Error('Only the client team can answer.');
   return locked_(function () {
-    var is = list_(issueId); if (!is) return { ok: false, message: 'No such issue.' };
+    var is = list_(issueId); if (!is) return { ok: false, message: 'No such newsletter.' };
     var r = HP.answerIssue(is, answer, comment, who_(), new Date().toISOString(), allSubs_()); if (!r.ok) return r;
     writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': ' + (answer === 'approved' ? 'approved and locked' : 'client asked for a change: ' + HP.safeCell(HP.clean(comment)))]); return { ok: true };
   });
@@ -311,7 +310,7 @@ function answerIssue(issueId, answer, comment) {
 function publishIssue(issueId, publishDate) {
   require_('team');
   return locked_(function () {
-    var is = list_(issueId); if (!is) return { ok: false, message: 'No such issue.' };
+    var is = list_(issueId); if (!is) return { ok: false, message: 'No such newsletter.' };
     var r = HP.publishIssue(is, (publishDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00Z'); if (!r.ok) return r;
     writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': published']); return { ok: true };
   });

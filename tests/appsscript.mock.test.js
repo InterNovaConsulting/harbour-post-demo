@@ -26,7 +26,7 @@ function world(email) {
 }
 
 const goodPayload = (over) => Object.assign({ token: 'token-12345678', name: 'Ann Lee', email: 'ann@example.com', title: 'Pier lights', story: Array(50).fill('word').join(' '), namesReread: true,
-  photos: [{ name: 'a.jpg', mime: 'image/jpeg', size: 1000, width: 1600, height: 1000, sharpness: 300, caption: 'Lights', credit: 'Ann Lee', consent: true, names: 'Ann Lee', data: Buffer.from('x').toString('base64') }] }, over || {});
+  photos: [{ name: 'a.jpg', mime: 'image/jpeg', size: 1000, width: 1600, height: 1000, sharpness: 300, caption: 'Lights', credit: 'Ann Lee', people: 'agreed', names: 'Ann Lee', data: Buffer.from('x').toString('base64') }] }, over || {});
 
 const email = { value: 'maren.holt@example.com' };
 const W = world(email), C = W.ctx;
@@ -43,11 +43,17 @@ t('submit: same token twice does not save twice (double click)', () => {
 t('submit: server re-checks and refuses a bad story', () => {
   const r = C.submitStory(goodPayload({ token: 'token-aaaaaaaa', story: 'short' })); assert(!r.ok && r.errors.length); assert.strictEqual(W.tabs.first.rows.length, 2);
 });
-t('submit: unconfirmed blur is refused, confirmed blur is saved and flagged', () => {
+t('submit: a blurry photo is refused, with or without the old "meant to look this way" tick', () => {
   const p = goodPayload({ token: 'token-bbbbbbbb' }); p.photos[0].sharpness = 3;
-  assert(!C.submitStory(p).ok);
-  p.photos[0].blurConfirmed = true; const r = C.submitStory(p); assert(r.ok);
-  const row = W.tabs.first.rows[W.tabs.first.rows.length - 1]; assert(/soft look/.test(row[9]));
+  assert(!C.submitStory(p).ok); p.photos[0].blurConfirmed = true; assert(!C.submitStory(p).ok); assert.strictEqual(W.tabs.first.rows.length, 2);
+});
+t('submit: a direct submission with no answer about people, or a consent tick alone, is refused', () => {
+  const n = W.tabs.first.rows.length;
+  const a = goodPayload({ token: 'token-cccccccc' }); delete a.photos[0].people; a.photos[0].consent = true; const r = C.submitStory(a); assert(!r.ok && r.errors.some(e => e.code === 'people'));
+  const b = goodPayload({ token: 'token-dddddddd' }); b.photos[0].people = 'agreed'; b.photos[0].names = ''; assert(!C.submitStory(b).ok);
+  assert.strictEqual(W.tabs.first.rows.length, n);
+  const c = goodPayload({ token: 'token-eeeeeeee' }); c.photos[0].people = 'none'; c.photos[0].names = ''; assert(C.submitStory(c).ok);
+  const row = W.tabs.first.rows[W.tabs.first.rows.length - 1]; assert(/"people":"none"/.test(row[12]) && /No people/.test(row[12]));
 });
 t('submit: missing token is refused', () => assert(!C.submitStory(goodPayload({ token: '' })).ok));
 t('submit: formula text in the title is defused in the sheet', () => {
@@ -81,7 +87,7 @@ t('decide: a new story goes to review, then is accepted for an issue, and is log
   const ref = C.listForTeam()[0].ref;
   assert(C.decide(ref, 'review').ok); assert.strictEqual(subRow(ref)[7], 'In review');
   assert(C.decide(ref, 'accept', 'jan-2027').ok); const r = subRow(ref); assert.strictEqual(r[7], 'Accepted'); assert.strictEqual(r[17], 'jan-2027');
-  assert.strictEqual(lastLog()[2], 'maren.holt@example.com'); assert.strictEqual(lastLog()[4], 'Accepted'); assert(/Accepted for January 2027 issue/.test(lastLog()[5]));
+  assert.strictEqual(lastLog()[2], 'maren.holt@example.com'); assert.strictEqual(lastLog()[4], 'Accepted'); assert(/Accepted for January 2027 newsletter/.test(lastLog()[5]));
 });
 t('decide: bad actions, a decided story, an unknown issue and an unknown ref are refused', () => {
   const ref = C.listForTeam()[0].ref; assert(!C.decide(ref, 'accept', 'feb-2027').ok); assert(!C.decide(ref, 'bogus', '').ok); assert(!C.decide('HP-nope', 'review').ok);
