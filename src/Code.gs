@@ -225,7 +225,7 @@ function clearClientAnswer(ref) {
   });
 }
 
-/** Editor decisions. action: 'review', 'accept' (arg = issue id), 'changes' (arg = note), 'decline' (arg = reason), 'move' (arg = issue id). */
+/** Editor decisions. action: 'review', 'accept' (arg = issue id), 'changes' (arg = note), 'decline' (arg = reason), 'move' (arg = issue id), 'reopen' (a declined story goes back to New), 'pull' (arg = reason, opts.mode = 'inbox' or 'changes': takes an accepted story out of an open issue). */
 function decide(ref, action, arg, opts) {
   require_('team');
   return locked_(function () {
@@ -238,6 +238,8 @@ function decide(ref, action, arg, opts) {
     else if (action === 'changes') res = HP.askChanges(sub, arg, who_(), now);
     else if (action === 'decline') res = HP.declineStory(sub, arg, who_(), now);
     else if (action === 'move') res = HP.moveStory(sub, pick(arg), pick(sub.issueId), f.all, who_(), now);
+    else if (action === 'reopen') res = HP.reopenStory(sub, who_(), now);
+    else if (action === 'pull') res = HP.pullFromIssue(sub, pick(sub.issueId), opts && opts.mode, arg, who_(), now);
     else res = { ok: false, message: 'Unknown action.' };
     if (!res.ok) return res;
     writeSub_(sub, 0); return { ok: true };
@@ -322,6 +324,15 @@ function resendStory(ref, token, title, story) {
     var sh = sheet_(TABS.subs), rows = sh.getDataRange().getValues(), i;
     for (i = 1; i < rows.length; i++) if (rows[i][0] === ref) sh.getRange(i + 1, 6, 1, 2).setValues([[HP.safeCell(sub.title), HP.safeCell(sub.story)]]);
     writeSub_(sub, 0); return { ok: true };
+  });
+}
+
+/** The writer takes a story back before it is accepted. Same private link as resendStory. */
+function withdrawStory(ref, token) {
+  return locked_(function () {
+    var f = findSub_(ref); if (!f || !token || f.sub.token !== token) return { ok: false, message: 'This link is not in use.', fix: '' };
+    var r = HP.withdrawStory(f.sub, f.sub.name, new Date().toISOString()); if (!r.ok) return r;
+    writeSub_(f.sub, 0); return { ok: true };
   });
 }
 

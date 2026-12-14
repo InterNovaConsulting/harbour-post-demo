@@ -34,7 +34,7 @@ with sync_playwright() as p:
             check(all(tbl) and tbl,name+': admin issue names do not break inside a word')
             check(pg.locator('#f-edit').count()==1,name+': admin can change an issue')
             pg.fill('#e-dl','20/12/2026'); pg.fill('#e-pg','8'); pg.click('#f-edit button[type=submit]')
-            check('has been updated' in pg.inner_text('#a-body'),name+': admin edits an issue deadline and pages')
+            check('Saved ' in pg.inner_text('#a-body') and 'pages 6 to' in pg.inner_text('#a-body'),name+': admin edits an issue deadline and pages, and the save says what changed')
             pg.select_option('#e-iss',index=0); pg.fill('#e-dl','01/01/2020'); pg.click('#f-edit button[type=submit]')
             check('Fix:' in pg.inner_text('#a-body') or 'Problem' in pg.inner_text('#a-body'),name+': a bad issue date shows Problem and Fix')
         # users: last Admin / last client user
@@ -194,7 +194,7 @@ with sync_playwright() as p:
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(); pg.goto(url); pg.click('#staff-link')
     o=[x.strip() for x in pg.locator('#signin-user option').all_inner_texts()]
-    check(o==['Choose a role','Admin','Editor','Client team','Admin + Editor'],'sign-in picker lists roles only, no removed-user option %s'%o)
+    check(o==['Choose a role','Contributor','Admin','Editor','Client team','Admin + Editor'],'sign-in picker lists roles only, no removed-user option %s'%o)
     check('pick a role to see what that person can see and do' in pg.inner_text('#view-signin') and 'everyone signs in with their own account' in pg.inner_text('#view-signin'),'sign-in hint is shown above the picker')
     check(not any(n in ' '.join(o) for n in ['Ilse','Maren','Jonas','Priya','Noor']),'no person names in the picker')
     pg.select_option('#signin-user',label='Editor'); pg.click('#signin-go')

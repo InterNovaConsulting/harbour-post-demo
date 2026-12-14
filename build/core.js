@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var STATUSES = ['New', 'In review', 'Changes asked', 'Accepted', 'Declined'];
+  var STATUSES = ['New', 'In review', 'Changes asked', 'Accepted', 'Declined', 'Withdrawn'];
   var ISSUE_STATES = ['Planned', 'Open', 'Sent for approval', 'Approved', 'Published'];
 
   // Sharpness is the variance of a Laplacian on a grey image at most 512 px wide.
@@ -329,6 +329,7 @@
   // Each section belongs to the roles listed. The Send a story page is open to people who are not signed in (they count as Contributor).
   var VIEW_ACCESS = {
     form: ['Contributor'],
+    mine: ['Contributor'],
     writer: ROLES.slice(),
     team: ['Editor'],
     client: ['Client team'],
@@ -344,7 +345,7 @@
   }
   // The table shown on the Users and access page.
   var ROLE_TABLE = [
-    { role: 'Contributor', signIn: 'No sign-in', sees: 'Send a story, and their own stories only', does: 'Send a story with photos' },
+    { role: 'Contributor', signIn: 'Optional. Sign in to see your own stories', sees: 'Send a story, and My stories (their own stories only)', does: 'Send a story with photos, change a story the editor sent back, withdraw a story before it is accepted' },
     { role: 'Editor', signIn: 'Google sign-in', sees: 'Editorial team (Inbox, Issues, Declined), Reports', does: 'Decide on each story, plan the issues. Cannot send stories' },
     { role: 'Client team', signIn: 'Google sign-in', sees: 'Issue to approve, Published issues', does: 'Approve or ask for a change' },
     { role: 'Admin', signIn: 'Google sign-in', sees: 'Users and access, Admin (Issues and deadlines, Checks)', does: 'Set up issues, checks and users' }
@@ -443,7 +444,7 @@
   // One line for the top of the Issues tab.
   function issueLine(issue, subs, todayIso) {
     var sm = issueSummary(issue, subs), d = daysBetween(todayIso, issue.deadline);
-    return sm.acceptedCount + ' ' + (sm.acceptedCount === 1 ? 'story' : 'stories') + ' accepted, ' + fmtPages(sm.planned) + ' of ' + fmtPages(issue.pages) + ' pages, deadline ' + dayMonth(issue.deadline) + ' (' + daysWord(d) + ')';
+    return sm.acceptedCount + ' ' + (sm.acceptedCount === 1 ? 'story' : 'stories') + ' accepted, ' + fmtPages(sm.planned) + ' of ' + fmtPages(issue.pages) + ' pages, deadline ' + dayMonth(issue.deadline) + ' ' + issue.deadline.slice(0, 4) + ' (' + daysWord(d) + ')';
   }
   function issueHeadline(issue, subs, todayIso) { return (issue.label || issue.short || issue.name) + ': ' + issueLine(issue, subs, todayIso); }
   // One place that counts the Inbox. Every tab, list and report takes its numbers from here.
@@ -545,6 +546,48 @@
     sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null;
     logIt(sub, sub.name, whenIso, 'Changes asked', 'New', 'Writer sent a new version'); return { ok: true };
   }
+  // An editor reopens a declined story. It goes back to the Inbox as New.
+  function reopenStory(sub, who, whenIso) {
+    if (sub.status !== 'Declined') return { ok: false, message: 'Only a declined story can be reopened.', fix: '' };
+    sub.status = 'New'; sub.declineReason = ''; sub.reviewer = null;
+    logIt(sub, who, whenIso, 'Declined', 'New', 'Reopened by the editor. It is back in the Inbox'); return { ok: true };
+  }
+  // The writer can take a story back until it is accepted.
+  function canWithdraw(sub) { return sub.status === 'New' || sub.status === 'In review' || sub.status === 'Changes asked'; }
+  function withdrawStory(sub, who, whenIso) {
+    if (!canWithdraw(sub)) return { ok: false, message: sub.status === 'Accepted' ? 'This story is already accepted.' : 'This story cannot be withdrawn.', fix: sub.status === 'Accepted' ? 'Fix: ask the editor to take it out of the issue.' : '' };
+    var from = sub.status; sub.status = 'Withdrawn'; sub.reviewer = null; sub.writerNote = '';
+    logIt(sub, who, whenIso, from, 'Withdrawn', 'Withdrawn by the writer'); return { ok: true };
+  }
+  // An accepted story that is not right for its issue (for example the client asked for a change). mode is 'inbox' or 'changes'. A reason is needed.
+  function pullFromIssue(sub, issue, mode, reason, who, whenIso) {
+    var n = clean(reason);
+    if (sub.status !== 'Accepted') return { ok: false, message: 'Only an accepted story can be taken out of an issue.', fix: '' };
+    if (!issueEditable(issue)) return { ok: false, message: (issue ? issue.name : 'This issue') + ' is locked.', fix: 'Fix: take the issue back from the client first.' };
+    if (!n) return { ok: false, message: 'Please give a reason.', fix: 'Fix: type a short note, for example "The caption needs the date".' };
+    if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'Fix: keep it under 500 characters.' };
+    if (mode !== 'inbox' && mode !== 'changes') return { ok: false, message: 'Unknown choice.', fix: '' };
+    sub.issueId = null; sub.order = null; sub.clientAnswer = null; sub.flagsChecked = false;
+    if (mode === 'changes') { sub.status = 'Changes asked'; sub.writerNote = n; logIt(sub, who, whenIso, 'Accepted', 'Changes asked', 'Taken out of ' + issue.name + ' and the writer asked for changes: ' + n); }
+    else { sub.status = 'New'; logIt(sub, who, whenIso, 'Accepted', 'New', 'Taken out of ' + issue.name + ' and sent back to the Inbox: ' + n); }
+    return { ok: true };
+  }
+  // What the writer sees: plain words, and whether the story is still in progress or finished.
+  function writerStatus(sub, issues) {
+    var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
+    switch (sub.status) {
+      case 'New': return { label: 'Received', group: 'progress', note: 'The editor has your story and has not read it yet.' };
+      case 'In review': return { label: 'Being read', group: 'progress', note: 'An editor is reading your story now.' };
+      case 'Changes asked': return { label: 'Needs your changes', group: 'progress', note: 'The editor asked you to change your story.' };
+      case 'Accepted':
+        if (i && i.state === 'Published') return { label: 'Published', group: 'finished', note: 'Your story was published in the ' + i.name + '.' };
+        return { label: 'Accepted', group: 'progress', note: 'Your story is accepted for the ' + (i ? i.name : 'next issue') + '. The client team approves it before it goes out.' };
+      case 'Declined': return { label: 'Declined', group: 'finished', note: 'The editor did not use this story.' };
+      case 'Withdrawn': return { label: 'Withdrawn', group: 'finished', note: 'You took this story back. The editor no longer sees it in the Inbox.' };
+    }
+    return { label: sub.status, group: 'progress', note: '' };
+  }
+  function storiesOf(subs, email) { var e = clean(email).toLowerCase(); return subs.filter(function (s) { return clean(s.email).toLowerCase() === e; }).sort(function (a, b) { return a.submitted < b.submitted ? 1 : a.submitted > b.submitted ? -1 : 0; }); }
   function moveStory(sub, toIssue, fromIssue, subs, who, whenIso) {
     if (sub.status !== 'Accepted') return { ok: false, message: 'Only accepted stories can be moved.', fix: '' };
     if (!toIssue || toIssue.id === sub.issueId) return { ok: false, message: 'Pick a different issue.', fix: 'Fix: choose the issue to move the story to.' };
@@ -621,8 +664,8 @@
     logIt(sub, who, whenIso, '', '', 'Photo flags checked: consent confirmed with the contributor, soft photos looked at'); return { ok: true };
   }
   function sendIssueForApproval(issue, subs, who, whenIso) {
-    if (issue.state !== 'Open') return { ok: false, message: issue.state === 'Planned' ? 'This issue is not open yet.' : 'This issue has already been sent.', fix: '' };
-    if (!inIssue(subs, issue.id).length) return { ok: false, message: 'There are no accepted stories in this issue.', fix: 'Fix: accept at least one story from the Inbox.' };
+    if (!issueEditable(issue)) return { ok: false, message: 'This issue has already been sent.', fix: '' };
+    if (!inIssue(subs, issue.id).length) return { ok: false, message: 'There are no accepted stories in this issue.', fix: 'Fix: accept at least one story from the Inbox, then send the issue.' };
     var bl = issueBlockers(issue, subs);
     if (bl.length) return { ok: false, message: 'Not everything is settled yet.', fix: 'Fix: sort out each item in the list, then send again.', blockers: bl };
     issue.state = 'Sent for approval'; issue.sentOn = whenIso.slice(0, 10); issue.issueAnswer = null;
@@ -661,6 +704,12 @@
     if (!validIsoDate(String(whenIso).slice(0, 10))) return { ok: false, message: 'The publish date is not a valid date.', fix: 'Fix: type the date as dd/mm/yyyy, for example 02/01/2027.' };
     if (issue.state !== 'Approved') return { ok: false, message: 'Only an approved issue can be published.', fix: 'Fix: wait for the client team to approve it.' };
     issue.state = 'Published'; issue.publishedOn = whenIso.slice(0, 10); return { ok: true };
+  }
+  // When an issue goes out, the next planned issue starts taking stories by itself. Nobody has to click for it.
+  function openNextIssue(issues) {
+    var n = (issues || []).filter(function (i) { return i.state === 'Planned'; }).sort(function (a, b) { return a.deadline < b.deadline ? -1 : 1; })[0];
+    if (n && !(issues || []).some(function (i) { return i.state === 'Open'; })) { n.state = 'Open'; return n; }
+    return null;
   }
   // Pill words for an issue.
   // Stage shown on the issue card. An open issue with stories and nothing left to settle is Ready to send.
@@ -743,7 +792,7 @@
   function safeFolderName(s) { return clean(s).replace(/[\\\/:*?"<>|]/g, '-').slice(0, 80); }
 
   return {
-    STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, storyFlags: storyFlags, issueBlockers: issueBlockers, resolveFlags: resolveFlags, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, statusLabel: statusLabel, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, storyFlags: storyFlags, issueBlockers: issueBlockers, resolveFlags: resolveFlags, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     mergeSettings: mergeSettings, clean: clean, countWords: countWords,
     toGrey: toGrey, laplacianVariance: laplacianVariance, sharpnessScore: sharpnessScore,
     blurThreshold: blurThreshold, isBlurry: isBlurry, sharpnessWord: sharpnessWord, analysisSize: analysisSize,
