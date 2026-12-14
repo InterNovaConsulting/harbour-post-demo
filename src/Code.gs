@@ -30,12 +30,12 @@ var SETTING_ROWS = [
   ['minWidth', 800, 'Smallest photo width in pixels'],
   ['minHeight', 600, 'Smallest photo height in pixels'],
   ['strictness', 'normal', 'Blur check: relaxed, normal or strict'],
-  ['maxPhotos', 6, 'Most photos per story'],
+  ['maxPhotos', 6, 'Most photos per article'],
   ['maxFileMB', 10, 'Biggest photo in MB'],
-  ['minStoryWords', 40, 'Fewest words in a story'],
-  ['maxStoryWords', 600, 'Most words in a story'],
+  ['minStoryWords', 40, 'Fewest words in an article'],
+  ['maxStoryWords', 600, 'Most words in an article'],
   ['allowWords', '', 'Extra words that may be in capitals, comma separated'],
-  ['sections', 'Community news, Events, Clubs and groups, Notices', 'Story categories, in print order']
+  ['sections', 'Community news, Events, Clubs and groups, Notices', 'Article categories, in print order']
 ];
 // First users. The people who run setup() become the first Admin by editing this row, then use Users and access.
 var FIRST_USERS = [['Ilse Verhoeven', 'ilse.verhoeven@example.com', 'Admin', 'Active', '']];
@@ -174,11 +174,11 @@ function writeSub_(sub, logBefore) {
   (sub.log || []).slice(logBefore || 0).forEach(function (l) { sheet_(TABS.log).appendRow([l.when, sub.ref, l.who, l.from || '', l.to || '', HP.safeCell(l.note || '')]); });
 }
 function findSub_(ref) {
-  var all = allSubs_(), i; for (i = 0; i < all.length; i++) if (all[i].ref === ref) { all[i].log = []; all[i].writerNote = all[i].status === 'Changes asked' ? all[i].decisionNote : ''; return { sub: all[i], all: all }; }
+  var all = allSubs_(), i; for (i = 0; i < all.length; i++) if (all[i].ref === ref) { all[i].log = []; all[i].writerNote = all[i].status === 'Changes requested' ? all[i].decisionNote : ''; return { sub: all[i], all: all }; }
   return null;
 }
 function locked_(fn) { var lock = LockService.getScriptLock(); lock.waitLock(30000); try { return fn(); } finally { lock.releaseLock(); } }
-var NOT_FOUND_ = { ok: false, message: 'No story with that reference.' };
+var NOT_FOUND_ = { ok: false, message: 'No article with that reference.' };
 
 function listForTeam() {
   require_('team');
@@ -253,7 +253,7 @@ function setSectionAndPages(ref, category, pages) {
   return locked_(function () {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
     var sub = f.sub, is = list_(sub.issueId);
-    if (sub.status === 'Declined' || (sub.status === 'Accepted' && !HP.issueEditable(is))) return { ok: false, message: 'This story is locked.', fix: '' };
+    if (sub.status === 'Declined' || (sub.status === 'Accepted' && !HP.issueEditable(is))) return { ok: false, message: 'This article is locked.', fix: '' };
     if (category && sections_().indexOf(category) < 0) return { ok: false, message: 'Unknown category.', fix: 'Fix: choose a category from the list.' };
     var p = Math.round(Number(pages) * 4) / 4;
     if (pages !== '' && pages != null && !(p >= 0.25 && p <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Fix: type a number such as 1.5.' };
@@ -331,7 +331,7 @@ function publishIssue(issueId, publishDate) {
     writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': published']); return { ok: true };
   });
 }
-/** The writer's private link carries the story token. No sign-in. Only works while the story is in "Changes asked". */
+/** The writer's private link carries the story token. No sign-in. Only works while the story is in "Changes requested". */
 function resendStory(ref, token, title, story) {
   return locked_(function () {
     var f = findSub_(ref); if (!f || !token || f.sub.token !== token) return { ok: false, message: 'This link is not in use.', fix: '' };

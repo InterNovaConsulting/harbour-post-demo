@@ -34,8 +34,8 @@ def msg(pg): return pg.inner_text('#issue-body .okbox[role=status]') if pg.locat
 with sync_playwright() as p:
     b=p.chromium.launch()
     pg=b.new_page(viewport={'width':1280,'height':2200}); open_board(pg)
-    check(pg.locator('.drow .grip').count()==4 and 'Drag a story by its grip' in pg.inner_text('#issue-body'),'every story row has a grip and a hint explains it')
-    check(pg.locator('#view-team .storyform .pos,#view-team .storyform [data-up]').count()==0,'Story details has no position or arrows')
+    check(pg.locator('.drow .grip').count()==4 and 'Drag an article by its grip' in pg.inner_text('#issue-body'),'every article row has a grip and a hint explains it')
+    check(pg.locator('#view-team .storyform .pos,#view-team .storyform [data-up]').count()==0,'Article details has no position or arrows')
     start=board(pg); check([r for _,r in start]==['0012','0001','0004','0013'],'start order %s'%start)
     # drag across sections: Lifeboat (Events) to above the library (Community news)
     mouse_drag(pg,LIFE,LIB,above=False)
@@ -54,12 +54,12 @@ with sync_playwright() as p:
     # menu fallback
     pg.click('.drow[data-ref="%s"] .grip'%LIFE); pg.wait_for_timeout(100)
     items=[x.strip() for x in pg.locator('.gmenu button').all_inner_texts()]
-    check(items==['Move down','Move to category…'],'menu shows only what applies for the first story %s'%items)
+    check(items==['Move down','Move to category…'],'menu shows only what applies for the first article %s'%items)
     check(pg.evaluate("document.activeElement.textContent")=='Move down' and pg.get_attribute('.drow[data-ref="%s"] .grip'%LIFE,'aria-expanded')=='true','menu opens with focus inside and aria-expanded')
     pg.click('.gmenu [data-gdown]'); pg.wait_for_timeout(150)
     check(board(pg)[:2]==[['Community news','0012'],['Community news','0001']] and 'to 2nd in Community news.' in msg(pg),'menu: Move down')
     pg.click('.drow[data-ref="%s"] .grip'%LIFE); items=[x.strip() for x in pg.locator('.gmenu button').all_inner_texts()]
-    check(items==['Move up','Move to category…'],'menu for the last story offers Move up and Move to category %s'%items)
+    check(items==['Move up','Move to category…'],'menu for the last article offers Move up and Move to category %s'%items)
     pg.click('.gmenu [data-gsecs]'); sec=[x.strip() for x in pg.locator('.gmenu button').all_inner_texts()]
     check('Events' in sec and 'Community news' not in sec and sec[-1]=='Back','section list leaves out the current section %s'%sec)
     pg.click('.gmenu [data-gsec="Events"]'); pg.wait_for_timeout(150)

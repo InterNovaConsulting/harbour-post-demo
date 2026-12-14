@@ -4,18 +4,18 @@
 label{display:block;font-weight:600;margin-top:.8rem}input[type=text],input[type=email],textarea{width:100%;padding:.6rem;border:2px solid #7A8A93;border-radius:6px;font:inherit}
 .err{color:#9B2335;font-weight:600}.photo{border:1px solid #CBD3D6;padding:.8rem;margin:.8rem 0;border-radius:6px}button{font:inherit;padding:.7rem 1.2rem;min-height:44px}</style>
 <?!= include('Checks') ?></head><body>
-<h1>The Harbour Post: send us a story</h1>
-<p>Your photos are checked on your own device first. Only the finished story is sent.</p>
-<div id="closed" class="err" hidden>Fix: we are not taking stories right now. Please come back when the next issue opens.</div>
+<h1>The Harbour Post: send us an article</h1>
+<p>Your photos are checked on your own device first. Only the finished article is sent.</p>
+<div id="closed" class="err" hidden>Fix: we are not taking articles right now. Please come back when the next issue opens.</div>
 <label>Your name<input type="text" id="name"></label>
 <label>Your email (like name@example.com)<input type="email" id="email"></label>
-<label>Story title<input type="text" id="title" lang="en-GB" spellcheck="true"></label>
-<label>Story text<textarea id="story" rows="8" lang="en-GB" spellcheck="true"></textarea></label>
+<label>Article title<input type="text" id="title" lang="en-GB" spellcheck="true"></label>
+<label>Article text<textarea id="story" rows="8" lang="en-GB" spellcheck="true"></textarea></label>
 <label>Photos (JPEG or PNG)<input type="file" id="files" accept="image/jpeg,image/png,.heic,.heif" multiple></label>
 <div id="photos"></div>
 <label><input type="checkbox" id="reread"> I have re-read the names above and the spelling is right</label>
 <div id="problems" class="err" role="status"></div>
-<button id="send" disabled>Send my story</button>
+<button id="send" disabled>Send my article</button>
 <div id="done" hidden></div>
 <script>
 var S = HP.mergeSettings(<?!= JSON.stringify(settings) ?>), photos = [], busy = false, token = 't-' + Math.random().toString(36).slice(2) + Date.now();
@@ -58,9 +58,9 @@ $('send').addEventListener('click',function(){
   if(busy)return;busy=true;$('send').disabled=true;$('send').textContent='Sending...';
   var m=model();m.token=token;m.photos=photos.map(function(p){return {name:p.name,mime:p.mime,size:p.size,width:p.width,height:p.height,sharpness:p.sharpness,caption:p.caption,people:p.people,names:p.names,data:p.data}});
   google.script.run.withSuccessHandler(function(r){
-    if(r.ok){document.querySelector('button#send').hidden=true;$('done').hidden=false;$('done').innerHTML='<h2>Thank you. Your story is in.</h2><p>Your reference number is <b>'+esc(r.ref)+'</b>. Please keep it.</p>'}
-    else{busy=false;$('send').textContent='Send my story';$('problems').innerHTML=r.errors.map(function(e){return '<div>⚠ '+esc(e.message)+' '+esc(e.fix||'')+'</div>'}).join('')}
-  }).withFailureHandler(function(){busy=false;$('send').textContent='Send my story';$('problems').textContent='Problem: it did not send. Fix: check your connection and press Send again. You will not be sent twice.';refresh()}).submitStory(m);
+    if(r.ok){document.querySelector('button#send').hidden=true;$('done').hidden=false;$('done').innerHTML='<h2>Thank you. Your article is in.</h2><p>Your reference number is <b>'+esc(r.ref)+'</b>. Please keep it.</p>'}
+    else{busy=false;$('send').textContent='Send my article';$('problems').innerHTML=r.errors.map(function(e){return '<div>⚠ '+esc(e.message)+' '+esc(e.fix||'')+'</div>'}).join('')}
+  }).withFailureHandler(function(){busy=false;$('send').textContent='Send my article';$('problems').textContent='Problem: it did not send. Fix: check your connection and press Send again. You will not be sent twice.';refresh()}).submitStory(m);
 });
 refresh();
 </script></body></html>

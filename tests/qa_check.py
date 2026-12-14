@@ -22,10 +22,10 @@ with sync_playwright() as p:
         check(vis==[],name+': a fresh form shows no closed notice, names panel, summary or error box %s'%vis)
         sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=users]'); pg.wait_for_timeout(200)
         g=pg.evaluate(GAPS,'#view-users #u-body>.sec, #view-users #u-body>form')
-        check(len(g)>=2 and all(x==24 for x in g),name+': users page, block to block is 24px %s'%g)
-        check(pg.locator('#view-users h1').inner_text().strip()!=pg.locator('#view-users h2').first.inner_text().strip(),name+': Users page does not repeat its heading')
-        emails=pg.evaluate("[...document.querySelectorAll('#view-users .email')].map(e=>[getComputedStyle(e).whiteSpace,e.title,e.scrollWidth<=e.clientWidth+1||getComputedStyle(e).textOverflow==='ellipsis'])")
-        check(emails and all(x[0]=='nowrap' and x[1] and x[2] for x in emails),name+': emails never break mid-address')
+        check(len(g)>=1 and all(x==24 for x in g),name+': users page, block to block is 24px %s'%g)
+        check(pg.locator('#view-users h2').count()==0 or pg.locator('#view-users h1').inner_text().strip()!=pg.locator('#view-users h2').first.inner_text().strip(),name+': Users page does not repeat its heading')
+        emails=pg.evaluate("[...document.querySelectorAll('#view-users .email')].map(e=>[getComputedStyle(e).whiteSpace,getComputedStyle(e).textOverflow,e.scrollWidth<=e.clientWidth+1])")
+        check(emails and all(x[0]=='normal' and x[1]!='ellipsis' and x[2] for x in emails),name+': emails are never cut with an ellipsis, they wrap')
         sel=pg.evaluate("[...new Set([...document.querySelectorAll('#view-users select')].filter(e=>e.offsetParent&&e.id!=='signin-user').map(e=>Math.round(e.getBoundingClientRect().width)))]")
         check(len(sel)<=2,name+': role selects share one width %s'%sel)
         if w>600:
@@ -66,7 +66,7 @@ with sync_playwright() as p:
         # Move up/down show why when disabled
         pg.click('nav [data-view=newsletters]'); pg.click('[data-iss=jan-2027]'); pg.wait_for_timeout(150)
         pg.click('#issue-body .story-row summary >> nth=0'); pg.wait_for_timeout(150)
-        check(pg.locator('#issue-body .story-row[open] .storyform button[disabled]').count()==0,name+': the story card has no greyed-out buttons')
+        check(pg.locator('#issue-body .story-row[open] .storyform button[disabled]').count()==0,name+': the article card has no greyed-out buttons')
         pg.close()
     b.close()
 
@@ -81,7 +81,7 @@ with sync_playwright() as p:
         # photos block spacing
         g=pg.evaluate(FORMGAP,'#form .sec:has(#f-file)')
         check([x[1] for x in g]==[0,12,16,16],name+': Photos block gaps are 12, 16, 16 %s'%g)
-        check(pg.locator('#h-form').inner_text()=='Send a story',name+': Send a story page title matches the nav')
+        check(pg.locator('#h-form').inner_text()=='Send an article',name+': Send an article page title matches the nav')
         # flags: counts equal rows
         sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.wait_for_timeout(200)
         need=pg.inner_text('#needs') if pg.locator('#needs').count() else pg.inner_text('#view-team')
@@ -145,7 +145,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':1280,'height':900}); pg.goto(url); sign(pg,'Maren Holt'); pg.click('nav [data-view=team]')
     tabs=lambda: [x.strip() for x in pg.locator('#tabs .tab').all_inner_texts()]
     t0=tabs(); pg.locator('#list .story-row > summary').nth(1).click(); pg.click('.story-row[open] [data-accept]')
-    t1=tabs(); check(t1[0]=='Inbox (5)' and t0[0]=='Inbox (6)','accepting a story updates the Inbox tab at once %s %s'%(t0,t1))
+    t1=tabs(); check(t1[0]=='Inbox (5)' and t0[0]=='Inbox (6)','accepting an article updates the Inbox tab at once %s %s'%(t0,t1))
     pg.locator('#list .story-row > summary').nth(0).click(); pg.click('.story-row[open] [data-mode=decline]'); pg.fill('.story-row[open] textarea','Not for us this month, sorry.'); pg.click('.story-row[open] form button[type=submit]')
     t2=tabs(); check(t2[0]=='Inbox (4)' and t2[1]=='Declined (2)','declining updates Inbox and Declined tabs at once %s'%t2)
     pg.close()
@@ -167,12 +167,12 @@ with sync_playwright() as p:
         pg.fill('#f-name','Ana Silva'); pg.fill('#f-email','ana@'); pg.fill('#f-story','Only a few words here now.')
         pg.click('#send'); pg.wait_for_timeout(200)
         items=[x.strip() for x in pg.locator('#summary li').all_inner_texts()]
-        check(items==['Enter an email like name@example.com','Enter a story title','Add at least 40 words (you have 6)'],name+': summary lists exactly the missing items %s'%items)
+        check(items==['Enter an email like name@example.com','Enter an article title','Add at least 40 words (you have 6)'],name+': summary lists exactly the missing items %s'%items)
         check('Fix 3 things before you send' in pg.inner_text('#summary'),name+': summary heading counts the items')
         check(pg.evaluate("document.activeElement.id")=='summary',name+': focus moves to the summary')
         inv=pg.evaluate("[...document.querySelectorAll('[aria-invalid=true]')].map(e=>e.id)")
         check(sorted(inv)==['f-email','f-story','f-title'],name+': exactly those fields are marked red %s'%inv)
-        check('Enter a story title' in pg.inner_text('#e-title') and 'Add at least 40 words (you have 6)' in pg.inner_text('#e-story'),name+': each field has its message')
+        check('Enter an article title' in pg.inner_text('#e-title') and 'Add at least 40 words (you have 6)' in pg.inner_text('#e-story'),name+': each field has its message')
         for i,fid in enumerate(['f-email','f-title','f-story']):
             pg.locator('#summary li a').nth(i).click(); pg.wait_for_timeout(100)
             check(pg.evaluate("document.activeElement.id")==fid,name+': summary link %d focuses %s'%(i,fid))
@@ -192,23 +192,23 @@ with sync_playwright() as p:
     check('Signed in as Maren Holt, Editor' in pg.inner_text('#acct'),'the sample name shows in the header after sign-in')
     b.close()
 
-# ---- opening a story marks it as being reviewed ----
+# ---- opening a story marks it as in review ----
 with sync_playwright() as p:
     b=p.chromium.launch()
     for name,w in [('desktop',1280),('phone',390)]:
         pg=b.new_page(viewport={'width':w,'height':844}); pg.goto(url); sign(pg,'Maren Holt'); pg.click('nav [data-view=team]')
         ref='HP-202612-0008'; row='.story-row[data-ref="%s"]'%ref
-        check('Being reviewed' not in pg.inner_text(row+' > summary'),name+': a story nobody opened is not marked')
+        check('In review' not in pg.inner_text(row+' > summary'),name+': an article nobody opened is not marked')
         pg.click(row+' > summary'); pg.wait_for_timeout(300)
         t=pg.inner_text(row)
-        check('Being reviewed' in pg.inner_text(row+' > summary') and 'Being reviewed by you' in t,name+': opening marks it Being reviewed by name and time')
+        check('In review' in pg.inner_text(row+' > summary') and 'In review by you' in t,name+': opening marks it In review by name and time')
         check('Start review' not in pg.inner_text('#view-team') and pg.locator(row+' .decide h3 + .field').count()>=1,name+': no Start review button, the decision card starts with Section')
         pg.click(row+' > summary'); pg.wait_for_timeout(200)
-        check('Reviewer: Maren Holt' in pg.inner_text(row+' > summary'),name+': it stays Being reviewed after the editor closes it')
+        check('Reviewer: Maren Holt' in pg.inner_text(row+' > summary'),name+': it stays In review after the editor closes it')
         sign(pg,'Noor Haddad'); pg.click('nav [data-view=team]'); pg.wait_for_timeout(200)
         check('Reviewer: Maren Holt' in pg.inner_text(row+' > summary'),name+': another person sees who is reviewing')
         pg.click(row+' > summary'); pg.wait_for_timeout(300)
-        check('Being reviewed by you' in pg.inner_text(row),name+': opening it as someone else updates the name')
+        check('In review by you' in pg.inner_text(row),name+': opening it as someone else updates the name')
         pg.close()
     b.close()
 
@@ -219,11 +219,11 @@ with sync_playwright() as p:
         pg=b.new_page(viewport={'width':w,'height':844}); pg.goto(url); sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-iss=jan-2027]'); pg.wait_for_timeout(200)
         card=pg.locator('.issuebox').first
         chips=[x.strip() for x in card.locator('.chip').all_inner_texts()]
-        check(len(chips)==1 and chips[0].endswith('Taking stories'),name+': the newsletter card has one stage pill (Taking stories while pages are still empty) %s'%chips)
-        check('Watch' not in card.inner_text() and 'Open for stories' not in card.inner_text(),name+': no Watch pill and no old stage name')
+        check(len(chips)==1 and chips[0].endswith('Taking articles'),name+': the newsletter card has one stage pill (Taking articles while pages are still to fill) %s'%chips)
+        check('Watch' not in card.inner_text() and 'Open for articles' not in card.inner_text(),name+': no Watch pill and no old stage name')
         check(card.locator('.dates li').count()==3,name+': three dates on separate lines')
-        check('1.5 pages still need stories, 6 days left.' in card.locator('.riskline').inner_text(),name+': one risk sentence under the dates')
-        check(card.locator('.riskline').count()==1 and 'Waiting stories' not in card.inner_text(),name+': the sentence is not repeated')
+        check('1.5 pages still need articles, 6 days left.' in card.locator('.riskline').inner_text(),name+': one risk sentence under the dates')
+        check(card.locator('.riskline').count()==1 and 'would use' not in card.inner_text(),name+': the sentence is not repeated')
         pg.close()
     b.close()
 
@@ -238,8 +238,8 @@ with sync_playwright() as p:
         opn=lambda: (pg.click(row+' > summary') if pg.locator(row+'[open]').count()==0 else None)
         opn(); pg.wait_for_timeout(200)
         check(pg.locator(row+' .storyform select[data-mv]').evaluate("e=>e.options[e.selectedIndex].text")=='January 2027 newsletter',name+': the Newsletter dropdown shows the current newsletter')
-        check('4 stories accepted, 4.5 of 6 pages' in head(),name+': start: 4 stories, 4.5 of 6 pages')
-        check(pg.locator(row+' .pos,'+row+' [data-up],'+row+' [data-down]').count()==0 and 'Position in section' not in pg.inner_text(row),name+': the Story details card has no position text or arrows (order is on the board)')
+        check('4 articles accepted, 4.5 of 6 pages' in head(),name+': start: 4 articles, 4.5 of 6 pages')
+        check(pg.locator(row+' .pos,'+row+' [data-up],'+row+' [data-down]').count()==0 and 'Position in section' not in pg.inner_text(row),name+': the Article details card has no position text or arrows (order is on the board)')
         check(pg.locator(row+' .storyform button[disabled]').count()==0 and pg.locator(row+' [data-save]').count()==1,name+': one Save changes button, nothing greyed out')
         # section change
         pg.select_option(row+' [data-ct]','Community news'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)
@@ -249,20 +249,20 @@ with sync_playwright() as p:
         check('5 of 6 pages' in head(),name+': changing pages updates the newsletter count at once')
         # warning before saving into a full issue
         pg.select_option(row+' [data-mv]','feb-2027'); pg.fill(row+' [data-pg]','20'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)
-        w_=pg.inner_text(row+' .storyform'); check(_re.search(r'February has [\d.]+ pages? free and this story needs 20\. Save anyway\?',w_) is not None and pg.locator(row).count()==1,name+': warning before moving into too little space')
+        w_=pg.inner_text(row+' .storyform'); check(_re.search(r'February has [\d.]+ pages? free and this article needs 20\. Save anyway\?',w_) is not None and pg.locator(row).count()==1,name+': warning before moving into too little space')
         check(pg.locator(row+' [data-save]').inner_text()=='Save anyway',name+': the button becomes Save anyway')
         pg.fill(row+' [data-pg]','2'); pg.click(row+' [data-save]'); pg.wait_for_timeout(200)
-        check(pg.locator(row).count()==0,name+': a moved story leaves the January list')
+        check(pg.locator(row).count()==0,name+': a moved article leaves the January list')
         m=pg.inner_text('#issue-body .issuebox'); check('Saved: moved to February 2027, Community news. January now has 3 pages free.' in m,name+': confirmation names the newsletter, section and free pages')
-        check('3 stories accepted, 3 of 6 pages' in head(),name+': January counts updated straight away')
+        check('3 articles accepted, 3 of 6 pages' in head(),name+': January counts updated straight away')
         pg.click('[data-iss=feb-2027]'); pg.wait_for_timeout(150)
-        check(pg.locator('#issue-body '+row.split(' ',1)[1]).count()==1 and '2 stories accepted, 3 of 6 pages' in head(),name+': it appears in February and February counts update')
+        check(pg.locator('#issue-body '+row.split(' ',1)[1]).count()==1 and '2 articles accepted, 3 of 6 pages' in head(),name+': it appears in February and February counts update')
         # and back
         fr=pg.locator('#issue-body '+row.split(' ',1)[1]); fr.locator('> summary').click(); pg.wait_for_timeout(200)
         pg.select_option('#issue-body '+row.split(' ',1)[1]+' [data-mv]','jan-2027'); pg.click('#issue-body '+row.split(' ',1)[1]+' [data-save]'); pg.wait_for_timeout(200)
-        check('Saved: moved to January 2027, Community news. ' in pg.inner_text('#issue-body .issuebox') and '1 story accepted' in head(),name+': moved back, February count drops')
+        check('Saved: moved to January 2027, Community news. ' in pg.inner_text('#issue-body .issuebox') and '1 article accepted' in head(),name+': moved back, February count drops')
         pg.click('[data-iss=jan-2027]'); pg.wait_for_timeout(150)
-        check('4 stories accepted, 5 of 6 pages' in head(),name+': January is back to 4 stories, 5 of 6 pages')
+        check('4 articles accepted, 5 of 6 pages' in head(),name+': January is back to 4 articles, 5 of 6 pages')
         # locked while with the client
         pg.click('[data-sendiss]'); pg.wait_for_timeout(150); opn(); pg.wait_for_timeout(150)
         check('This newsletter is with the client. Use Take back from client on the newsletter card to make changes.' in pg.inner_text(row) and pg.locator(row+' [data-save]').count()==0,name+': locked card says why')

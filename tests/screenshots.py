@@ -40,7 +40,10 @@ with sync_playwright() as p:
         pg.click('#send'); pg.wait_for_selector('#thanks-ref',state='visible'); pg.wait_for_timeout(300)
         snap(pg,tag+'-thanks.png')
         E='Maren Holt'; A='Ilse Verhoeven'; C='Jonas Pike'
+        def copen(pg):
+            pg.evaluate("document.querySelectorAll('#client-list details.crow').forEach(d=>d.open=true)"); pg.wait_for_timeout(80)
         def approve_all(pg):
+            copen(pg)
             for _ in range(8):
                 if pg.locator('#client-list [data-ok]:not([disabled])').count()==0: break
                 pg.locator('#client-list [data-ok]:not([disabled])').first.click()
@@ -84,10 +87,10 @@ with sync_playwright() as p:
         pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,C); pg.click('[data-iss-ask]'); pg.click('#f-issue-ask button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-client-issue-change-error.png')
         pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,C); approve_all(pg); pg.click('[data-iss-ok]'); pg.wait_for_timeout(300); snap(pg,tag+'-client-issue-approved.png')
         pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,C); approve_all(pg); pg.click('[data-iss-ok]'); sign(pg,E); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.wait_for_timeout(300); snap(pg,tag+'-issue-locked.png')
-        pg=sent_client(); pg.locator('#client-list [data-ok]').first.click(); pg.locator('#client-list [data-ask]').first.click(); pg.fill('#client-list form textarea','Please shorten the second paragraph.'); pg.click('#client-list form button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-client-approved.png')
-        pg=sent_client(); pg.locator('#client-list [data-ask]').first.click(); pg.wait_for_timeout(200); snap(pg,tag+'-client-ask.png')
+        pg=sent_client(); copen(pg); pg.locator('#client-list [data-ok]').first.click(); pg.locator('#client-list [data-ask]').first.click(); pg.fill('#client-list form textarea','Please shorten the second paragraph.'); pg.click('#client-list form button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-client-approved.png')
+        pg=sent_client(); copen(pg); pg.locator('#client-list [data-ask]').first.click(); pg.wait_for_timeout(200); snap(pg,tag+'-client-ask.png')
         pg=fresh(b,vw,vh,A); pg.evaluate("location.hash='#client'"); pg.wait_for_timeout(250); snap(pg,tag+'-no-access-admin-client.png')
-        pg=sent_client(); pg.click('#client-list [data-ok] >> nth=0'); pg.click('#client-list [data-ok] >> nth=0')
+        pg=sent_client(); copen(pg); pg.click('#client-list [data-ok] >> nth=0'); pg.click('#client-list [data-ok] >> nth=0')
         sign(pg,E); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('#issue-body .story-row summary >> nth=0'); pg.wait_for_timeout(300); snap(pg,tag+'-team-client-answer.png')
         pg=team(); pg.click('[data-tab=inbox]'); pg.click('#list .story-row[data-ref="HP-202612-0014"] summary >> nth=0'); pg.click('[data-writer]'); pg.wait_for_timeout(200); snap(pg,tag+'-writer-page.png')
         pg=fresh(b,vw,vh,E); pg.click('nav [data-view=reports]'); pg.wait_for_timeout(200); snap(pg,tag+'-reports-planning.png')
@@ -123,6 +126,13 @@ with sync_playwright() as p:
         pg=fresh(b,vw,vh,E); pg.click('nav [data-view=newsletters]'); pg.locator('#issue-body .story-row>summary').nth(0).click(); pg.click('.story-row[open] [data-edittext]'); pg.fill('.story-row[open] textarea','Updated '+pg.input_value('.story-row[open] textarea').split(' ',1)[1]); pg.click('.story-row[open] form.editform button[type=submit]'); pg.click('.story-row[open] [data-chg=show]'); pg.locator('.story-row[open] .edited').scroll_into_view_if_needed(); snap(pg,tag+'-edit-show-changes.png')
         pg=fresh(b,vw,vh,E); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); pg.locator('#issue-body .story-row>summary').nth(0).click(); pg.locator('.story-row[open] .storyform, .story-row[open] .decide').last.scroll_into_view_if_needed(); snap(pg,tag+'-edit-locked.png')
         pg=fresh(b,vw,vh,E); pg.click('nav [data-view=newsletters]'); pg.locator('#issue-body .story-row>summary').nth(3).click(); pg.click('.story-row[open] [data-mode=pull-changes]'); pg.click('.story-row[open] [data-noteform] button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-issue-take-out.png')
+        pg=sent_client(); snap(pg,tag+'-client-sent-collapsed.png')
+        pg=sent_client(); pg.locator('#client-list details.crow >> nth=0 >> summary').click(); pg.wait_for_timeout(150); snap(pg,tag+'-client-row-open.png')
+        pg=team(); lock_jan(pg); sign(pg,C); pg.click('nav [data-view=client]'); pg.wait_for_timeout(200); snap(pg,tag+'-client-approved-confirmation.png')
+        pg=fresh(b,vw,vh,E); pg.click('nav [data-view=reports]'); pg.click('[data-rt=status]'); pg.wait_for_timeout(200); snap(pg,tag+'-reports-article-progress.png')
+        pg=fresh(b,vw,vh,E); pg.click('nav [data-view=reports]'); pg.click('[data-rt=people]'); pg.wait_for_timeout(200); snap(pg,tag+'-reports-top-writers.png')
+        pg=fresh(b,vw,vh,A); pg.click('nav [data-view=admin]'); pg.click('[data-at=checks]'); pg.locator('[data-chkx="Sharpness"]').click(); pg.click('[data-chkedit="Article length"]'); pg.wait_for_timeout(200); snap(pg,tag+'-admin-checks-edit.png')
+        pg=fresh(b,vw,vh,A); pg.click('nav [data-view=users]'); pg.click('details.rolehelp > summary'); pg.wait_for_timeout(200); snap(pg,tag+'-users-role-help.png')
         pg=fresh(b,vw,vh,E); pg.wait_for_timeout(200); snap(pg,tag+'-stories-tiles-filters.png')
         pg=fresh(b,vw,vh,E); pg.fill('#q','harbour'); pg.wait_for_timeout(200); snap(pg,tag+'-stories-filter-active.png')
         pg=team(); op(pg,'HP-202612-0006'); pg.wait_for_timeout(200); snap(pg,tag+'-open-story.png')

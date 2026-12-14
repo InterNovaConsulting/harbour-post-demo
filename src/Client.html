@@ -17,16 +17,16 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return
 var items=[],issue=null;
 function render(){
   var a=items.filter(function(s){return s.clientAnswer&&s.clientAnswer.answer==='approved'}).length;
-  document.getElementById('progress').textContent=!items.length?'Nothing accepted yet.':a===items.length?'All stories approved. The editorial team can lay out the issue.':a+' of '+items.length+' stories approved. '+(items.length-a)+' waiting.';
+  document.getElementById('progress').textContent=!items.length?'Nothing accepted yet.':a===items.length?'All articles approved. The editorial team can lay out the issue.':a+' of '+items.length+' articles approved. '+(items.length-a)+' waiting.';
   document.getElementById('list').innerHTML=items.map(function(s){
     var ans=s.clientAnswer,foot;
-    if(ans)foot='<p><span class="pill '+(ans.answer==='approved'?'ok">Approved':'ask">Change asked')+'</span> '+esc(String(ans.when).slice(0,10))+'</p>'+(ans.comment?'<p>'+esc(ans.comment)+'</p>':'')+'<button data-undo="'+esc(s.ref)+'">Change my answer</button>';
-    else foot='<button class="primary" data-ok="'+esc(s.ref)+'">Approve</button> <button data-ask="'+esc(s.ref)+'">Ask for a change</button><div id="ask-'+esc(s.ref)+'"></div>';
+    if(ans)foot='<p><span class="pill '+(ans.answer==='approved'?'ok">Approved':'ask">Changes requested')+'</span> '+esc(String(ans.when).slice(0,10))+'</p>'+(ans.comment?'<p>'+esc(ans.comment)+'</p>':'')+'<button data-undo="'+esc(s.ref)+'">Change my answer</button>';
+    else foot='<button class="primary" data-ok="'+esc(s.ref)+'">Approve</button> <button data-ask="'+esc(s.ref)+'">Request changes</button><div id="ask-'+esc(s.ref)+'"></div>';
     return '<article><h2>'+esc(s.title)+'</h2><p>Byline: '+esc(s.name)+'</p><p style="white-space:pre-wrap">'+esc(s.story)+'</p>'+s.photos.map(function(p){return '<p><i>'+esc(p.caption)+'</i> Photo credit: '+esc(p.credit)+'. People: '+esc(p.names)+'</p>'}).join('')+foot+'</article>';
   }).join('');
 }
 function drawIssue(){var el=document.getElementById('issue');if(!issue){el.innerHTML='';return}
-  if(issue.state==='Sent for approval')el.innerHTML='<article><h2>'+esc(issue.label)+'</h2><p>Please approve by '+esc(issue.approvalDue)+'.</p><button class="primary" data-iok="1">Approve issue</button> <button data-iask="1">Ask for a change</button><div id="iask"></div></article>';
+  if(issue.state==='Sent for approval')el.innerHTML='<article><h2>'+esc(issue.label)+'</h2><p>Please approve by '+esc(issue.approvalDue)+'.</p><button class="primary" data-iok="1">Approve issue</button> <button data-iask="1">Request changes</button><div id="iask"></div></article>';
   else el.innerHTML='<article><h2>'+esc(issue.label)+'</h2><p>'+(issue.state==='Approved'||issue.state==='Published'?'Approved and locked.':'The editorial team will send this issue to you for approval.')+'</p></article>'}
 function load(){google.script.run.withSuccessHandler(function(r){items=r.stories;issue=r.issue;drawIssue();render()}).listForClient()}
 function done(r){if(r&&r.ok===false)alert(r.message+' '+(r.fix||''));load()}
