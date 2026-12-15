@@ -123,6 +123,31 @@ with sync_playwright() as p:
     sign(pg,'Noor Haddad'); pg.click('nav [data-view=team]')
     check('accepted for' in pg.inner_text('#teamsum') and pg.locator('#needs .tile').count()>=4 and 'What needs you' not in pg.inner_text('#view-team'),'summary box and free-standing tiles'); check(pg.get_attribute('[data-tab=inbox]','aria-pressed')=='true','Inbox tab first')
     check(pg.inner_text('#tabs').split('\n')==['Inbox','Declined'],'tabs: Inbox, Declined, no counts %s'%pg.inner_text('#tabs'))
+    pp=pg.evaluate("[...document.querySelectorAll('#list .story-row>summary .chip')].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.x),Math.round(r.width)]})"); check(len(pp)>=4 and len(set(map(tuple,pp)))==1,'status pills in the list all have equal width and equal x %s'%pp[:6])
+    pg.click('nav [data-view=reports]')
+    for iss in ['dec-2026','feb-2027','jan-2027']:
+        pg.select_option('#r-issue',iss); pg.click('[data-rt=status]'); pw=pg.evaluate("[...document.querySelectorAll('#r-body table .chip')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.x),Math.round(r.width)]})"); txt=pg.inner_text('#r-body')
+        check(len(set(map(tuple,pw)))<=1,'report pills for %s are all one width and x %s'%(iss,pw))
+        if iss=='dec-2026': check(not any(w in txt for w in ['New','In review','Changes requested','Accepted']) and 'Published' in txt,'a published newsletter report has no open-status articles %s'%txt[:120].replace('\n',' '))
+        else: check('Accepted:' not in txt,'report pill says just Accepted for %s'%iss)
+    import re as _re
+    src=open('docs/index.html').read(); ok=True; seen=0
+    for m in _re.finditer(r"\{id:'[a-z0-9-]+',name:'[^']+',label:'[^']+',short:'[^']+',deadline:'([\d-]+)',approvalDue:'([\d-]+)',publishDate:'([\d-]+)'(?:,approvedOn:'([\d-]+)')?(?:,publishedOn:'([\d-]+)')?",src):
+        dl,ad,pd,ap,po=m.groups(); seen+=1
+        seq=[x for x in [dl,ap,ad,po or pd] if x] if ap else [dl,ad,po or pd]
+        ok=ok and seq==sorted(seq)
+    check(seen==3 and ok,'every newsletter date runs deadline <= approved <= approval due <= sent (%d checked)'%seen)
+    pg.select_option('#r-issue','dec-2026'); pg.click('[data-rt=deadline]'); dt0=pg.inner_text('#r-body')
+    check('Approved on 23 Nov 2026 and sent on' in dt0 and 'No deadline risk.' in dt0 and pg.locator('#r-body .kpi').count()==0 and 'At risk' not in dt0 and 'days left' not in dt0,'a published newsletter shows one summary line and no deadline risk %s'%dt0[:120].replace('\n',' '))
+    pg.select_option('#r-issue','jan-2027'); pg.click('[data-rt=deadline]'); pg.click('.tools>summary'); pg.fill('#today','13 Jan 2027'); pg.press('#today','Tab'); pg.click('nav [data-view=reports]'); pg.click('[data-rt=deadline]'); dt1=pg.inner_text('#r-body')
+    check('Overdue by 22 days' in dt1 and pg.locator('#r-body .kpi').count()==3 and not any(x.strip().startswith('-') for x in dt1.split('\n')),'an unapproved newsletter past its deadline says Overdue by 22 days, never negative %s'%dt1[:120].replace('\n',' '))
+    kin=pg.evaluate("[...document.querySelectorAll('#r-body .kpi')].every(k=>{const r=k.getBoundingClientRect();return [...k.children].every(c=>{const q=c.getBoundingClientRect();return q.top>=r.top&&q.bottom<=r.bottom&&q.left>=r.left&&q.right<=r.right})})"); check(kin,'report tile labels and sub-lines sit inside the tile')
+    pg.fill('#today','12 Dec 2026'); pg.click('.tools>summary'); pg.press('#today','Tab'); pg.click('nav [data-view=reports]'); pg.click('[data-rt=people]'); tw0=pg.inner_text('#r-body')
+    check(tw0.index('Submitted')<tw0.index('Accepted')<tw0.index('Declined')<tw0.index('Waiting')<tw0.index('Last submitted') and 'between 1 Dec and 31 Dec 2026' in tw0 and '9 Nov 2026' not in tw0,'Top writers: process-order columns and the period named in the line %s'%tw0[:100].replace('\n',' '))
+    pg.fill('#r-from','1 Nov 2026'); pg.fill('#r-to','30 Nov 2026'); pg.press('#r-to','Tab'); tw1=pg.inner_text('#r-body'); check(tw1!=tw0 and '9 Nov 2026' in tw1 and 'Hamish Orr' not in tw1,'changing the period changes the Top writers counts')
+    pg.fill('#r-from','1 Mar 2027'); pg.fill('#r-to','31 Mar 2027'); pg.press('#r-to','Tab'); check('No articles were submitted in this period.' in pg.inner_text('#r-body'),'Top writers: empty period says so')
+    pg.select_option('#r-issue','jan-2027'); pg.click('[data-rt=planning]')
+    pg.click('nav [data-view=team]')
     check(ref in pg.text_content('#list'),'new submission in the Inbox')
     check('Possible repeat' in pg.inner_text('#list') and 'Photo consent' not in pg.inner_text('#list') and 'Photo check' not in pg.inner_text('#list'),'only the repeat flag is shown')
     check('UTC' not in pg.inner_text('.story-row summary'),'no UTC in row')

@@ -747,6 +747,28 @@ body main.wrap .sec:is(:has(>:is(.needtiles,.kpis)),#sec-tiles)+.sec:has(>.card.
 .seg .segbtn:focus-visible{outline:2px solid #111D36;outline-offset:-6px;box-shadow:inset 0 0 0 2px #fff}
 @media(max-width:600px){.seg{display:flex;width:100%}.seg .segbtn{flex:1;min-height:48px;padding:0 8px}header.top .hdr>p.tagline{font-size:16px;white-space:nowrap;letter-spacing:-.2px;margin-right:-16px}}
 body main.wrap .sec:has(>#tabs){margin-bottom:calc(16px - var(--gap-section))}
+/* status pills: one fixed width, own column, flags in a separate column */
+body main.wrap .story-row>summary .chip{width:184px;min-width:184px;max-width:184px;box-sizing:border-box;justify-self:start;justify-content:center;text-align:center;white-space:nowrap}
+@media(min-width:641px){body main.wrap .story-row>summary{grid-template-columns:minmax(0,1fr) 184px 176px}body main.wrap .story-row>summary .chip{grid-column:2}body main.wrap .story-row>summary .flag-s{grid-column:3}}
+@media(max-width:640px){body main.wrap .story-row>summary .chip{width:184px}}
+/* compact segmented switch */
+body main.wrap #tabs.seg{display:inline-flex;width:max-content;max-width:100%;justify-self:start;align-self:flex-start}
+body main.wrap #tabs.seg .segbtn{width:160px;min-height:40px;height:40px;padding:0;border:0;box-sizing:border-box}
+body main.wrap #tabs.seg .segbtn+.segbtn{border:0;box-shadow:inset 2px 0 0 #111D36}
+body main.wrap #tabs.seg .segbtn[aria-pressed=true]+.segbtn,body main.wrap #tabs.seg .segbtn+.segbtn[aria-pressed=true]{box-shadow:none}
+@media(max-width:640px){body main.wrap #tabs.seg{display:flex;width:100%}body main.wrap #tabs.seg .segbtn{min-height:48px;height:48px;flex:1 1 0;width:auto;min-width:0}}
+body main.wrap #r-body th.c-med,body main.wrap #r-body td.c-med{width:216px}
+body main.wrap #r-body table .chip{width:184px;min-width:184px;max-width:184px;box-sizing:border-box;justify-content:center;text-align:center;white-space:nowrap}
+/* tile: the box holds number, label and sub-line */
+body main.wrap .kpi{background:#fff;border:1px solid #B7F1EE;border-radius:8px;padding:16px 12px;justify-content:center;gap:0;box-sizing:border-box;min-height:128px}
+body main.wrap .kpi:has(.blk.attn){border:2px solid #F5D698;padding:15px 11px}
+body main.wrap .kpi .blk,body main.wrap .kpi .blk.attn{height:auto;min-height:40px;width:auto;background:none;border:0;box-shadow:none;border-radius:0}
+body main.wrap .kpi .blk+.lbl{margin-top:8px}
+body main.wrap .kpi .ksub{margin-top:4px}
+body main.wrap button.kpi.tile{background:#fff;border:1px solid #B7F1EE;padding:16px 12px;width:100%}
+body main.wrap button.kpi.tile:has(.blk.attn){border:2px solid #F5D698;padding:15px 11px}
+body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:inset 0 -3px 0 #111D36}
+@media(hover:hover){body main.wrap button.kpi.tile:hover{box-shadow:0 1px 4px rgba(17,29,54,.25)}body main.wrap button.kpi.tile.sel:hover{box-shadow:inset 0 -3px 0 #111D36,0 1px 4px rgba(17,29,54,.25)}}
 </style>
 </head>
 <body>
@@ -986,7 +1008,7 @@ var S,subs,photos,submitting,token,touched,sentOnce,attempted,D,curView='form';
 function init(){
  S=HP.mergeSettings({});subs=seed();nextSeq=15;
  D={today:'2026-12-12',categories:['Community news','Events','Clubs and groups','Notices'],
-  issues:[{id:'dec-2026',name:'December 2026 newsletter',label:'December 2026',short:'Dec 2026',deadline:'2026-11-20',approvalDue:'2026-11-24',publishDate:'2026-12-02',publishedOn:'2026-12-02',pages:6,state:'Published'},
+  issues:[{id:'dec-2026',name:'December 2026 newsletter',label:'December 2026',short:'Dec 2026',deadline:'2026-11-20',approvalDue:'2026-11-24',publishDate:'2026-12-02',approvedOn:'2026-11-23',publishedOn:'2026-12-02',pages:6,state:'Published'},
    {id:'jan-2027',name:'January 2027 newsletter',label:'January 2027',short:'Jan 2027',deadline:'2026-12-18',approvalDue:'2026-12-22',publishDate:'2027-01-02',pages:6,state:'Open'},
    {id:'feb-2027',name:'February 2027 newsletter',label:'February 2027',short:'Feb 2027',deadline:'2027-01-15',approvalDue:'2027-01-19',publishDate:'2027-02-01',pages:6,state:'Planned'}],
   users:[{name:'Ilse Verhoeven',email:'ilse.verhoeven@example.com',role:'Admin',status:'Active',lastActive:'2026-12-11T09:00:00Z'},{name:'Maren Holt',email:'maren.holt@example.com',role:'Editor',status:'Active',lastActive:'2026-12-10T16:30:00Z'},{name:'Jonas Pike',email:'jonas.pike@client.example.com',role:'Approver',status:'Active',lastActive:'2026-12-09T11:15:00Z'},{name:'Priya Nair',email:'priya.nair@example.com',role:'Editor',status:'Removed',lastActive:'2026-11-20T10:00:00Z'},{name:'Noor Haddad',email:'noor.haddad@example.com',role:'Admin, Editor',status:'Active',lastActive:'2026-12-08T14:20:00Z'}]};
@@ -1675,43 +1697,48 @@ $('#view-client').addEventListener('submit',function(e){e.preventDefault();var n
 
 /* ---------- reports ---------- */
 var rTab='planning',rIssue='',rFrom='',rTo='',rErr='';
-function monthSpan(i){var y=+i.publishDate.slice(0,4),m=+i.publishDate.slice(5,7);return [i.publishDate.slice(0,8)+'01',new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)]}
+function monthSpan(i){var y=+i.deadline.slice(0,4),m=+i.deadline.slice(5,7);return [i.deadline.slice(0,8)+'01',new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)]}
 function setPeriod(i){var sp=monthSpan(i);rFrom=sp[0];rTo=sp[1];rErr='';$('#r-from').value=toDmy(rFrom);$('#r-to').value=toDmy(rTo)}
 var RTABS=[['planning','Free space'],['status','Article progress'],['deadline','Deadline risk'],['people','Top writers']];
 function curIssue(){return D.issues.filter(function(i){return i.id===rIssue})[0]||D.issues[0]}
+function reportSubs(is){if(is.state==='Published')return subs.filter(function(x){return x.issueId===is.id});var op=openIssue();return subs.filter(function(x){return x.issueId===is.id||(!x.issueId&&op&&op.id===is.id)})}
+function peopleHtml(){
+ var inP=subs.filter(function(x){var d=x.submitted.slice(0,10);return d>=rFrom&&d<=rTo}),m={},from=rFrom.slice(0,4)===rTo.slice(0,4)?shortDM(rFrom+'T00:00:00Z'):dmy(rFrom);
+ if(!inP.length)return plain(null,'No articles were submitted in this period.');
+ inP.forEach(function(x){var k=(x.email||x.name).toLowerCase(),r=m[k]||(m[k]={name:x.name,n:0,acc:0,dec:0,last:''});r.n++;if(x.status==='Accepted')r.acc++;if(x.status==='Declined')r.dec++;if(x.submitted>r.last)r.last=x.submitted});
+ var wr=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.acc-a.acc||b.n-a.n||(a.name<b.name?-1:1)}),t=wr[0];
+ var line=t.acc?esc(t.name)+' had the most articles accepted between '+from+' and '+dmy(rTo)+': '+t.acc+' of '+t.n+' submitted.':inP.length+' '+(inP.length===1?'article was':'articles were')+' submitted between '+from+' and '+dmy(rTo)+'. None is accepted yet.';
+ return plain(null,line)+'<div class="sec"><h2>Writers</h2>'+tbl([{h:'Writer'},{h:'Submitted',w:'c-nar',num:'c'},{h:'Accepted',w:'c-nar',num:'c'},{h:'Declined',w:'c-nar',num:'c'},{h:'Waiting',w:'c-nar',num:'c'},{h:'Last submitted',w:'c-med',num:'c'}],wr.map(function(r){return [esc(r.name),String(r.n),String(r.acc),String(r.dec),String(r.n-r.acc-r.dec),short(r.last)]}),'Writers, most accepted first')+'</div>'}
 function renderReports(){
  if(!rIssue||!issById(rIssue))rIssue=defIssue();
  if(!rFrom)setPeriod(curIssue());
  var rg=issueGroups(),ro=function(l){return l.map(function(i){return '<option value="'+i.id+'"'+(i.id===rIssue?' selected':'')+'>'+esc(i.name)+'</option>'}).join('')};var qm=D.issues.filter(function(i){var sp=monthSpan(i);return sp[0]===rFrom&&sp[1]===rTo})[0];ro=function(l){return l.map(function(i){return '<option value="'+i.id+'"'+(qm&&i.id===qm.id?' selected':'')+'>'+esc(i.name)+'</option>'}).join('')};$('#r-issue').innerHTML='<option value=""'+(qm?'':' selected')+'>Select a newsletter</option>'+(rg.cur.length?'<optgroup label="Current">'+ro(rg.cur)+'</optgroup>':'')+(rg.up.length?'<optgroup label="Upcoming">'+ro(rg.up)+'</optgroup>':'')+(rg.pub.length?'<optgroup label="Past">'+ro(rg.pub)+'</optgroup>':'');
  $('#r-tabs').innerHTML=RTABS.map(function(t){return '<button type="button" class="tab" data-rt="'+t[0]+'" aria-pressed="'+(rTab===t[0])+'">'+t[1]+'</button>'}).join('');
- function reportFor(is){var sm=HP.issueSummary(is,subs),h='';
- var mine=subs.filter(function(x){return x.issueId===is.id&&x.status==='Accepted'});
+ function reportFor(is){var rs=reportSubs(is),sm=HP.issueSummary(is,rs),h='',pubd=is.state==='Published';
+ var mine=rs.filter(function(x){return x.issueId===is.id&&x.status==='Accepted'});
  if(rTab==='planning'){
-  var sel=HP.orderStories(subs,is.id,D.categories);
-  h=plain(null,sm.acceptedCount+' accepted '+(sm.acceptedCount===1?'article fills':'articles fill')+' '+HP.pagesText(sm.planned)+' of '+HP.pagesText(is.pages)+'. '+(sm.over?HP.pagesText(sm.over)+' over.':HP.pagesText(sm.gap)+' still to fill.'))+
-  kpis([kpi(n2(sm.planned),'Pages planned',sm.acceptedCount+' accepted '+(sm.acceptedCount===1?'article':'articles')),kpi(n2(is.pages),'Pages in the newsletter',esc(is.name)),kpi(n2(sm.over||sm.gap),sm.over?'Pages over':'Pages still to fill',sm.over?'Over the space':'Not yet planned',HP.deadlineRisk(is,subs,D.today).level==='At risk')])+'<div class="sec">'+tbl([{h:'Article'},{h:'Category',w:'c-med'},{h:'Pages',w:'c-nar',num:1}],sel.map(function(x){return [esc(x.title),esc(x.category||'Select a category'),n2(HP.estimatePages(x))]}).concat([['<strong>Planned total</strong>','','<strong>'+n2(sm.planned)+'</strong>'],['<strong>Space in the newsletter</strong>','','<strong>'+n2(is.pages)+'</strong>'],['<strong>Still to fill</strong>','','<strong>'+n2(sm.gap)+'</strong>']]),'Accepted articles and planned pages')+'</div>';
+  var sel=HP.orderStories(rs,is.id,D.categories);
+  h=plain(null,sm.acceptedCount+' '+(pubd?'published':'accepted')+' '+(sm.acceptedCount===1?'article fills':'articles fill')+' '+HP.pagesText(sm.planned)+' of '+HP.pagesText(is.pages)+'. '+(sm.over?HP.pagesText(sm.over)+' over.':HP.pagesText(sm.gap)+(pubd?' left empty.':' still to fill.')))+
+  kpis([kpi(n2(sm.planned),'Pages planned',sm.acceptedCount+' '+(pubd?'published':'accepted')+' '+(sm.acceptedCount===1?'article':'articles')),kpi(n2(is.pages),'Pages in the newsletter',esc(is.name)),kpi(n2(sm.over||sm.gap),sm.over?'Pages over':(pubd?'Pages left empty':'Pages still to fill'),sm.over?'Over the space':(pubd?'In the published newsletter':'Not yet planned'),HP.deadlineRisk(is,rs,D.today).level==='At risk')])+'<div class="sec">'+tbl([{h:'Article'},{h:'Category',w:'c-med'},{h:'Pages',w:'c-nar',num:1}],sel.map(function(x){return [esc(x.title),esc(x.category||'Select a category'),n2(HP.estimatePages(x))]}).concat([['<strong>Planned total</strong>','','<strong>'+n2(sm.planned)+'</strong>'],['<strong>Space in the newsletter</strong>','','<strong>'+n2(is.pages)+'</strong>'],['<strong>'+(pubd?'Left empty':'Still to fill')+'</strong>','','<strong>'+n2(sm.gap)+'</strong>']]),'Accepted articles and planned pages')+'</div>';
  }else if(rTab==='status'){
-  var ic=HP.inboxCounts(subs);
-  h=plain(null,statusLine(HP.inbox(subs)))+
-  '<div class="sec"><h2>Articles by status</h2>'+tbl([{h:'Status'},{h:'Articles',w:'c-nar',num:'c'},{h:'Planned pages',w:'c-med',num:1}],HP.STATUSES.map(function(st){var m=st==='Accepted'?mine:subs.filter(function(x){return x.status===st});return m.length?[pill(st,st==='Accepted'?'Accepted: '+is.short:st),String(m.length),n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]:null}).filter(Boolean),'Articles by status')+'</div>'+
-  (function(){var pr=HP.clientProgress(subs,is.id),rr=[[pill('Approved','Approved'),pr.approved],[pill('Changes requested','Changes requested'),pr.change],[pill('Waiting','Waiting for approval'),pr.waiting]].filter(function(r){return r[1]>0}).map(function(r){return [r[0],String(r[1])]});return '<div class="sec"><h2>Approver answers on accepted articles</h2>'+tbl([{h:'Answer'},{h:'Articles',w:'c-nar',num:'c'}],rr,'Approver answers')+'</div>'})();
+  var ic=HP.inboxCounts(rs);
+  h=plain(null,pubd?rs.length+' published '+(rs.length===1?'article':'articles')+'.':statusLine(HP.inbox(rs).length?HP.inbox(rs):rs))+
+  '<div class="sec"><h2>Articles by status</h2>'+tbl([{h:'Status'},{h:'Articles',w:'c-nar',num:'c'},{h:'Planned pages',w:'c-med',num:1}],HP.STATUSES.map(function(st){var m=st==='Accepted'?mine:rs.filter(function(x){return x.status===st});return m.length?[pill(st,st==='Accepted'&&pubd?'Published':st),String(m.length),n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]:null}).filter(Boolean),'Articles by status')+'</div>'+
+  (function(){var pr=HP.clientProgress(rs,is.id);if(pubd){pr={approved:sm.acceptedCount,change:0,waiting:0}}var rr=[[pill('Approved','Approved'),pr.approved],[pill('Changes requested','Changes requested'),pr.change],[pill('Waiting','Waiting for approval'),pr.waiting]].filter(function(r){return r[1]>0}).map(function(r){return [r[0],String(r[1])]});return '<div class="sec"><h2>Approver answers on accepted articles</h2>'+tbl([{h:'Answer'},{h:'Articles',w:'c-nar',num:'c'}],rr,'Approver answers')+'</div>'})();
  }else if(rTab==='deadline'){
-  var dr=HP.deadlineRisk(is,subs,D.today),und=subs.filter(active).sort(function(a,b){return a.submitted<b.submitted?-1:1});
-  h=plain(null,esc(is.name)+' closes on '+dmy(is.deadline)+'. '+dr.level+': '+(dr.daysLeft>=0?(dr.daysLeft===1?'1 day left.':dr.daysLeft+' days left.'):'the deadline has passed.'))+
-  kpis([kpi(String(dr.daysLeft),'Days left','Closes '+dmy(is.deadline)),kpi(n2(sm.maybe),'Pages in waiting articles',statusLine(und).replace(/\.$/,'')),kpi(n2(sm.gap),'Pages still to fill','Before any decision',dr.level==='At risk')])+
-  '<div class="sec"><p class="notebox">'+INFO_SVG+'<span>'+esc(dr.sum)+'</span></p></div>'+
-  '<div class="sec"><h2>Articles still open</h2>'+tbl([{h:'Article'},{h:'Status',w:'c-med'},{h:'Sent',w:'c-nar'}],und.map(function(x){return [esc(x.title),pill(x.status),short(x.submitted)]}),'Articles still open, oldest first')+'</div>';
- }else{
-  var wr=HP.contributorActivity(subs);
-  h=plain(null,wr.length?esc(wr[0].name)+' has the most articles accepted: '+wr[0].accepted+' of '+wr[0].submissions+' sent.':'No articles have been sent yet.')+
-  '<div class="sec"><h2>Writers</h2>'+tbl([{h:'Writer'},{h:'Accepted',w:'c-nar',num:'c'},{h:'Sent',w:'c-nar',num:'c'},{h:'Declined',w:'c-med',num:'c'},{h:'Latest',w:'c-nar'}],HP.contributorActivity(subs).map(function(c){return [esc(c.name),String(c.accepted),String(c.submissions),String(c.declined),short(c.latest)]}),'Writers')+'</div>';
+  if(is.state==='Published'||is.state==='Approved'){var apd=String((is.issueAnswer&&is.issueAnswer.when)||is.approvedOn||'').slice(0,10);h=plain(null,'Approved'+(apd?' on '+dmy(apd):'')+(pubd?' and sent on '+dmy(is.publishedOn||is.publishDate):'')+'. No deadline risk.')}else{var dr=HP.deadlineRisk(is,rs,D.today),ad=Math.round((Date.parse(is.approvalDue)-Date.parse(D.today))/86400000),und=rs.filter(active).sort(function(a,b){return a.submitted<b.submitted?-1:1});
+  h=plain(null,esc(is.name)+(dr.daysLeft>=0?' closes on '+dmy(is.deadline)+'. '+dr.level+': '+(dr.daysLeft===1?'1 day left.':dr.daysLeft+' days left.'):(ad>=0?' closed on '+dmy(is.deadline)+'. Approval is due on '+dmy(is.approvalDue)+', '+(ad===1?'1 day left.':ad+' days left.'):' approval was due on '+dmy(is.approvalDue)+'. Overdue by '+(-ad)+(ad===-1?' day.':' days.'))))+
+  kpis([(dr.daysLeft>=0?kpi(String(dr.daysLeft),'Days left','Closes '+dmy(is.deadline)):(ad>=0?kpi(String(ad),'Days to approval','Due '+dmy(is.approvalDue)):kpi(String(-ad),'Days overdue','Approval was due '+dmy(is.approvalDue),true))),kpi(n2(sm.maybe),'Pages in waiting articles',statusLine(und).replace(/\.$/,'')),kpi(n2(sm.gap),'Pages still to fill','Before any decision',dr.level==='At risk')])+
+  (und.length?'<div class="sec"><p class="notebox">'+INFO_SVG+'<span>'+esc(dr.sum)+'</span></p></div>':'')+
+  '<div class="sec"><h2>Articles still open</h2>'+tbl([{h:'Article'},{h:'Status',w:'c-med'},{h:'Sent',w:'c-nar'}],und.map(function(x){return [esc(x.title),pill(x.status),short(x.submitted)]}),'Articles still open, oldest first')+'</div>'}
  }
  return h}
  var er=$('#e-rperiod');$('#r-from').setAttribute('aria-invalid',rErr?'true':'false');$('#r-to').setAttribute('aria-invalid',rErr?'true':'false');
  if(rErr){er.classList.remove('hidden');er.textContent=rErr;$('#r-body').innerHTML='';return}
  er.classList.add('hidden');er.textContent='';
- var inR=D.issues.filter(function(i){return i.publishDate>=rFrom&&i.publishDate<=rTo}).sort(function(a,b){return a.publishDate<b.publishDate?-1:1}),h='';
- if(!inR.length)h=plain(null,'No newsletter has a publish date between '+dmy(rFrom)+' and '+dmy(rTo)+'.');
+ var inR=D.issues.filter(function(i){return i.deadline>=rFrom&&i.deadline<=rTo}).sort(function(a,b){return a.deadline<b.deadline?-1:1}),h='';
+ if(rTab==='people')h=peopleHtml();
+ else if(!inR.length)h=plain(null,'No newsletter has an article deadline between '+dmy(rFrom)+' and '+dmy(rTo)+'.');
  else if(inR.length===1){rIssue=inR[0].id;h=reportFor(inR[0])}
  else h=inR.map(function(i){return '<div class="sec"><h2>'+esc(i.name)+'</h2></div>'+reportFor(i)}).join('');
  $('#r-body').innerHTML=h;

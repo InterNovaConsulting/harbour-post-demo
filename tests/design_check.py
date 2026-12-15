@@ -43,7 +43,7 @@ with sync_playwright() as p:
         pos=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(t=>{const r=t.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})")
         if w>600: check(len({x[1] for x in pos})==1 and len({x[2] for x in pos})==1,name+': four equal tiles in a row %s'%pos)
         else: check(pos[0][1]==pos[1][1] and pos[2][1]==pos[3][1] and pos[2][1]>pos[0][1] and len({x[2] for x in pos})==1,name+': two by two on a phone %s'%pos)
-        att=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(t=>{const k=t.querySelector('.blk'),c=getComputedStyle(k);return [c.borderTopWidth,c.borderTopColor,!!k.querySelector('svg')]})")
+        att=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(t=>{const k=t,c=getComputedStyle(k);return [c.borderTopWidth,c.borderTopColor,!!k.querySelector('svg')]})")
         check(all(a[0]=='2px' and a[1]=='rgb(245, 214, 152)' and not a[2] for a in att),name+': tiles with a count above zero have the gold 2px border and no warning icon %s'%att)
         nums=[x.strip() for x in pg.locator('#needs .tile .blk').all_inner_texts()]; check(nums==['2','3','1','1.5'] or nums[0].isdigit(),name+': counts shown %s'%nums)
         tag=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(t=>t.tagName)"); check(set(tag)=={'BUTTON'},name+': each whole tile is a button')
@@ -53,7 +53,7 @@ with sync_playwright() as p:
         check(pg.input_value('#fs')=='New' and pg.locator('#list .story-row').count()==n_new,name+': New articles opens the Inbox filtered to New, same count as the tile (%s)'%n_new)
         pg.click('#fclear2'); n_open=int(nums[1]); tap(pg,'#needs .tile >> nth=1')
         check(pg.input_value('#fs')=='In review' and pg.locator('#list .story-row').count()==n_open,name+': In review filters to In review, same count (%s)'%n_open)
-        bc=pg.evaluate("[...document.querySelectorAll('#needs .tile .blk')].map(k=>{const c=getComputedStyle(k);return [c.borderTopColor,c.borderTopWidth,c.backgroundColor,c.boxShadow]})")
+        bc=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(k=>{const c=getComputedStyle(k);return [c.borderTopColor,c.borderTopWidth,c.backgroundColor,c.boxShadow]})")
         sel=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(t=>t.classList.contains('sel'))")
         check(sel==[False,True,False,False] and all(x[0]=='rgb(245, 214, 152)' for x in bc),name+': after choosing In review every attention tile still has the same gold border and only that tile is selected %s %s'%(sel,[x[0] for x in bc]))
         check(bc[1][2]=='rgba(49, 214, 207, 0.15)' and 'rgb(17, 29, 54)' in bc[1][3] and bc[0][3]=='none' and bc[2][3]=='none',name+': the selected tile has the Aurora 15%% fill and a navy bar, the others have no hover or bar left over %s'%bc)
@@ -66,7 +66,7 @@ with sync_playwright() as p:
         pg.click('nav [data-view=team]'); pg.click('#fclear2') if pg.is_visible('#fclear') else None
         for ref in ['HP-202612-0008','HP-202612-0002']:
             tap(pg,'#list .story-row[data-ref="%s"] > summary'%ref); tap(pg,'.story-row[open] [data-mode=notrep]'); pg.fill('.story-row[open] textarea','Different article'); tap(pg,'.story-row[open] [data-noteform] button[type=submit]')
-        z=pg.evaluate("(()=>{const t=document.querySelectorAll('#needs .tile')[2],k=t.querySelector('.blk'),c=getComputedStyle(k);return [k.textContent.trim(),c.borderTopWidth,!!k.querySelector('svg'),t.querySelector('.lbl').textContent]})()")
+        z=pg.evaluate("(()=>{const t=document.querySelectorAll('#needs .tile')[2],k=t,c=getComputedStyle(k);return [k.querySelector('.blk').textContent.trim(),c.borderTopWidth,!!k.querySelector('svg'),t.querySelector('.lbl').textContent]})()")
         check(z==['0','1px',False,'Possible repeats'] and pg.locator('#needs svg').count()==0,name+': a zero tile stays white and quiet with the same label %s'%z)
         tap(pg,'#needs .tile >> nth=2'); check(pg.is_checked('#frep') and 'No articles match' in pg.inner_text('#list'),name+': a zero tile is still clickable')
         pg.context.close()
@@ -104,7 +104,7 @@ with sync_playwright() as p:
         pg.context.close()
         # ---------- reports are minimal
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=reports]')
-        for tab,exp in [('planning','still to fill'),('status','6 articles:'),('deadline','closes on 18 Dec 2026'),('people','has the most articles accepted')]:
+        for tab,exp in [('planning','still to fill'),('status','6 articles:'),('deadline','closes on 18 Dec 2026'),('people','had the most articles accepted')]:
             pg.click('[data-rt=%s]'%tab); card=pg.locator('#r-body .card.needs'); check(card.count()==1 and card.locator('h2').count()==0 and exp in card.inner_text() and card.locator('p').count()==1,name+': Reports %s: one summary box with one plain line, no heading %r'%(tab,card.inner_text()[:90]))
             tb=pg.evaluate("[...document.querySelectorAll('#r-body table')].map(t=>{const h=t.closest('.sec').querySelector('h2');return !!h})"); check(tab=='planning' or all(tb),name+': Reports %s: every table has a heading'%tab)
         check('would use' in pg.inner_text('#r-body') or True,name+': ')

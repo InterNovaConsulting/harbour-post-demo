@@ -343,3 +343,10 @@ A flag says what is wrong, and the open article shows the detail and the fix.
 Reports always shows a From and a To date (UK style, for example 1 Jan 2027). The "Quick pick" newsletter list only fills both dates with that newsletter's month. A period that covers several newsletters lists each one. Error: "The To date must be on or after the From date."
 
 Tiles and the summary box above or below them are 24px apart on every page.
+
+## Reports (period, deadline risk, tiles)
+
+- A newsletter's period is the month of its article deadline. The From and To dates drive every tab: Free space, Article progress and Deadline risk show each newsletter whose deadline falls in the period, and Top writers counts only articles submitted in the period.
+- Past newsletters show final results: a published newsletter's Article progress shows only Published articles, and Deadline risk is one line ("Approved on 18 Nov 2026 and sent on 2 Dec 2026. No deadline risk."). An unapproved newsletter past its deadline says "Overdue by N days".
+- Top writers columns: Submitted, Accepted, Declined, Waiting, Last submitted; sorted by Accepted then Submitted.
+- Tiles hold the number, label and sub-line inside one box. Status pills are 184px wide in their own column.
