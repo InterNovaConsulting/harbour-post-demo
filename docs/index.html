@@ -2113,7 +2113,7 @@ function show(v){
 }
 function prefill(){var on=isContrib();if(on){if(!$('#f-name').value)$('#f-name').value=CONTRIB.name;if(!$('#f-email').value)$('#f-email').value=CONTRIB.email}}
 function clearWork(){resetForm();photos=[];renderPhotos();decide={};openRef=null;menu=null;tbOpen=null;tbErr=null;askRef=null;askErr='';askText='';askIssue=false;issueText='';issueErr=null;pubConfirm=null;pubErr=null;pubWarn=null;mineOpen=null;mineMsg='';mineConfirm=null;writerConfirm=false;issErr='';issOk='';moved=''}
-var ROLE_DESC={'Contributor':'Sends an article and follows it.','Editor':'Reviews articles and plans each newsletter.','Approver':'Approves the newsletter before it goes out.','Admin':'Sets up newsletters, checks and users.','Admin and Editor':'Holds two roles, so sees both.'};
+var ROLE_DESC={'Contributor':'Submits articles.','Editor':'Reviews articles and plans each newsletter.','Approver':'Approves the newsletter before it goes out.','Admin':'Sets up newsletters, checks and users.','Admin and Editor':'Holds two roles, so sees both.'};
 function fillSignin(){var by={Contributor:CONTRIB.email};
  D.users.forEach(function(u){if(u.status==='Removed')return;var rl=HP.rolesOf(u.role).join(' and ');if(!by[rl])by[rl]=u.email});
  $('#rolegrid').innerHTML=['Contributor','Editor','Approver','Admin','Admin and Editor'].filter(function(r){return by[r]}).map(function(r){return '<button type="button" class="rolebtn" data-signin="'+esc(by[r])+'"><span class="rn">'+r+'</span><span class="rd">'+ROLE_DESC[r]+'</span></button>'}).join('');$('#signin-err').innerHTML=''}
