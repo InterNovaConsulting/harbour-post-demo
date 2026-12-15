@@ -27,7 +27,7 @@ with sync_playwright() as p:
         if r: fails.append((w,'sign in',r))
         sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'users and access',r))
-        pg.click('[data-uremove="maren.holt@example.com"]'); r=pg.evaluate(SCAN)
+        pg.click('[data-uedit="maren.holt@example.com"]'); pg.click('[data-uremove="maren.holt@example.com"]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'users remove confirm',r))
         pg.click('[data-uremove-no]'); pg.click('[data-add=invite]'); pg.fill('#u-email','bad'); pg.click('#f-invite button[type=submit]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'users invite errors',r))

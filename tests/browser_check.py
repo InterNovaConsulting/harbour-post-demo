@@ -149,9 +149,9 @@ with sync_playwright() as p:
     check('Overdue by 22 days' in dt1 and pg.locator('#r-body .kpi').count()==3 and not any(x.strip().startswith('-') for x in dt1.split('\n')),'an unapproved newsletter past its deadline says Overdue by 22 days, never negative %s'%dt1[:120].replace('\n',' '))
     kin=pg.evaluate("[...document.querySelectorAll('#r-body .kpi')].every(k=>{const r=k.getBoundingClientRect();return [...k.children].every(c=>{const q=c.getBoundingClientRect();return q.top>=r.top&&q.bottom<=r.bottom&&q.left>=r.left&&q.right<=r.right})})"); check(kin,'report tile labels and sub-lines sit inside the tile')
     pg.fill('#today','12 Dec 2026'); pg.click('.tools>summary'); pg.press('#today','Tab'); pg.click('nav [data-view=reports]'); pg.click('[data-rt=people]'); rsel(pg,'dec-2026'); tw0=pg.inner_text('#r-body')
-    check(tw0.index('Submitted')<tw0.index('Accepted')<tw0.index('Declined')<tw0.index('Waiting')<tw0.index('Last submitted') and 'for the December 2026 newsletter' in tw0 and 'Tomasz Wren' in tw0,'Top writers for December: process-order columns, the newsletter named, December writers listed %s'%tw0[:100].replace('\n',' '))
-    rsel(pg,'all'); tw1=pg.inner_text('#r-body'); check(tw1!=tw0 and 'all newsletters, 2026 to 2027' in tw1 and 'Hamish Orr' in tw1 and 'Hamish Orr' not in tw0,'changing the newsletter changes the Top writers counts')
-    pg.select_option('#r-y1','2027'); pg.select_option('#r-y2','2027'); pg.select_option('#r-issue','feb-2027'); check('Gwen Hale had the most articles accepted for the February 2027 newsletter: 1 of 1 submitted.' in pg.inner_text('#r-body'),'Top writers: the summary names the newsletter and the count')
+    check(tw0.index('Submitted')<tw0.index('Accepted')<tw0.index('Declined')<tw0.index('Waiting')<tw0.index('Last submitted') and 'for the December 2026 newsletter' in tw0 and 'Tomasz Wren' in tw0,'Top contributors for December: process-order columns, the newsletter named, December writers listed %s'%tw0[:100].replace('\n',' '))
+    rsel(pg,'all'); tw1=pg.inner_text('#r-body'); check(tw1!=tw0 and 'all newsletters, 2026 to 2027' in tw1 and 'Hamish Orr' in tw1 and 'Hamish Orr' not in tw0,'changing the newsletter changes the Top contributors counts')
+    pg.select_option('#r-y1','2027'); pg.select_option('#r-y2','2027'); pg.select_option('#r-issue','feb-2027'); check('Gwen Hale had the most articles accepted for the February 2027 newsletter: 1 of 1 submitted.' in pg.inner_text('#r-body'),'Top contributors: the summary names the newsletter and the count')
     pg.select_option('#r-y1','2027'); pg.select_option('#r-y2','2026'); check('The To year must be the same as or after the From year.' in pg.inner_text('#e-ryear') and pg.inner_text('#r-body').strip()=='','To year before From year shows the error')
     pg.select_option('#r-y2','2027'); rsel(pg,'all'); pg.click('[data-rt=planning]'); ta=pg.inner_text('#r-body'); check('Totals for each newsletter' in ta and 'Approved on' in ta and '23 Nov 2026' in ta and 'December 2026 newsletter' in ta and 'January 2027 newsletter' in ta,'All newsletters on a per-newsletter tab shows one total line per newsletter %s'%ta[:120].replace('\n',' '))
     rsel(pg,'jan-2027'); pg.click('[data-rt=planning]')
@@ -261,12 +261,12 @@ with sync_playwright() as p:
         check("You don't have access to this. Ask your admin." in pg.inner_text('#view-noaccess') and pg.locator('#noaccess-back').is_visible() and vis()==['form'],'contributor blocked from #'+h)
     pg.goto(url); sign(pg,'Maren Holt'); check(vis()==['team','newsletters','reports'] and 'Maren Holt' in pg.inner_text('#acct') and 'Editor' in pg.inner_text('#acct'),'editor nav: Articles and Reports, no Send an article')
     pg.goto(url+'#admin'); pg.reload(); check(pg.is_visible('#view-noaccess') or pg.locator('#view-admin').is_hidden(),'editor blocked from #admin by URL')
-    sign(pg,'Jonas Pike'); check(vis()==['client'],'approver nav: Newsletter to approve only')
+    sign(pg,'Jonas Pike'); check(vis()==['client'],'approver nav: For approval only')
     pg.click('nav [data-view=client]'); pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(150); check(pg.is_visible('#view-noaccess'),'approver blocked from #team after hash change')
     sign(pg,'Ilse Verhoeven'); check(vis()==['admin'],'admin nav: Admin only, Maintain users is in the sub-navigation band')
     # ---- every role sees only its own sections, also by URL ----
     ALL=['form','team','newsletters','client','reports','admin','users']
-    NAVNAME={'form':'Send an article','team':'Stories','newsletters':'Newsletters','client':'Newsletter to approve','reports':'Reports','admin':'Admin','users':'Maintain users'}
+    NAVNAME={'form':'Send an article','team':'Stories','newsletters':'Newsletters','client':'For approval','reports':'Reports','admin':'Admin','users':'Maintain users'}
     def access(who,allowed,label):
         sign(pg,who) if who else None
         check(vis()==[a for a in allowed if a!='users'],'%s: nav shows only %s (%s)'%(label,allowed,vis()))
@@ -298,9 +298,9 @@ with sync_playwright() as p:
     pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.check('input[name=irole][value="Approver"]'); pg.click('#f-invite button[type=submit]')
     check('Invited' in pg.inner_text('#u-body') and 'tess.orr@example.com' in pg.inner_text('#u-body'),'invited user shows as Invited')
     pg.click('[data-uedit="maren.holt@example.com"]'); pg.check('[data-urole="maren.holt@example.com"][value="Approver"]'); pg.uncheck('[data-urole="maren.holt@example.com"][value="Editor"]'); pg.click('#f-urole button[type=submit]'); sign(pg,'Maren Holt'); check(vis()==['client'],'role change takes effect at once')
-    sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); check('blocked straight away' in pg.inner_text('#u-body'),'remove asks for confirmation')
+    sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); check('blocked straight away' in pg.inner_text('#u-body'),'remove asks for confirmation')
     pg.click('[data-uremove-no]'); check(pg.locator('[data-uremove-yes]').count()==0,'cancel keeps the user')
-    pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes]'); sign(pg,'Ilse Verhoeven') if False else None
+    pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes]'); sign(pg,'Ilse Verhoeven') if False else None
     pg.click('#switch-role'); force_signin(pg,NAMES['Jonas Pike']); check('ask your admin if this is a mistake' in pg.inner_text('#signin-err').lower(),'removed approver user is locked out')
     pg.click('#reset') if False else None
     # ---- client approval ----

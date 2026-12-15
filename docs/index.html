@@ -593,7 +593,7 @@ body main.wrap .logt td .btn.sm{display:inline-flex;width:auto}
 .editpanel{display:flex;flex-direction:column;gap:0}.editpanel>h3{margin:0 0 12px!important}.editpanel>.editgrid,.editpanel>.errbox{margin:0 0 24px!important}.editpanel>.hint{margin:0 0 12px}.editpanel>.roles,.editpanel>fieldset{margin:0 0 24px}
 .logt col.c-actw{width:10rem}
 @media(max-width:640px){body main.wrap .adminbar .btn{width:100%;margin-left:0}.logt tr.panelrow{padding:0}.logt tr.panelrow td{padding:16px}}
-.needtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}.needtiles.three{grid-template-columns:repeat(3,1fr)}
+.needtiles{display:grid;grid-template-columns:repeat(5,1fr);gap:1rem}.needtiles.three{grid-template-columns:repeat(3,1fr)}
 button.kpi.tile{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;text-decoration:none;border-radius:8px}
 button.kpi.tile *{text-decoration:none}button.kpi.tile:focus{outline:none}button.kpi.tile:focus-visible{outline:3px solid #111D36;outline-offset:3px}@media(hover:hover){button.kpi.tile:hover .blk{box-shadow:0 1px 4px rgba(17,29,54,.25)}}button.kpi.tile.sel .blk{background:rgba(49,214,207,.15);box-shadow:inset 0 -3px 0 #111D36}.showing{margin:0 0 .5rem;font-weight:600}
 .needextra{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:4px 20px}
@@ -773,6 +773,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
 #r-filters{display:flex;flex-direction:column;gap:16px}
 @media(max-width:640px){body main.wrap .chkmain{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body main.wrap .chkrow{grid-template-columns:minmax(0,1fr) 5rem}}
 @media(max-width:640px){body main.wrap #r-body .logt td{display:flex!important;flex-direction:row;gap:6px;justify-content:flex-start!important;text-align:left!important;align-items:baseline}body main.wrap #r-body .logt td:empty{display:none!important}}
+.cnt{margin-left:.4em;font-size:.9em;font-weight:600}
 </style>
 </head>
 <body>
@@ -786,7 +787,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
    <button data-view="mine">My articles</button>
    <button data-view="team">Articles</button>
    <button data-view="newsletters">Newsletters</button>
-   <button data-view="client">Newsletter to approve</button>
+   <button data-view="client">For approval</button>
    <button data-view="reports">Reports</button>
    <button data-view="admin">Admin</button>
   </nav><p class="acct" id="acct"></p></div>
@@ -903,7 +904,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
 
 <!-- VIEW 3: CLIENT -->
 <section id="view-client" class="hidden" aria-labelledby="h-client">
- <div class="row titlerow"><h1 id="h-client">Newsletter to approve</h1></div>
+ <div class="row titlerow"><h1 id="h-client">For approval</h1></div>
  <div id="client-preview"></div>
  <div id="client-intro"></div>
  <div id="client-list"></div>
@@ -1455,7 +1456,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
   // Why an editor cannot edit this story right now, or '' when editing is allowed.
   function editLock(sub, issue) {
     if (sub.status === 'Declined' || sub.status === 'Withdrawn') return 'This article is ' + sub.status.toLowerCase() + ', so it cannot be edited: reopen it first.';
-    if (sub.status === 'Accepted' && issue && !issueEditable(issue)) return 'Editing is locked because the newsletter has gone to the approver: to edit again, use “Withdraw from approval” on the newsletter.';
+    if (sub.status === 'Accepted' && issue && !issueEditable(issue) && !heldByEditor(sub)) return 'Editing is locked because the newsletter has gone to the approver: to edit again, use “Withdraw from approval” on the newsletter.';
     return '';
   }
   // Only an editor edits, only before the newsletter goes to the client. The writer’s original is kept the first time.
@@ -1512,7 +1513,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
     f = f || {};
     var q = clean(f.text).toLowerCase();
     return subs.filter(function (s) {
-      if (f.status && f.status !== 'all' && s.status !== f.status) return false;
+      if (f.status && f.status !== 'all' && effStatus(s) !== f.status) return false;
       if (f.repeatOnly && !(s.repeats && s.repeats.length)) return false;
       if (f.flaggedOnly && !(s.flags && s.flags.length)) return false;
       if (q && (s.title + ' ' + s.name + ' ' + s.ref).toLowerCase().indexOf(q) < 0) return false;
@@ -1668,7 +1669,17 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
   }
   function sumPages(list) { return list.reduce(function (a, s) { return a + estimatePages(s); }, 0); }
   // Stories in the inbox: not in any issue yet.
-  function inbox(subs) { return subs.filter(function (s) { return s.status === 'New' || s.status === 'In review' || s.status === 'Changes requested'; }); }
+  // An accepted article the approver asked to change waits with the editor, who decides what happens next.
+  function heldByEditor(s) { return !!s && s.status === 'Accepted' && !!s.clientAnswer && s.clientAnswer.answer === 'change'; }
+  function effStatus(s) { return heldByEditor(s) ? 'Changes requested' : s.status; }
+  function inbox(subs) { return subs.filter(function (s) { return s.status === 'New' || s.status === 'In review' || s.status === 'Changes requested' || heldByEditor(s); }); }
+  // The editor has copy-edited the article; it goes back to the approver as waiting.
+  function sendBackToApprover(sub, who, whenIso) {
+    if (!heldByEditor(sub)) return { ok: false, message: 'This article is not waiting on changes.', fix: 'This article is not waiting on changes from the approver.' };
+    sub.clientAnswer = null;
+    sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: 'Sent back to the approver after the requested change' }]);
+    return { ok: true };
+  }
   function issueSummary(issue, subs) {
     var accepted = inIssue(subs, issue.id);
     var undecided = subs.filter(function (s) { return s.status === 'New' || s.status === 'In review'; });
@@ -1692,7 +1703,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
   // One place that counts the Inbox. Every tab, list and report takes its numbers from here.
   function inboxCounts(subs) {
     var n = { 'New': 0, 'In review': 0, 'Changes requested': 0 };
-    inbox(subs).forEach(function (s) { n[s.status]++; });
+    inbox(subs).forEach(function (s) { n[effStatus(s)]++; });
     return { total: n['New'] + n['In review'] + n['Changes requested'], newCount: n['New'], inReview: n['In review'], changes: n['Changes requested'], waiting: n['New'] + n['In review'],
       declined: subs.filter(function (s) { return s.status === 'Declined'; }).length };
   }
@@ -1796,7 +1807,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
   function pullFromIssue(sub, issue, mode, reason, who, whenIso) {
     var n = clean(reason);
     if (sub.status !== 'Accepted') return { ok: false, message: 'Only an accepted article can be taken out of a newsletter.', fix: '' };
-    if (!issueEditable(issue)) return { ok: false, message: (issue ? issue.name : 'This newsletter') + ' is locked.', fix: 'This newsletter is locked while it waits for approval: take it back from the approver first.' };
+    if (!issueEditable(issue) && !heldByEditor(sub)) return { ok: false, message: (issue ? issue.name : 'This newsletter') + ' is locked.', fix: 'This newsletter is locked while it waits for approval: take it back from the approver first.' };
     if (!n) return { ok: false, message: 'Please give a reason.', fix: 'The reason is empty: type a short note, for example "The caption needs the date".' };
     if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     if (mode !== 'inbox' && mode !== 'changes') return { ok: false, message: 'Unknown choice.', fix: '' };
@@ -1811,7 +1822,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
     switch (sub.status) {
       case 'New': return { label: 'Received', group: 'progress', note: 'The editor has your article and has not read it yet.' };
       case 'In review': return { label: 'Being read', group: 'progress', note: 'An editor is reading your article now.' };
-      case 'Changes requested': return { label: 'Needs your changes', group: 'progress', note: 'The editor asked you to change your article.' };
+      case 'Changes requested': return { label: 'Changes requested', group: 'progress', note: 'The editor asked you to change your article.' };
       case 'Accepted':
         if (i && i.state === 'Published') return { label: 'Published', group: 'finished', note: 'Your article was published in the ' + i.name + '.' };
         return { label: 'Accepted', group: 'progress', note: 'Your article is accepted for the ' + (i ? i.name : 'next newsletter') + '. The approver approves it before it goes out.' };
@@ -1831,6 +1842,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
   }
   // The label in a status pill: plain words plus the issue.
   function statusLabel(sub, issues) {
+    if (heldByEditor(sub)) return 'Changes requested';
     if (sub.status === 'In review') return 'In review';
     if (sub.status !== 'Accepted') return sub.status;
     var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
@@ -1943,7 +1955,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
     return issueStateLabel(issue);
   }
   function issueStateLabel(issue) {
-    return { Planned: 'Planned', Open: 'Taking articles', 'Sent for approval': 'Waiting for approval', Approved: 'Approved', Published: 'Published' }[issue.state] || issue.state;
+    return { Planned: 'Planned', Open: 'Open', 'Sent for approval': 'Waiting for approval', Approved: 'Approved', Published: 'Published' }[issue.state] || issue.state;
   }
 
   /* ---------- admin validation ---------- */
@@ -2027,7 +2039,7 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
     WORDS_PER_PAGE: WORDS_PER_PAGE, quarterUp: quarterUp, estimatePages: estimatePages, statusCounts: statusCounts, issueSummary: issueSummary,
     daysBetween: daysBetween, deadlineRisk: deadlineRisk, contributorActivity: contributorActivity,
     validIsoDate: validIsoDate, validateIssue: validateIssue, validateCategory: validateCategory, validateMember: validateMember, CHECKS: CHECKS,
-    clientView: clientView, canAnswerClient: canAnswerClient, CLIENT_ANSWERS: CLIENT_ANSWERS, setClientAnswer: setClientAnswer, clearClientAnswer: clearClientAnswer, clientProgress: clientProgress, makeReference: makeReference, safeCell: safeCell, safeFolderName: safeFolderName
+    clientView: clientView, canAnswerClient: canAnswerClient, CLIENT_ANSWERS: CLIENT_ANSWERS, setClientAnswer: setClientAnswer, clearClientAnswer: clearClientAnswer, heldByEditor: heldByEditor, effStatus: effStatus, sendBackToApprover: sendBackToApprover, clientProgress: clientProgress, makeReference: makeReference, safeCell: safeCell, safeFolderName: safeFolderName
   };
 });
 
@@ -2140,7 +2152,7 @@ function show(v){
  if(sess&&!isContrib()&&(!HP.findUser(D.users,sess)||HP.findUser(D.users,sess).status==='Removed'))sess=null;
  var real=v;
  if(v==='signin'){fillSignin()}
- else if(['thanks','noaccess','writer'].indexOf(v)<0&&(!HP.canAccess(me().role,v)||(v==='mine'&&!isContrib()))){v='noaccess';$('#noaccess-back').textContent='Back to '+({form:'Send an article',team:'Articles',client:'Newsletter to approve',admin:'Admin'}[firstView()]);$('#noaccess-back').setAttribute('href','#'+firstView())}
+ else if(['thanks','noaccess','writer'].indexOf(v)<0&&(!HP.canAccess(me().role,v)||(v==='mine'&&!isContrib()))){v='noaccess';$('#noaccess-back').textContent='Back to '+({form:'Send an article',team:'Articles',client:'For approval',admin:'Admin'}[firstView()]);$('#noaccess-back').setAttribute('href','#'+firstView())}
  curView=v;
  var secOf=function(x){return x==='newsletters'?'team':x};VIEWS.forEach(function(x){if(x==='newsletters')return;$('#view-'+x).classList.toggle('hidden',x!==secOf(v))});
  var navv=v==='thanks'?'form':v==='users'?'admin':v;$('#viewmine').classList.toggle('hidden',!isContrib());
@@ -2350,8 +2362,8 @@ $('#another').addEventListener('click',function(){show('form')});
 
 /* ---------- my stories (a signed-in contributor) ---------- */
 var mineOpen=null,mineMsg='',mineConfirm=null;
-var WICON={'Received':'●','Being read':'○','Needs your changes':'✎','Accepted':'✓','Published':'✓','Declined':'✕','Withdrawn':'✕'};
-var WCLS={'Received':'st-New','Being read':'st-In','Needs your changes':'st-Changes','Accepted':'st-Accepted','Published':'st-Accepted','Declined':'st-Declined','Withdrawn':'st-Declined'};
+var WICON={'Received':'●','Being read':'○','Changes requested':'✎','Accepted':'✓','Published':'✓','Declined':'✕','Withdrawn':'✕'};
+var WCLS={'Received':'st-New','Being read':'st-In','Changes requested':'st-Changes','Accepted':'st-Accepted','Published':'st-Accepted','Declined':'st-Declined','Withdrawn':'st-Declined'};
 function wchip(w){return '<span class="chip pillgap '+WCLS[w.label]+'"><span aria-hidden="true">'+WICON[w.label]+'</span><span>'+esc(w.label)+'</span></span>'}
 function mineRow(s){
  var w=HP.writerStatus(s,D.issues),h='<details class="story-row mine" data-ref="'+s.ref+'"'+(mineOpen===s.ref?' open':'')+'><summary><span class="t">'+esc(s.title)+'</span><span class="by">Sent '+short(s.submitted)+'</span>'+wchip(w)+'</summary><div class="inner">';
@@ -2368,7 +2380,7 @@ function mineRow(s){
 function renderMine(){
  if(mineMsg){toast(mineMsg);mineMsg=''}
  var l=HP.storiesOf(subs,CONTRIB.email),prog=l.filter(function(x){return HP.writerStatus(x,D.issues).group==='progress'}),fin=l.filter(function(x){return HP.writerStatus(x,D.issues).group==='finished'});
- function sec(title,list,empty){return '<div class="sec"><h2>'+title+' ('+list.length+')</h2>'+(list.length?'<div class="listhead" aria-hidden="true"><span>Article and date sent</span><span>Status</span></div><div class="rowlist">'+list.map(mineRow).join('')+'</div>':'<p class="hint">'+empty+'</p>')+'</div>'}
+ function sec(title,list,empty){return '<div class="sec"><h2>'+title+' <span class="cnt">('+list.length+')</span></h2>'+(list.length?'<div class="listhead" aria-hidden="true"><span>Article and date sent</span><span>Status</span></div><div class="rowlist">'+list.map(mineRow).join('')+'</div>':'<p class="hint">'+empty+'</p>')+'</div>'}
  $('#mine-body').innerHTML=(mineMsg?'<div class="sec"><p class="notebox okbox" role="status"><span aria-hidden="true">\u2713</span><span>'+esc(mineMsg)+'</span></p></div>':'')+
   (l.length?sec('Current',prog,'No current articles.')+sec('Past',fin,'No past articles yet.'):'<div class="sec card"><p>You have not sent an article yet.</p><div class="nextrow"><button type="button" class="btn" data-view="form">Send an article</button></div></div>')}
 $('#view-mine').addEventListener('toggle',function(e){var d=e.target;if(!d.classList||!d.classList.contains('story-row'))return;if(d.open){mineOpen=d.dataset.ref;$$('#view-mine .story-row').forEach(function(o){if(o!==d)o.open=false})}else if(mineOpen===d.dataset.ref)mineOpen=null},true);
@@ -2401,9 +2413,9 @@ function pg(x){return HP.fmtPages(x)}
 var ICON={'New':'●','In review':'○','Changes requested':'✎','Accepted':'✓','Declined':'✕','Planned':'◇','Open':'●','Sent for approval':'➜','Approved':'✓','Published':'✓','Waiting':'○'};
 var CLS={'New':'st-New','In review':'st-In','Changes requested':'st-Changes','Accepted':'st-Accepted','Declined':'st-Declined','Planned':'st-Info','Open':'st-New','Sent for approval':'st-In','Approved':'st-Accepted','Published':'st-Accepted','Waiting':'st-Declined','Changes requested':'st-Changes'};
 function chip(kind,label){if(kind==='In review'&&!label)label='In review';return '<span class="chip pillgap '+(CLS[kind]||'st-Info')+'"><span aria-hidden="true">'+(ICON[kind]||'●')+'</span><span>'+esc(label||kind)+'</span></span>'}
-function storyChip(s){return chip(s.status,HP.statusLabel(s,D.issues))}
+function storyChip(s){var l=HP.statusLabel(s,D.issues);return chip(l==='Changes requested'?'Changes requested':s.status,l)}
 function active(s){return s.status==='New'||s.status==='In review'}
-function inInbox(s){return active(s)||s.status==='Changes requested'}
+function inInbox(s){return active(s)||s.status==='Changes requested'||HP.heldByEditor(s)}
 var RANK={'New':0,'In review':0,'Changes requested':2};
 function shortMonth(i){return String(i.label||i.name).split(' ')[0]}
 function storyForm(s){
@@ -2425,7 +2437,9 @@ function noteForm(s,d){var m=d.mode,nf=NOTE[m];
  return '<form class="askform" data-noteform="'+s.ref+'" novalidate><div class="field"><label for="nt-'+s.ref+'">'+nf[0]+'</label><textarea id="nt-'+s.ref+'" aria-describedby="ne-'+s.ref+'">'+esc(d.text||'')+'</textarea>'+(d.nerr?'<p class="err" id="ne-'+s.ref+'" role="alert">'+esc(d.nerr.fix||d.nerr.message)+'</p>':'')+'</div><div class="btnrow"><button type="submit" class="btn">'+nf[1]+'</button><button type="button" class="btn alt" data-cancel-note="'+s.ref+'">Cancel</button></div></form>'}
 function decisionHtml(s){
  var d=decide[s.ref]||(decide[s.ref]={}),h='';
- if(active(s)){
+ if(HP.heldByEditor(s)){
+  h='<div class="decide"><h3>The approver asked for a change</h3><p class="notebox flagbox"><span aria-hidden="true">\u270E</span><span>'+esc(s.clientAnswer.who)+' wrote: \u201C'+esc(s.clientAnswer.comment)+'\u201D</span></p><p>Edit the article yourself and send it back to the approver, or ask the writer to change it.</p><div class="btnrow"><button type="button" class="btn" data-edittext="'+s.ref+'">Edit article</button><button type="button" class="btn" data-sendback="'+s.ref+'">Send back to approver</button><button type="button" class="btn alt" data-mode="pull-changes" data-ref="'+s.ref+'">Ask writer for changes</button></div>'+(d.mode&&d.mode!=='notrep'?noteForm(s,d):'')+'</div>';
+ }else if(active(s)){
   var eds=editable(),cur=d.issue&&issById(d.issue)&&HP.issueEditable(issById(d.issue))?d.issue:(eds.filter(function(x){return x.state==='Open'})[0]||eds[0]||{}).id,is=issById(cur);
   h='<div class="decide"><h3>Your decision</h3>'+
   (is?'<div class="field"><label for="ds-'+s.ref+'">Category</label><select id="ds-'+s.ref+'" data-nochange="1"><option value="">Select a category</option>'+D.categories.map(function(c){return '<option'+(c===s.category?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div><div class="field"><label for="dp-'+s.ref+'">Planned space (pages)</label><input type="number" id="dp-'+s.ref+'" data-nochange="1" min="0.25" max="20" step="0.25" value="'+HP.fmtPages(HP.estimatePages(s))+'"></div><div class="field"><label for="ai-'+s.ref+'">Newsletter</label><select id="ai-'+s.ref+'" data-ai="'+s.ref+'">'+eds.map(function(x){return '<option value="'+x.id+'"'+(x.id===cur?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select><p class="hint">Article deadline '+dmy(is.deadline)+'. '+pg(freePages(is))+' of '+pg(is.pages)+' pages free.</p></div>':'<p class="notebox flagbox"><span aria-hidden="true">⚑</span><span>No newsletter is open for articles. Ask an admin to add one.</span></p>')+
@@ -2474,7 +2488,7 @@ function editForm(s,e){var r=s.ref,c=editCounts(e.title,e.story),rp=HP.styleRepo
   '<div class="btnrow"><button type="submit" class="btn">Save changes</button><button type="button" class="btn alt" data-editcancel="'+r+'">Cancel</button></div></form>'}
 function rowHtml(s){
   var fl=[];
-  if(s.clientAnswer)fl.push('<span class="fl '+(s.clientAnswer.answer==='approved'?'okc':'chg')+'"><span aria-hidden="true">'+(s.clientAnswer.answer==='approved'?'\u2713':'\u270E')+'</span> '+(s.clientAnswer.answer==='approved'?'Approved by approver':'Changes requested')+'</span>');
+  if(s.clientAnswer&&!HP.heldByEditor(s))fl.push('<span class="fl '+(s.clientAnswer.answer==='approved'?'okc':'chg')+'"><span aria-hidden="true">'+(s.clientAnswer.answer==='approved'?'\u2713':'\u270E')+'</span> '+(s.clientAnswer.answer==='approved'?'Approved by approver':'Changes requested')+'</span>');
   if(s.repeats.length&&inInbox(s))fl.push('<span class="fl rep"><span aria-hidden="true">\u21BB</span> Possible repeat</span>');
   var flag='<span class="flag-s">'+fl.join('')+'</span>';
   var edit=s.status==='Accepted'&&HP.issueEditable(issById(s.issueId));
@@ -2503,7 +2517,7 @@ function emailHtml(is){
 var INFO_SVG='<svg class="ico info" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="#111D36" stroke-width="2"/><path d="M12 11v5M12 7.5v.5" stroke="#111D36" stroke-width="2" stroke-linecap="round"/></svg>';
 var WARN_SVG='<svg class="ico warn" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="#111D36" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="#111D36" stroke-width="2" stroke-linecap="round"/></svg>';
 function tileHtml(n,label,sub,attr,attn,sel){return '<button type="button" class="kpi tile'+(sel?' sel':'')+'" '+(sel?'aria-current="true" ':'')+attr+'><span class="blk'+(attn?' attn':'')+'">'+n+'</span><span class="lbl">'+esc(label)+'</span>'+(sub?'<span class="ksub">'+esc(sub)+'</span>':'')+'</button>'}
-function teamSummary(){var cur=D.issues.filter(function(i){return i.state==='Open'})[0]||D.issues.filter(function(i){return i.state!=='Published'})[0];if(!cur)return 'No newsletter is open.';var sm=HP.issueSummary(cur,subs),nm=(cur.label||cur.name).replace(/ newsletter$/,'');return sm.acceptedCount+' '+(sm.acceptedCount===1?'article':'articles')+' accepted for '+nm+'. '+HP.fmtPages(sm.planned)+' of '+HP.fmtPages(cur.pages)+' pages planned.'}
+function teamSummary(){var c=HP.inboxCounts(subs),parts=[[c.newCount,'new'],[c.inReview,'in review'],[c.changes,'changes requested']].filter(function(x){return x[0]}).map(function(x){return x[0]+' '+x[1]}),inb=c.total?c.total+' '+(c.total===1?'article':'articles')+' in the inbox: '+parts.join(', ')+'.':'The inbox is empty.';var cur=D.issues.filter(function(i){return i.state==='Open'})[0]||D.issues.filter(function(i){return i.state!=='Published'})[0];if(!cur)return inb;var sm=HP.issueSummary(cur,subs),nm=(cur.label||cur.name).replace(/ newsletter$/,'');return inb+' '+sm.acceptedCount+' '+(sm.acceptedCount===1?'article':'articles')+' accepted for '+nm+', '+HP.fmtPages(sm.planned)+' of '+HP.fmtPages(cur.pages)+' pages planned.'}
 function needsHtml(){
  var c=HP.inboxCounts(subs),nRep=subs.filter(function(x){return inInbox(x)&&x.repeats.length}).length;
  var cur=D.issues.filter(function(i){return i.state==='Open'})[0],gap=cur?HP.issueSummary(cur,subs).gap:0;
@@ -2512,9 +2526,9 @@ function needsHtml(){
   if(i.state==='Open'&&i.issueAnswer&&i.issueAnswer.answer==='change')chg.push(i);
   else if(i.state==='Open'&&sm.over<=0&&sm.gap<=0&&sm.acceptedCount)rdy.push(i)});
  function more(list,label){return list.length?tileHtml(list.length,label,list.length===1?(list[0].label||list[0].name):'','data-go="news:'+list[0].id+'"',true):''}
- var qv=$('#q').value,rp=$('#frep').checked,only=(qv?1:0)+(rp?1:0)+(fsv!=='all'?1:0)===1&&tabT==='inbox'&&curView==='team',sN=only&&fsv==='New',sO=only&&fsv==='In review',sR=only&&rp;
- return '<div class="needtiles">'+tileHtml(c.newCount,'New','','data-go="inbox-new"',c.newCount>0,sN)+tileHtml(c.inReview,'In review','','data-go="inbox-open"',c.inReview>0,sO)+tileHtml(nRep,'Possible repeats','','data-go="inbox-rep"',nRep>0,sR)+
-  tileHtml(n2(gap),'Pages to fill'+(cur?', '+(cur.label||cur.name).replace(/ newsletter$/,''):''),'',cur?'data-go="news:'+cur.id+'"':'data-go="news:'+(D.issues[0]&&D.issues[0].id)+'"',gap>0)+more(chg,'Changes requested')+more(rdy,'Ready to send')+'</div>'}
+ var qv=$('#q').value,rp=$('#frep').checked,only=(qv?1:0)+(rp?1:0)+(fsv!=='all'?1:0)===1&&tabT==='inbox'&&curView==='team',sN=only&&fsv==='New',sO=only&&fsv==='In review',sR=only&&rp,sC=only&&fsv==='Changes requested';
+ return '<div class="needtiles">'+tileHtml(c.newCount,'New','','data-go="inbox-new"',c.newCount>0,sN)+tileHtml(c.inReview,'In review','','data-go="inbox-open"',c.inReview>0,sO)+tileHtml(c.changes,'Changes requested','','data-go="inbox-chg"',c.changes>0,sC)+tileHtml(nRep,'Possible repeats','','data-go="inbox-rep"',nRep>0,sR)+
+  tileHtml(n2(gap),'Pages to fill'+(cur?', '+(cur.label||cur.name).replace(/ newsletter$/,''):''),'',cur?'data-go="news:'+cur.id+'"':'data-go="news:'+(D.issues[0]&&D.issues[0].id)+'"',gap>0)+more(chg,'Newsletter changes')+more(rdy,'Ready to send')+'</div>'}
 function newsHtmlBlock(is){return '<div class="sec newsblock">'+newsActions(is)+newsHtml(is)+'</div>'}
 var GRIPSVG='<svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true" focusable="false"><g fill="#111D36"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></g></svg>';
 function peersOf(s,list){return list.filter(function(x){return (x.category||'')===(s.category||'')})}
@@ -2531,7 +2545,7 @@ function issueGroups(){var cur=[],up=[],pub=[];D.issues.forEach(function(i){if(i
 function defIssue(){var g=issueGroups();return (g.cur[0]||g.up[0]||g.pub[0]||D.issues[0]).id}
 function grpOpenNow(scope,key,def){var k=scope+':'+key;return grpOpen[k]===undefined?def:grpOpen[k]}
 function groupHtml(scope,g,inner){ // inner(list) returns html
- function one(key,label,list,def,count){if(!list.length)return '';return '<details class="igroup" data-grp="'+scope+':'+key+'"'+(grpOpenNow(scope,key,def)?' open':'')+'><summary>'+label+(count?' ('+list.length+')':'')+'</summary>'+inner(list)+'</details>'}
+ function one(key,label,list,def,count){if(!list.length)return '';return '<details class="igroup" data-grp="'+scope+':'+key+'"'+(grpOpenNow(scope,key,def)?' open':'')+'><summary>'+label+(count?' <span class="cnt">('+list.length+')</span>':'')+'</summary>'+inner(list)+'</details>'}
  return one('cur','Current',g.cur,true,true)+one('up','Upcoming',g.up,g.up.length<=2,true)+one('pub','Past',g.pub,false,true)}
 document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.dataset&&d.dataset.grp)grpOpen[d.dataset.grp]=d.open},true);
 var nTab='cur',nOpen=null,nPubAll=false;
@@ -2586,7 +2600,7 @@ function renderTeam(){
  $('#pane-inbox').classList.toggle('hidden',tabT!=='inbox');$('#pane-issues').classList.toggle('hidden',tabT!=='issues');$('#pane-declined').classList.toggle('hidden',tabT!=='declined');
  if(tabT==='inbox'){
   $('#fs').innerHTML='<option value="all">All in the inbox</option>'+['New','In review','Changes requested'].map(function(s){return '<option value="'+s+'">'+(s==='In review'?'In review':s)+'</option>'}).join('');$('#fs').value=fsv;
-  var list=HP.filterSubs(inb,{text:$('#q').value,status:fsv,repeatOnly:$('#frep').checked}).sort(function(a,b){return RANK[a.status]-RANK[b.status]||(a.submitted<b.submitted?1:-1)});
+  var list=HP.filterSubs(inb,{text:$('#q').value,status:fsv,repeatOnly:$('#frep').checked}).sort(function(a,b){return RANK[HP.effStatus(a)]-RANK[HP.effStatus(b)]||(a.submitted<b.submitted?1:-1)});
   var act=($('#q').value?1:0)+($('#frep').checked?1:0)+(fsv!=='all'?1:0);
   $('#listcount').textContent='';
   var shw=$('#showing'),tl=fsv==='New'&&!$('#q').value&&!$('#frep').checked?'New':fsv==='In review'&&!$('#q').value&&!$('#frep').checked?'In review':$('#frep').checked&&fsv==='all'&&!$('#q').value?'Possible repeats':'';shw.classList.toggle('hidden',!act);shw.innerHTML=act?'Showing '+list.length+' of '+c.total+' '+(c.total===1?'article':'articles')+' \u00B7 <button type="button" class="linkbtn" id="fclear2">Clear</button>':'';
@@ -2643,7 +2657,7 @@ $('#view-team').addEventListener('click',function(e){var t=e.target.closest('but
  if(t.dataset.sfix){var rr=t.dataset.sfix,de0=(decide[rr]||{}).edit;if(de0){var fx=HP.autoFix(de0.story,S);de0.story=fx.text;de0.fixMsg=fx.message;$('#et-s-'+rr).value=fx.text;var c0=editCounts(de0.title,de0.story);$('#etw-'+rr).textContent=c0.w;paintStyle({box:'esb-'+rr,list:'esl-'+rr,more:'esm-'+rr,btn:'esf-'+rr,msg:'esx-'+rr},HP.styleReport(de0.story,S),de0.fixMsg)}return}
  if(t.dataset.editcancel){var d1=decide[t.dataset.editcancel];if(d1)d1.edit=null;openRef=t.dataset.editcancel;renderTeam();return}
  if(t.id==='fclear'||t.id==='fclear2'){fsv='all';$('#q').value='';$('#frep').checked=false;moved='';renderTeam();return}
- if(t.dataset.go){var g=t.dataset.go;moved='';if(g.indexOf('news:')===0){gotoIssue(g.slice(5));show('newsletters')}else{tabT='inbox';fsv=g==='inbox-new'?'New':g==='inbox-open'?'In review':'all';$('#q').value='';$('#frep').checked=(g==='inbox-rep');show('team')}return}
+ if(t.dataset.go){var g=t.dataset.go;moved='';if(g.indexOf('news:')===0){gotoIssue(g.slice(5));show('newsletters')}else{tabT='inbox';fsv=g==='inbox-new'?'New':g==='inbox-open'?'In review':g==='inbox-chg'?'Changes requested':'all';$('#q').value='';$('#frep').checked=(g==='inbox-rep');show('team')}return}
  if(t.dataset.goto){goTo(t.dataset.goto);return}
  if(t.dataset.tab){tabT=t.dataset.tab;moved='';issOk='';ordMsg='';menu=null;tbOpen=null;tbErr=null;renderTeam();return}
  if(t.dataset.ntab){nTab=t.dataset.ntab;nOpen=null;issErr='';issOk='';ordMsg='';menu=null;tbOpen=null;tbErr=null;pubConfirm=null;copyMsg='';openRef=null;renderTeam();return}
@@ -2653,6 +2667,7 @@ $('#view-team').addEventListener('click',function(e){var t=e.target.closest('but
  if(t.dataset.iss){issTab=t.dataset.iss;issErr='';issOk='';ordMsg='';menu=null;tbOpen=null;tbErr=null;pubConfirm=null;copyMsg='';openRef=null;renderTeam();return}
  if(t.dataset.accept){s=find(t.dataset.accept);var is=issById(t.dataset.issue),r=HP.acceptStory(s,is,subs,me_,nowIso(),{category:$('#ds-'+s.ref).value,pages:$('#dp-'+s.ref).value});if(r.ok)after(s,'Accepted for '+is.short+'. Find it in the Newsletters tab.');else{(decide[s.ref]=decide[s.ref]||{}).err=r;openRef=s.ref;renderTeam()}return}
  if(t.dataset.mode){var d=decide[t.dataset.ref]=decide[t.dataset.ref]||{};d.mode=t.dataset.mode;d.repRef=t.dataset.rep||d.repRef;d.nerr=null;d.text='';openRef=t.dataset.ref;renderTeam();var ta=$('#nt-'+t.dataset.ref);if(ta)ta.focus();return}
+ if(t.dataset.sendback){s=find(t.dataset.sendback);var rb=HP.sendBackToApprover(s,me_,nowIso());if(rb.ok)after(s,'Sent \u201C'+s.title+'\u201D back to the approver.');return}
  if(t.dataset.reopen){s=find(t.dataset.reopen);var rr=HP.reopenStory(s,me_,nowIso());if(rr.ok){tabT='inbox';fsv='all';after(s,'Reopened \u201C'+s.title+'\u201D. It is back in the Inbox as New.')}return}
  if(t.dataset.declineRep){s=find(t.dataset.declineRep);var o2=find(t.dataset.of),rd=HP.declineStory(s,'This is a repeat of \u201C'+(o2?o2.title:'another article')+'\u201D, which we already have.',me_,nowIso());if(rd.ok)after(s,'Declined \u201C'+s.title+'\u201D as a repeat of \u201C'+(o2?o2.title:'another article')+'\u201D. The flag is gone from both articles.');return}
  if(t.dataset.cancelNote){var d2=decide[t.dataset.cancelNote]||{};d2.mode=null;d2.nerr=null;renderTeam();return}
@@ -2705,7 +2720,7 @@ $('#view-team').addEventListener('toggle',function(e){var d=e.target;if(!d.class
 var writerConfirm=false,writerBack='';
 function nextActions(){
  if(isContrib())return '<div class="nextrow"><button type="button" class="btn" data-view="form">Send another article</button><button type="button" class="btn alt" data-view="mine">View my articles</button></div>';
- if(sess)return '<div class="nextrow"><button type="button" class="btn" data-view="'+firstView()+'">Back to '+({team:'Articles',client:'Newsletter to approve',admin:'Admin',form:'Send an article'}[firstView()])+'</button></div>';
+ if(sess)return '<div class="nextrow"><button type="button" class="btn" data-view="'+firstView()+'">Back to '+({team:'Articles',client:'For approval',admin:'Admin',form:'Send an article'}[firstView()])+'</button></div>';
  return '<div class="nextrow"><button type="button" class="btn" data-view="form">Send another article</button></div>'}
 function renderWriter(){
  var s=writerRef?find(writerRef):null,h;
@@ -2761,7 +2776,7 @@ var msg;
  }
  ih+='<div class="sec"><details class="calm plainlink" id="np-details"'+(npOpen?' open':'')+'><summary>'+(st==='Open'||st==='Planned'?'Preview so far ('+cnt+')':'Preview the whole newsletter')+'</summary>'+newsHtml(is)+'</details>'+(st==='Open'||st==='Planned'?'':'<p class="dlrow"><button type="button" class="linkbtn" data-cpdf="1">Download PDF</button></p>')+'</div>';
  var pubs=issueGroups().pub;
- ih+=pubs.length?'<div class="sec"><details class="card calm" id="pub-list"'+(pubOpen?' open':'')+'><summary><strong>Past ('+pubs.length+')</strong></summary><div class="pubrows">'+pubs.map(function(i){return '<div class="pubrow"><span><strong>'+esc(i.name)+'</strong><br><span class="meta">Published on '+dmy(i.publishedOn)+'</span></span><button type="button" class="btn alt" data-openpub="'+i.id+'" aria-expanded="'+(pubView===i.id)+'">'+(pubView===i.id?'Close':'Open')+'</button></div>'+(pubView===i.id?newsHtml(i):'')}).join('')+'</div></details></div>':'';
+ ih+=pubs.length?'<div class="sec"><details class="card calm" id="pub-list"'+(pubOpen?' open':'')+'><summary><strong>Past <span class="cnt">('+pubs.length+')</span></strong></summary><div class="pubrows">'+pubs.map(function(i){return '<div class="pubrow"><span><strong>'+esc(i.name)+'</strong><br><span class="meta">Published on '+dmy(i.publishedOn)+'</span></span><button type="button" class="btn alt" data-openpub="'+i.id+'" aria-expanded="'+(pubView===i.id)+'">'+(pubView===i.id?'Close':'Open')+'</button></div>'+(pubView===i.id?newsHtml(i):'')}).join('')+'</div></details></div>':'';
  $('#client-issue').innerHTML=ih;
  $('#client-list').innerHTML=sent?l.map(function(s){
   var ans=s.clientAnswer,foot,state=ans?ans.answer==='approved'?'approved':'change':'waiting';
@@ -2795,7 +2810,7 @@ var rTab='planning',rIssue='',rY1='',rY2='',rErr='';
 function issYear(i){return String(i.publishDate||i.deadline).slice(0,4)}
 function reportYears(){var y={};D.issues.forEach(function(i){y[issYear(i)]=1});return Object.keys(y).sort()}
 function selName(){return rIssue==='all'?'All newsletters, '+(rY1===rY2?rY1:rY1+' to '+rY2):curIssue().name}
-var RTABS=[['planning','Free space'],['status','Article progress'],['deadline','Deadline risk'],['people','Top writers']];
+var RTABS=[['planning','Free space'],['status','Article progress'],['deadline','Deadline risk'],['people','Top contributors']];
 function curIssue(){return D.issues.filter(function(i){return i.id===rIssue})[0]||D.issues[0]}
 function reportSubs(is){if(is.state==='Published')return subs.filter(function(x){return x.issueId===is.id});var op=openIssue();return subs.filter(function(x){return x.issueId===is.id||(!x.issueId&&op&&op.id===is.id)})}
 function peopleHtml(){
@@ -2804,7 +2819,7 @@ function peopleHtml(){
  inP.forEach(function(x){var k=(x.email||x.name).toLowerCase(),r=m[k]||(m[k]={name:x.name,n:0,acc:0,dec:0,last:''});r.n++;if(x.status==='Accepted')r.acc++;if(x.status==='Declined')r.dec++;if(x.submitted>r.last)r.last=x.submitted});
  var wr=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.acc-a.acc||b.n-a.n||(a.name<b.name?-1:1)}),t=wr[0];
  var line=t.acc?esc(t.name)+' had the most articles accepted for '+what+': '+t.acc+' of '+t.n+' submitted.':inP.length+' '+(inP.length===1?'article was':'articles were')+' submitted for '+what+'. None is accepted yet.';
- return plain(null,line)+'<div class="sec"><h2>Writers</h2>'+tbl([{h:'Writer'},{h:'Submitted',w:'c-nar',num:'c'},{h:'Accepted',w:'c-nar',num:'c'},{h:'Declined',w:'c-nar',num:'c'},{h:'Waiting',w:'c-nar',num:'c'},{h:'Last submitted',w:'c-med',num:'c'}],wr.map(function(r){return [esc(r.name),String(r.n),String(r.acc),String(r.dec),String(r.n-r.acc-r.dec),short(r.last)]}),'Writers, most accepted first')+'</div>'}
+ return plain(null,line)+'<div class="sec"><h2>Contributors</h2>'+tbl([{h:'Contributor'},{h:'Submitted',w:'c-nar',num:'c'},{h:'Accepted',w:'c-nar',num:'c'},{h:'Declined',w:'c-nar',num:'c'},{h:'Waiting',w:'c-nar',num:'c'},{h:'Last submitted',w:'c-med',num:'c'}],wr.map(function(r){return [esc(r.name),String(r.n),String(r.acc),String(r.dec),String(r.n-r.acc-r.dec),short(r.last)]}),'Contributors, most accepted first')+'</div>'}
 function allHtml(list){
  var rows=list.map(function(i){var rs=reportSubs(i),sm=HP.issueSummary(i,rs),apd=String((i.issueAnswer&&i.issueAnswer.when)||i.approvedOn||'').slice(0,10),pu=i.state==='Published';return [esc(i.name),n2(sm.planned)+' of '+n2(i.pages),pu?String(sm.acceptedCount):sm.acceptedCount+' accepted',apd?dmy(apd):'Not yet']});
  return plain(null,selName()+': '+list.length+' '+(list.length===1?'newsletter':'newsletters')+'.')+'<div class="sec"><h2>Totals for each newsletter</h2>'+tbl([{h:'Newsletter'},{h:'Pages filled',w:'c-med',num:'c'},{h:'Articles published',w:'c-med',num:'c'},{h:'Approved on',w:'c-med',num:'c'}],rows,'Totals for each newsletter')+'</div>'}
@@ -2836,7 +2851,7 @@ function renderReports(){
   h=plain(null,esc(is.name)+(dr.daysLeft>=0?' closes on '+dmy(is.deadline)+'. '+dr.level+': '+(dr.daysLeft===1?'1 day left.':dr.daysLeft+' days left.'):(ad>=0?' closed on '+dmy(is.deadline)+'. Approval is due on '+dmy(is.approvalDue)+', '+(ad===1?'1 day left.':ad+' days left.'):' approval was due on '+dmy(is.approvalDue)+'. Overdue by '+(-ad)+(ad===-1?' day.':' days.'))))+
   kpis([(dr.daysLeft>=0?kpi(String(dr.daysLeft),'Days left','Closes '+dmy(is.deadline)):(ad>=0?kpi(String(ad),'Days to approval','Due '+dmy(is.approvalDue)):kpi(String(-ad),'Days overdue','Approval was due '+dmy(is.approvalDue),true))),kpi(n2(sm.maybe),'Pages in waiting articles',statusLine(und).replace(/\.$/,'')),kpi(n2(sm.gap),'Pages still to fill','Before any decision',dr.level==='At risk')])+
   (und.length?'<div class="sec"><p class="notebox">'+INFO_SVG+'<span>'+esc(dr.sum)+'</span></p></div>':'')+
-  '<div class="sec"><h2>Articles still open</h2>'+tbl([{h:'Article'},{h:'Status',w:'c-med'},{h:'Sent',w:'c-nar'}],und.map(function(x){return [esc(x.title),pill(x.status),short(x.submitted)]}),'Articles still open, oldest first')+'</div>'}
+  '<div class="sec"><h2>Articles still open</h2>'+tbl([{h:'Article'},{h:'Status',w:'c-med'},{h:'Submitted',w:'c-nar'}],und.map(function(x){return [esc(x.title),pill(x.status),short(x.submitted)]}),'Articles still open, oldest first')+'</div>'}
  }
  return h}
  var er=$('#e-ryear');$('#r-y2').setAttribute('aria-invalid',rErr?'true':'false');
@@ -2909,7 +2924,7 @@ function renderAdmin(){
    return open?{c:c,open:1,panel:'<form class="editpanel" id="f-edit" novalidate><h3>Edit '+esc(i.name)+'</h3>'+errBox(aErr.edit||[])+issueFields('e',i)+'<div class="btnrow"><button class="btn" type="submit">Save changes</button><button type="button" class="btn alt" data-editcancel="1">Cancel</button></div></form>'}:c})};
   h=okBox(aOk)+addBar('Each newsletter has an article deadline, an approval date, a publish date and a page budget.','Add a newsletter','issues',aAddOpen==='issues')+
   (aAddOpen==='issues'?'<form class="sec card addform" id="f-issue" novalidate><h2>Add a newsletter</h2>'+errBox(e)+issueFields('i',null)+'<div class="btnrow"><button class="btn" type="submit">Add</button><button type="button" class="btn alt" data-addcancel="1">Cancel</button></div></form>':'')+
-  '<div class="sec nlsec">'+groupHtml('admin',issueGroups(),function(l){return tbl([{h:'Newsletter',w:'c-issue',nl:1},{h:'Article deadline',w:'c-date'},{h:'Approval',w:'c-date'},{h:'Publish date',w:'c-date'},{h:'Pages',w:'c-pg',num:'c'},{h:'State',w:'c-stat',nl:1},{h:'Actions',w:'c-actw',nl:1}],mkRows(l),'Newsletters')})+'</div>';
+  '<div class="sec nlsec">'+groupHtml('admin',issueGroups(),function(l){return tbl([{h:'Newsletter',w:'c-issue',nl:1},{h:'Article deadline',w:'c-date'},{h:'Approval due',w:'c-date'},{h:'Publish date',w:'c-date'},{h:'Pages',w:'c-pg',num:'c'},{h:'Status',w:'c-stat',nl:1},{h:'Actions',w:'c-actw',nl:1}],mkRows(l),'Newsletters')})+'</div>';
  }else if(aTab==='cats'){
   var crow=D.categories.map(function(c){var n=subs.filter(function(x){return x.category===c}).length,open=aOpen&&aOpen.tab==='cats'&&aOpen.id===c;
    var act='<button type="button" class="btn alt sm" data-edit="cats:'+esc(c)+'" aria-expanded="'+(open?'true':'false')+'">Edit<span class="sr"> '+esc(c)+'</span></button>'+(n?'':'<button type="button" class="btn alt sm" data-delcat="'+esc(c)+'">Remove<span class="sr"> '+esc(c)+'</span></button>');
@@ -2975,11 +2990,11 @@ function renderUsers(){
  var meU=me(),rows=D.users.map(function(u){
   var self=u.email===meU.email,removed=u.status==='Removed',rl=HP.rolesOf(u.role),open=uEdit===u.email;
   var role=esc(rl.join(' and '))+(self?' <span class="meta">(you)</span>':'');
-  var act=removed?'':self?'<span class="quiet">This is you</span>':(confirmRef===u.email?'<span class="confirmrow"><button type="button" class="btn sm nowrapbtn" data-uremove-yes="'+esc(u.email)+'">Yes, remove</button><button type="button" class="btn alt sm nowrapbtn" data-uremove-no="1">Cancel</button></span>':'<button type="button" class="btn alt sm" data-uedit="'+esc(u.email)+'" aria-expanded="'+(open?'true':'false')+'">Edit<span class="sr"> '+esc(u.name)+'</span></button><button type="button" class="btn alt sm" data-uremove="'+esc(u.email)+'">Remove<span class="sr"> '+esc(u.name)+'</span></button>');
+  var act=removed?'':self?'<span class="quiet">This is you</span>':'<button type="button" class="btn alt sm" data-uedit="'+esc(u.email)+'" aria-expanded="'+(open?'true':'false')+'">Edit<span class="sr"> '+esc(u.name)+'</span></button>';
   var c=[esc(u.name),'<span class="email">'+esc(u.email).replace(/@/g,'@<wbr>').replace(/\./g,'.<wbr>')+'</span>',role,pill(u.status==='Active'?'Accepted':u.status==='Invited'?'In review':'Declined',u.status),u.lastActive?short(u.lastActive):'Never',act];
-  return open?{c:c,open:1,panel:'<form class="editpanel" id="f-urole" data-email="'+esc(u.email)+'" novalidate><h3>Edit access for '+esc(u.name)+'</h3>'+(uTblErr?errBox([uTblErr]):'')+''+roleBoxes('data-urole="'+esc(u.email)+'"',rl)+'<div class="btnrow"><button class="btn" type="submit">Save changes</button><button type="button" class="btn alt" data-uedit-cancel="1">Cancel</button></div></form>'}:c;
+  return open?{c:c,open:1,panel:'<form class="editpanel" id="f-urole" data-email="'+esc(u.email)+'" novalidate><h3>Edit access for '+esc(u.name)+'</h3>'+(uTblErr?errBox([uTblErr]):'')+''+roleBoxes('data-urole="'+esc(u.email)+'"',rl)+''+(confirmRef===u.email?'<p class="notebox flagbox" role="alert"><span aria-hidden="true">\u26A0</span><span>Remove '+esc(u.name)+'? They will be blocked straight away.</span></p><div class="btnrow"><button type="button" class="btn" data-uremove-yes="'+esc(u.email)+'">Yes, remove</button><button type="button" class="btn alt" data-uremove-no="1">Cancel</button></div>':'<div class="btnrow"><button class="btn" type="submit">Save changes</button><button type="button" class="btn alt" data-uedit-cancel="1">Cancel</button><button type="button" class="btn alt" data-uremove="'+esc(u.email)+'">Remove access</button></div>')+'</form>'}:c;
  });
- var conf=confirmRef?(function(){var u=HP.findUser(D.users,confirmRef);return '<p class="notebox flagbox" role="alert"><span aria-hidden="true">⚠</span><span>Remove '+esc(u.name)+'? They will be blocked straight away. Choose Yes, remove in their row to confirm.</span></p>'})():'';
+ var conf=false?(function(){var u=HP.findUser(D.users,confirmRef);return '<p class="notebox flagbox" role="alert"><span aria-hidden="true">⚠</span><span>Remove '+esc(u.name)+'? They will be blocked straight away. Choose Yes, remove in their row to confirm.</span></p>'})():'';
  var roleHelp='<div class="sec"><details class="rolehelp"><summary><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>What each role can do</summary><ul class="rolelist">'+HP.ROLE_TABLE.map(function(r){return '<li><strong>'+esc(r.role)+'</strong><span>'+esc(r.signIn)+'</span><span>'+esc(r.sees)+'. '+esc(r.does)+'.</span></li>'}).join('')+'</ul></details></div>';
  $('#u-body').innerHTML=roleHelp+plain(null,D.users.filter(function(u){return u.status!=='Removed'}).length+' people have access.')+(uMsg?'<div class="sec"><p class="notebox okbox" role="status"><span aria-hidden="true">✓</span><span>'+esc(uMsg)+'</span></p></div>':'')+(uTblErr&&!uEdit?'<div class="sec">'+errBox([uTblErr])+'</div>':'')+conf+
  addBar('','Invite someone','invite',uAddOpen)+
@@ -2995,9 +3010,9 @@ $('#view-users').addEventListener('click',function(e){var b=e.target.closest('bu
  else if(b.dataset.uaddCancel){uAddOpen=false;uErr=[]}
  else if(b.dataset.uedit){uEdit=uEdit===b.dataset.uedit?null:b.dataset.uedit;uAddOpen=false;confirmRef=null;uTblErr=null}
  else if(b.dataset.ueditCancel){uEdit=null;uTblErr=null}
- else if(b.dataset.uremove){confirmRef=b.dataset.uremove;uEdit=null;uTblErr=null}
- else if(b.dataset.uremoveNo){confirmRef=null}
- else if(b.dataset.uremoveYes){var r=HP.removeUser(D.users,b.dataset.uremoveYes,me().email);var nm=(HP.findUser(D.users,b.dataset.uremoveYes)||{}).name;confirmRef=null;uTblErr=null;uMsg=r.ok?'Removed '+nm+'. They are blocked now.':'';if(!r.ok)uTblErr={message:r.message,fix:r.fix}}
+ else if(b.dataset.uremove){confirmRef=b.dataset.uremove;uEdit=b.dataset.uremove;uTblErr=null}
+ else if(b.dataset.uremoveNo){confirmRef=null;uEdit=null}
+ else if(b.dataset.uremoveYes){var r=HP.removeUser(D.users,b.dataset.uremoveYes,me().email);var nm=(HP.findUser(D.users,b.dataset.uremoveYes)||{}).name;confirmRef=null;uEdit=null;uTblErr=null;uMsg=r.ok?'Removed '+nm+'. They are blocked now.':'';if(!r.ok)uTblErr={message:r.message,fix:r.fix}}
  else return;
  renderUsers();if(b.dataset.add&&uAddOpen){var f=$('#u-name');if(f)f.focus()}});
 $('#view-users').addEventListener('submit',function(e){e.preventDefault();

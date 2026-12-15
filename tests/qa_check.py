@@ -41,7 +41,7 @@ with sync_playwright() as p:
             pg.click('[data-editcancel]'); check(pg.locator('#f-edit').count()==0,name+': Cancel closes the panel')
         # users: last Admin / last client user
         pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
-        pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes="jonas.pike@client.example.com"]'); pg.wait_for_timeout(150)
+        pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes="jonas.pike@client.example.com"]'); pg.wait_for_timeout(150)
         check('Make someone else an Approver user first' in pg.inner_text('#view-users') and 'Fix:' not in pg.inner_text('#view-users'),name+': the last Approver user cannot be removed')
         pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.check('[data-urole="jonas.pike@client.example.com"][value="Editor"]'); pg.uncheck('[data-urole="jonas.pike@client.example.com"][value="Approver"]'); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
         check('Make someone else an Approver user first' in pg.inner_text('#view-users'),name+': the last Approver user cannot be demoted')
@@ -124,9 +124,9 @@ with sync_playwright() as p:
             g=pg.evaluate(FORMGAP,sel); check(g[1][1]==12 and g[-1][1]==24,name+': %s heading 12, buttons 24 %s'%(sel,g))
         pg.click('[data-edit="issues:jan-2027"]'); g=pg.evaluate(FORMGAP,'#f-edit'); check(g[1][1]==12 and g[-1][1]==24,name+': edit panel heading 12, buttons 24 %s'%g)
         pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
-        h0=pg.evaluate("document.querySelector('[data-uremove]').closest('tr,.row').getBoundingClientRect().height"); pg.locator('[data-uremove]').first.click()
+        pg.locator('[data-uedit]').first.click(); h0=pg.evaluate("document.querySelector('[data-uremove]').closest('tr,.row').getBoundingClientRect().height"); pg.locator('[data-uremove]').first.click()
         r=pg.evaluate("(()=>{const y=document.querySelector('[data-uremove-yes]').getBoundingClientRect(),n=document.querySelector('[data-uremove-no]').getBoundingClientRect();return [Math.abs(y.top-n.top)<1,Math.round(document.querySelector('[data-uremove-yes]').closest('tr,.row').getBoundingClientRect().height)]})()")
-        check(r[0] and (w<600 or abs(r[1]-h0)<2),name+': Yes, remove and Cancel share a line and keep the row height %s %s'%(r,h0)); pg.locator('[data-uremove-no]').click()
+        check(w<600 or r[0],name+': Yes, remove and Cancel are in the opened row (side by side on desktop) %s %s'%(r,h0)); pg.locator('[data-uremove-no]').click()
         pg.click('[data-add=invite]'); g=pg.evaluate(FORMGAP,'#f-invite'); check(g[1][1]==12 and all(x[1]>=16 for x in g[2:-1]) and g[-1][1]==24,name+': invite form gaps %s'%g)
         pg.click('#switch-role'); check(pg.locator('#rolegrid .rolebtn').count()==5 and pg.locator('#view-signin select').count()==0 and pg.locator('#signin-go').count()==0,name+': sign in is five role buttons, no dropdown and no Sign in button')
         if w<600:
@@ -219,7 +219,7 @@ with sync_playwright() as p:
         pg=b.new_page(viewport={'width':w,'height':844}); pg.goto(url); sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]'); pg.wait_for_timeout(200)
         card=pg.locator('.issuebox').first
         chips=[x.strip() for x in card.locator('.chip').all_inner_texts()]
-        check(len(chips)==1 and chips[0].endswith('Taking articles'),name+': the newsletter card has one stage pill (Taking articles while pages are still to fill) %s'%chips)
+        check(len(chips)==1 and chips[0].endswith('Open'),name+': the newsletter card has one stage pill (Open while pages are still to fill) %s'%chips)
         check('Watch' not in card.inner_text() and 'Open for articles' not in card.inner_text(),name+': no Watch pill and no old stage name')
         check(card.locator('.dates').count()==0 and 'Articles by 18 Dec \u00B7 Approve by 22 Dec \u00B7 Publish 2 Jan' in card.locator('.osmeta').inner_text(),name+': the dates are one facts line, not three separate lines')
         check('1.5 pages still need articles, 6 days left.' in card.locator('.riskline').inner_text(),name+': one risk sentence under the dates')

@@ -27,7 +27,7 @@ with sync_playwright() as p:
         pg.click('[data-add=invite]'); check(pg.locator('#f-invite select').count()==0 and pg.locator('#f-invite input[name=irole]').count()==3,name+': invite form has role checkboxes, no dropdown')
         # 5. stage pill agrees with the risk sentence
         sign(pg,MAREN); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]')
-        card=pg.inner_text('#issue-body .issuebox'); check('Taking articles' in card and 'pages still need articles' in card and 'Ready to send' not in card,name+': pages empty: pill says Taking articles next to the risk sentence')
+        card=pg.inner_text('#issue-body .issuebox'); check('Open' in card and 'pages still need articles' in card and 'Ready to send' not in card,name+': pages empty: pill says Open next to the risk sentence')
         pg.click('.drow[data-ref="HP-202612-0001"] .story-row summary'); pg.wait_for_timeout(150)
         # 2. over-space confirmation: set planned space to 6 pages for one story
         row='#issue-body .story-row[data-ref="HP-202612-0001"]'
@@ -47,7 +47,7 @@ with sync_playwright() as p:
         check('short reason' in pg.inner_text('#f-takeback') and pg.locator('#f-takeback .err').count()==1,name+': withdraw from approval needs a reason')
         pg.fill('#tb-reason','Fixing a photo caption'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(150)
         card=pg.inner_text('#issue-body .issuebox')
-        check('Taking articles' in card or 'Ready to send' in card,name+': taken back: pill goes back to Taking articles or Ready to send')
+        check('Open' in card or 'Ready to send' in card,name+': taken back: pill goes back to Open or Ready to send')
         check('Withdrawn from approval by Maren Holt on 12 Dec 2026: “Fixing a photo caption”' in card,name+': the card logs who, when and why')
         check(pg.locator('[data-tb]').count()==0 and pg.locator('.grip').count()==4,name+': grips and editing are back')
         pg.click('[data-sendiss]'); pg.wait_for_timeout(100)

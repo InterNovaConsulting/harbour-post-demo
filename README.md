@@ -354,3 +354,51 @@ Tiles and the summary box above or below them are 24px apart on every page.
 Tiles hold the number, label and sub-line inside one box. Status pills are 184px wide in their own column.
 
 Test `tests/crawl_check.py` signs in as each role at 1280, clicks every visible button and link (also inside the first open row) and fails on any that changes nothing visible. The already-selected tab is skipped.
+
+## Wording table (every label, status, column, tab, button and report name)
+
+Rule: everyday UK newsletter words. Where a standard editorial term exists we use it unless a plainer word is already in use across the page. At most one action button sits in a table row; further actions live in the opened row.
+
+| Current wording | Standard UK newsletter / editorial term | Source | Changed? |
+|---|---|---|---|
+| Send an article | Submit an article | Contributor tab, `template.html` nav | No (plain verb, matches "Article sent") |
+| My articles | My articles / My submissions | Contributor tab | No |
+| Articles (Editor tab) | Submissions / Copy | Editor tab | No ("article" is used everywhere) |
+| Inbox, Declined | Submissions, Rejected | Segmented switch on Articles | No ("Declined" is the standard polite term) |
+| Newsletters | Issues | Editor tab | No ("newsletter" is the product word) |
+| For approval | For approval / Proofs for approval | Approver tab and title | Yes (was "Newsletter to approve") |
+| Reports | Reports | Editor tab | No |
+| Admin | Administration | Admin tab | No |
+| Current / Upcoming / Past | Current / Forthcoming / Past issues | Newsletters tabs and Admin groups | No |
+| Free space | Space / Page space | Reports tab | No |
+| Article progress | Progress | Reports tab | No |
+| Deadline risk | Copy deadline | Reports tab | No ("copy" is jargon for volunteers) |
+| Top contributors | Contributors | Reports tab, table column "Contributor", heading "Contributors" | Yes (was "Top writers", "Writer", "Writers"; the role is Contributor) |
+| Maintain newsletters / categories / checks / users | Manage ... | Admin sub-tabs | No (agreed project wording) |
+| New | New / Received | Status pill and tile | No |
+| In review | Under review | Status pill and tile | No |
+| Changes requested | Changes requested / Revisions requested | Status pill and tile (editor and writer view; also when the approver asks) | Yes (writer view was "Needs your changes") |
+| Accepted | Accepted | Status pill | No |
+| Published | Published | Status pill | No |
+| Declined | Declined / Rejected | Status pill | No |
+| Possible repeats | Possible duplicates | Tile, pill and filter | No (editors say "repeat") |
+| Open | Open for copy / Open for submissions | Newsletter stage pill | Yes (was "Taking articles") |
+| Planned | Planned | Newsletter stage pill | No |
+| Waiting for approval | Awaiting approval | Newsletter stage pill | No |
+| Approved | Approved | Pill and approver answers | No |
+| Pages to fill | Space to fill | Tile | No |
+| Submitted / Accepted / Declined / Waiting / Last submitted | Submitted / Accepted / Rejected / Pending / Last submission | Top contributors columns | Yes (Reports "Sent" is now "Submitted") |
+| Article deadline | Copy deadline | Admin newsletter field | No ("copy" is jargon) |
+| Approval due | Approval date | Admin newsletter column | Yes (was "Approval") |
+| Publish date | Publication date | Admin field | No |
+| Status | Stage | Admin newsletter column | Yes (was "State") |
+| Accept for Jan 2027 | Accept | Editor decision button | No |
+| Request changes / Ask writer for changes | Request revisions | Decision buttons | No |
+| Send back to approver | Return to approver | Editor button on an approver change request | New (added in this pass) |
+| Edit article | Edit copy | Editor button on an approver change request | New |
+| Decline / Decline as a repeat / Not a repeat | Reject / Reject as a duplicate | Decision buttons | No |
+| Withdraw from approval | Recall from approval | Newsletter button | No (set by the coordinator) |
+| Invite someone | Invite a user | Admin users | No |
+| Edit (one button per row) | Edit | Maintain users and checks rows; Remove access now sits in the opened row | Yes (Remove moved inside the row) |
+| History log | Audit trail / Log | Article log toggle | No |
+| Demo tools | | Footer | No |

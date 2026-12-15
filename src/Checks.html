@@ -507,7 +507,7 @@
   // Why an editor cannot edit this story right now, or '' when editing is allowed.
   function editLock(sub, issue) {
     if (sub.status === 'Declined' || sub.status === 'Withdrawn') return 'This article is ' + sub.status.toLowerCase() + ', so it cannot be edited: reopen it first.';
-    if (sub.status === 'Accepted' && issue && !issueEditable(issue)) return 'Editing is locked because the newsletter has gone to the approver: to edit again, use “Withdraw from approval” on the newsletter.';
+    if (sub.status === 'Accepted' && issue && !issueEditable(issue) && !heldByEditor(sub)) return 'Editing is locked because the newsletter has gone to the approver: to edit again, use “Withdraw from approval” on the newsletter.';
     return '';
   }
   // Only an editor edits, only before the newsletter goes to the client. The writer’s original is kept the first time.
@@ -564,7 +564,7 @@
     f = f || {};
     var q = clean(f.text).toLowerCase();
     return subs.filter(function (s) {
-      if (f.status && f.status !== 'all' && s.status !== f.status) return false;
+      if (f.status && f.status !== 'all' && effStatus(s) !== f.status) return false;
       if (f.repeatOnly && !(s.repeats && s.repeats.length)) return false;
       if (f.flaggedOnly && !(s.flags && s.flags.length)) return false;
       if (q && (s.title + ' ' + s.name + ' ' + s.ref).toLowerCase().indexOf(q) < 0) return false;
@@ -720,7 +720,17 @@
   }
   function sumPages(list) { return list.reduce(function (a, s) { return a + estimatePages(s); }, 0); }
   // Stories in the inbox: not in any issue yet.
-  function inbox(subs) { return subs.filter(function (s) { return s.status === 'New' || s.status === 'In review' || s.status === 'Changes requested'; }); }
+  // An accepted article the approver asked to change waits with the editor, who decides what happens next.
+  function heldByEditor(s) { return !!s && s.status === 'Accepted' && !!s.clientAnswer && s.clientAnswer.answer === 'change'; }
+  function effStatus(s) { return heldByEditor(s) ? 'Changes requested' : s.status; }
+  function inbox(subs) { return subs.filter(function (s) { return s.status === 'New' || s.status === 'In review' || s.status === 'Changes requested' || heldByEditor(s); }); }
+  // The editor has copy-edited the article; it goes back to the approver as waiting.
+  function sendBackToApprover(sub, who, whenIso) {
+    if (!heldByEditor(sub)) return { ok: false, message: 'This article is not waiting on changes.', fix: 'This article is not waiting on changes from the approver.' };
+    sub.clientAnswer = null;
+    sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: 'Sent back to the approver after the requested change' }]);
+    return { ok: true };
+  }
   function issueSummary(issue, subs) {
     var accepted = inIssue(subs, issue.id);
     var undecided = subs.filter(function (s) { return s.status === 'New' || s.status === 'In review'; });
@@ -744,7 +754,7 @@
   // One place that counts the Inbox. Every tab, list and report takes its numbers from here.
   function inboxCounts(subs) {
     var n = { 'New': 0, 'In review': 0, 'Changes requested': 0 };
-    inbox(subs).forEach(function (s) { n[s.status]++; });
+    inbox(subs).forEach(function (s) { n[effStatus(s)]++; });
     return { total: n['New'] + n['In review'] + n['Changes requested'], newCount: n['New'], inReview: n['In review'], changes: n['Changes requested'], waiting: n['New'] + n['In review'],
       declined: subs.filter(function (s) { return s.status === 'Declined'; }).length };
   }
@@ -848,7 +858,7 @@
   function pullFromIssue(sub, issue, mode, reason, who, whenIso) {
     var n = clean(reason);
     if (sub.status !== 'Accepted') return { ok: false, message: 'Only an accepted article can be taken out of a newsletter.', fix: '' };
-    if (!issueEditable(issue)) return { ok: false, message: (issue ? issue.name : 'This newsletter') + ' is locked.', fix: 'This newsletter is locked while it waits for approval: take it back from the approver first.' };
+    if (!issueEditable(issue) && !heldByEditor(sub)) return { ok: false, message: (issue ? issue.name : 'This newsletter') + ' is locked.', fix: 'This newsletter is locked while it waits for approval: take it back from the approver first.' };
     if (!n) return { ok: false, message: 'Please give a reason.', fix: 'The reason is empty: type a short note, for example "The caption needs the date".' };
     if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     if (mode !== 'inbox' && mode !== 'changes') return { ok: false, message: 'Unknown choice.', fix: '' };
@@ -863,7 +873,7 @@
     switch (sub.status) {
       case 'New': return { label: 'Received', group: 'progress', note: 'The editor has your article and has not read it yet.' };
       case 'In review': return { label: 'Being read', group: 'progress', note: 'An editor is reading your article now.' };
-      case 'Changes requested': return { label: 'Needs your changes', group: 'progress', note: 'The editor asked you to change your article.' };
+      case 'Changes requested': return { label: 'Changes requested', group: 'progress', note: 'The editor asked you to change your article.' };
       case 'Accepted':
         if (i && i.state === 'Published') return { label: 'Published', group: 'finished', note: 'Your article was published in the ' + i.name + '.' };
         return { label: 'Accepted', group: 'progress', note: 'Your article is accepted for the ' + (i ? i.name : 'next newsletter') + '. The approver approves it before it goes out.' };
@@ -883,6 +893,7 @@
   }
   // The label in a status pill: plain words plus the issue.
   function statusLabel(sub, issues) {
+    if (heldByEditor(sub)) return 'Changes requested';
     if (sub.status === 'In review') return 'In review';
     if (sub.status !== 'Accepted') return sub.status;
     var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
@@ -995,7 +1006,7 @@
     return issueStateLabel(issue);
   }
   function issueStateLabel(issue) {
-    return { Planned: 'Planned', Open: 'Taking articles', 'Sent for approval': 'Waiting for approval', Approved: 'Approved', Published: 'Published' }[issue.state] || issue.state;
+    return { Planned: 'Planned', Open: 'Open', 'Sent for approval': 'Waiting for approval', Approved: 'Approved', Published: 'Published' }[issue.state] || issue.state;
   }
 
   /* ---------- admin validation ---------- */
@@ -1079,7 +1090,7 @@
     WORDS_PER_PAGE: WORDS_PER_PAGE, quarterUp: quarterUp, estimatePages: estimatePages, statusCounts: statusCounts, issueSummary: issueSummary,
     daysBetween: daysBetween, deadlineRisk: deadlineRisk, contributorActivity: contributorActivity,
     validIsoDate: validIsoDate, validateIssue: validateIssue, validateCategory: validateCategory, validateMember: validateMember, CHECKS: CHECKS,
-    clientView: clientView, canAnswerClient: canAnswerClient, CLIENT_ANSWERS: CLIENT_ANSWERS, setClientAnswer: setClientAnswer, clearClientAnswer: clearClientAnswer, clientProgress: clientProgress, makeReference: makeReference, safeCell: safeCell, safeFolderName: safeFolderName
+    clientView: clientView, canAnswerClient: canAnswerClient, CLIENT_ANSWERS: CLIENT_ANSWERS, setClientAnswer: setClientAnswer, clearClientAnswer: clearClientAnswer, heldByEditor: heldByEditor, effStatus: effStatus, sendBackToApprover: sendBackToApprover, clientProgress: clientProgress, makeReference: makeReference, safeCell: safeCell, safeFolderName: safeFolderName
   };
 });
 

@@ -8,6 +8,7 @@ SNAP="""()=>JSON.stringify([document.body.innerText,[...document.querySelectorAl
 LIST="""()=>{const out=[];const els=[...document.querySelectorAll('main button, main a[href], main summary, header button, header a[href], nav button, footer a[href], footer summary')].filter(e=>e.offsetParent!==null&&!e.disabled&&!e.closest('.hidden')&&e.getAttribute('aria-current')!=='page'&&e.getAttribute('aria-pressed')!=='true');
 els.forEach((e,i)=>{const a=e.tagName==='A'?e.getAttribute('href')||'':'';if(/^(https?:|mailto:|tel:)/.test(a))return;out.push([i,(e.textContent||e.getAttribute('aria-label')||'').trim().slice(0,30),e.id||e.className.toString().slice(0,30)])});return out}"""
 CLICK="""(i)=>{const els=[...document.querySelectorAll('main button, main a[href], main summary, header button, header a[href], nav button, footer a[href], footer summary')].filter(e=>e.offsetParent!==null&&!e.disabled&&!e.closest('.hidden')&&e.getAttribute('aria-current')!=='page'&&e.getAttribute('aria-pressed')!=='true');const e=els[i];e.scrollIntoView({block:'center'});return !!e}"""
+ROWS="""()=>[...document.querySelectorAll('tbody tr, .chkrow, .pubrow, .nrow, li, .rowlist > *, details > summary')].filter(r=>r.offsetParent).map(r=>{const b=[...r.querySelectorAll('button,a[href]')].filter(x=>x.offsetParent&&!x.classList.contains('chkx')&&!x.closest('form,.decide,.editpanel,.confirmrow')&&x.closest('summary,tr,li,.chkrow,.pubrow,.nrow')===r);return [r.className.toString().slice(0,20),b.length,b.map(x=>x.textContent.trim().slice(0,20))]}).filter(x=>x[1]>1)"""
 dead=[]; total=0
 with sync_playwright() as p:
     b=p.chromium.launch()
@@ -24,6 +25,7 @@ with sync_playwright() as p:
         for mode[0] in ['base','open']:
          for view in views:
              fresh(view); items=pg.evaluate(LIST)
+             for rw in pg.evaluate(ROWS): dead.append((role,view,'more than one action in a row',str(rw)[:60]))
              for idx,label,ident in items:
                  fresh(view)
                  try:
@@ -31,6 +33,7 @@ with sync_playwright() as p:
                      els=pg.evaluate("(i)=>{const els=[...document.querySelectorAll('main button, main a[href], main summary, header button, header a[href], nav button, footer a[href], footer summary')].filter(e=>e.offsetParent!==null&&!e.disabled&&!e.closest('.hidden')&&e.getAttribute('aria-current')!=='page'&&e.getAttribute('aria-pressed')!=='true');return els[i]?els[i].outerHTML.slice(0,80):''}",idx)
                      before=pg.evaluate(SNAP); pg.locator('main button, main a[href], main summary, header button, header a[href], nav button, footer a[href], footer summary').filter(has_not=pg.locator('.__none')).evaluate_all("(els,i)=>{const v=els.filter(e=>e.offsetParent!==null&&!e.disabled&&!e.closest('.hidden')&&e.getAttribute('aria-current')!=='page'&&e.getAttribute('aria-pressed')!=='true');v[i].click()}",idx)
                      pg.wait_for_timeout(120); after=pg.evaluate(SNAP); total+=1
+                     for rw in pg.evaluate(ROWS): dead.append((role,view+'/'+label,'more than one action in a row',str(rw)[:60]))
                      if before==after: dead.append((role,view+'/'+mode[0],label,ident))
                  except Exception as ex:
                      dead.append((role,view,label,'error '+str(ex)[:60]))
