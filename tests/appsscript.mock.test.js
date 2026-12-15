@@ -30,7 +30,7 @@ const goodPayload = (over) => Object.assign({ token: 'token-12345678', name: 'An
 
 const email = { value: 'maren.holt@example.com' };
 const W = world(email), C = W.ctx;
-['Maren Holt|maren.holt@example.com|Editor|Active', 'Jonas Pike|editor@client.example.com|Client team|Active', 'Priya Nair|priya.nair@example.com|Editor|Removed'].forEach(r => W.tabs.Users.rows.push(r.split('|').concat([''])));
+['Maren Holt|maren.holt@example.com|Editor|Active', 'Jonas Pike|editor@client.example.com|Approver|Active', 'Priya Nair|priya.nair@example.com|Editor|Removed'].forEach(r => W.tabs.Users.rows.push(r.split('|').concat([''])));
 // settings rows written by setup
 t('setup: makes three tabs, settings rows and a root folder', () => { assert(W.tabs.Log && W.tabs.Settings && W.tabs.first); assert(W.tabs.Settings.rows.length > 8); assert.strictEqual(W.props.ROOT_FOLDER_ID, 'root'); });
 t('submit: good article saves a row, a log line and one folder with the photo', () => {
@@ -79,7 +79,7 @@ t('page: doGet blocks team page for outsiders, shows form to all', () => {
   email.value = ''; assert(C.doGet({ parameter: { page: 'team' } }).text); assert.strictEqual(C.doGet({ parameter: {} }).page, 'Form');
   email.value = 'maren.holt@example.com'; assert.strictEqual(C.doGet({ parameter: { page: 'team' } }).page, 'Team');
 });
-t('page: form page never gets the team or client email lists', () => { const s = C.publicSettings_ ? C.publicSettings_() : null; assert(s && !('teamEmails' in s) && !('clientEmails' in s)); });
+t('page: form page never gets the team or approver email lists', () => { const s = C.publicSettings_ ? C.publicSettings_() : null; assert(s && !('teamEmails' in s) && !('clientEmails' in s)); });
 const subRow = ref => W.tabs.first.rows.filter(r => r[0] === ref)[0];
 const lastLog = () => W.tabs.Log.rows[W.tabs.Log.rows.length - 1];
 t('setup: an Issues tab with December published, January open, February planned', () => { const l = C.listIssues(); assert.deepStrictEqual(l.map(i => i.state), ['Published', 'Open', 'Planned']); assert.strictEqual(l[1].deadline, '2026-12-18'); });
@@ -119,7 +119,7 @@ t('writer: the private link needs the right token, then the article is back as N
   assert(C.resendStory(a.ref, a.token, 'New title', words).ok); assert.strictEqual(subRow(a.ref)[7], 'New'); assert.strictEqual(subRow(a.ref)[5], 'New title'); assert.strictEqual(subRow(a.ref)[21], '');
   assert(!C.resendStory(a.ref, a.token, 'Again', words).ok);
 });
-t('move: an accepted article moves to another open issue and loses its client answer; locked issues refuse', () => {
+t('move: an accepted article moves to another open issue and loses its approver answer; locked issues refuse', () => {
   const ref = C.listForTeam()[0].ref; assert(C.decide(ref, 'move', 'feb-2027').ok); assert.strictEqual(subRow(ref)[17], 'feb-2027');
   assert(!C.decide(ref, 'move', 'dec-2026').ok); assert(C.decide(ref, 'move', 'jan-2027').ok);
 });
@@ -127,11 +127,11 @@ t('category and pages: saved on the row, and bad values refused', () => {
   const ref = C.listForTeam()[0].ref; assert(C.setSectionAndPages(ref, 'Events', 1.4).ok); assert.strictEqual(subRow(ref)[18], 'Events'); assert.strictEqual(subRow(ref)[19], 1.5);
   assert(!C.setSectionAndPages(ref, 'Nonsense', 1).ok); assert(!C.setSectionAndPages(ref, 'Events', 99).ok);
 });
-t('issue: send needs categories, then the client approves and the issue is locked', () => {
+t('issue: send needs categories, then the approver approves and the issue is locked', () => {
   const ref = C.listForTeam()[0].ref; C.setSectionAndPages(ref, '', 1); assert(!C.sendIssueForApproval('jan-2027').ok); C.setSectionAndPages(ref, 'Events', 1);
   email.value = 'editor@client.example.com'; assert.throws(() => C.sendIssueForApproval('jan-2027')); assert.throws(() => C.publishIssue('jan-2027'));
   email.value = 'maren.holt@example.com'; assert(C.sendIssueForApproval('jan-2027').ok); assert.strictEqual(C.listIssues()[1].state, 'Sent for approval');
-  const lk = C.editStory(ref, 'Another title', Array(50).fill('v').join(' ')); assert(!lk.ok && /Take back from client/.test(lk.message));
+  const lk = C.editStory(ref, 'Another title', Array(50).fill('v').join(' ')); assert(!lk.ok && /Take back/.test(lk.message));
   assert(!C.decide(C.listForTeam()[3].ref, 'accept', 'jan-2027').ok); assert(!C.sendIssueForApproval('jan-2027').ok); assert(!C.publishIssue('jan-2027').ok);
   email.value = 'editor@client.example.com'; assert(!C.answerIssue('jan-2027', 'change', ' ').ok);
   const blocked = C.answerIssue('jan-2027', 'approved', ''); assert(!blocked.ok && /still needs? your answer/.test(blocked.fix));
@@ -139,7 +139,7 @@ t('issue: send needs categories, then the client approves and the issue is locke
   email.value = 'maren.holt@example.com'; assert(!C.decide(C.listForTeam()[3].ref, 'accept', 'jan-2027').ok); assert(!C.decide(ref, 'move', 'feb-2027').ok); assert(!C.setSectionAndPages(ref, 'Events', 2).ok);
   assert(C.publishIssue('jan-2027').ok); const is = C.listIssues()[1]; assert.strictEqual(is.state, 'Published'); assert(/^\d{4}-\d{2}-\d{2}$/.test(is.publishedOn)); assert(!C.publishIssue('jan-2027').ok);
 });
-t('issue: a client change goes back to Open with the note, and can be sent again', () => {
+t('issue: an approver change goes back to Open with the note, and can be sent again', () => {
   const l = C.listForTeam(), ref = l[3].ref; C.decide(ref, 'accept', 'feb-2027'); C.setSectionAndPages(ref, 'Notices', 1);
   W.tabs.Issues.rows[3][8] = 'Open';
   assert(C.sendIssueForApproval('feb-2027').ok);
@@ -147,11 +147,11 @@ t('issue: a client change goes back to Open with the note, and can be sent again
   const f = C.listIssues()[2]; assert.strictEqual(f.state, 'Open'); assert.strictEqual(f.issueAnswer.comment, 'Move the notices first');
   email.value = 'maren.holt@example.com'; assert(C.sendIssueForApproval('feb-2027').ok);
 });
-t('client: sees one issue, accepted articles only, no email', () => {
+t('approver: sees one issue, accepted articles only, no email', () => {
   email.value = 'editor@client.example.com'; const c = C.listForClient(); assert.strictEqual(c.issue.id, 'feb-2027'); assert(c.stories.length >= 1); assert(c.stories.every(x => !('email' in x)));
   assert.throws(() => C.decide('x', 'review'));
 });
-t('client answer: only the client team answers an article, while its issue is not locked', () => {
+t('approver answer: only the approver answers an article, while its issue is not locked', () => {
   email.value = 'editor@client.example.com'; const ref = C.listForClient().stories[0].ref;
   email.value = 'maren.holt@example.com'; assert.throws(() => C.setClientAnswer(ref, 'approved', ''));
   email.value = ''; assert.throws(() => C.setClientAnswer(ref, 'approved', ''));
@@ -162,7 +162,7 @@ t('client answer: only the client team answers an article, while its issue is no
   assert(C.clearClientAnswer(ref).ok); assert.strictEqual(C.listForClient().stories[0].clientAnswer, null);
   assert(C.setClientAnswer(ref, 'approved', '').ok);
   email.value = 'maren.holt@example.com'; const t0 = C.listForTeam().filter(s => s.ref === ref)[0];
-  assert.strictEqual(t0.clientAnswer.answer, 'approved'); assert(t0.log.some(x => /Client approved/.test(x.note)));
+  assert.strictEqual(t0.clientAnswer.answer, 'approved'); assert(t0.log.some(x => /Approver approved/.test(x.note)));
   email.value = 'editor@client.example.com'; C.answerIssue('feb-2027', 'approved', ''); assert(!C.setClientAnswer(ref, 'change', 'too late').ok);
 });
 t('access: Setup makes a Users tab with a first admin', () => { assert(W.tabs.Users.rows[0].includes('Role')); assert.strictEqual(W.tabs.Users.rows[1][2], 'Admin'); });
@@ -181,7 +181,7 @@ t('access: admin invites, changes role and removes, and the changes take effect 
   assert(!C.inviteUser({ name: '', email: 'bad', role: 'Boss' }).ok);
   assert(C.inviteUser({ name: 'Tess Orr', email: 'tess.orr@example.com', role: 'Editor' }).ok);
   email.value = 'tess.orr@example.com'; assert(C.listForTeam());
-  email.value = 'ilse.verhoeven@example.com'; assert(C.setUserRole('tess.orr@example.com', 'Client team').ok);
+  email.value = 'ilse.verhoeven@example.com'; assert(C.setUserRole('tess.orr@example.com', 'Approver').ok);
   email.value = 'tess.orr@example.com'; assert.throws(() => C.listForTeam()); assert(C.listForClient());
   email.value = 'ilse.verhoeven@example.com'; assert(C.setUserRole('tess.orr@example.com', ['Admin', 'Editor']).ok);
   email.value = 'tess.orr@example.com'; assert(C.listForTeam()); assert(C.listUsers()); assert.throws(() => C.listForClient());

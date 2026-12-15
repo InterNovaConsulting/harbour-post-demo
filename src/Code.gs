@@ -200,11 +200,11 @@ function listForClient(issueId) {
 }
 
 // Only the Client team role can answer. Admin can preview the client view but not answer.
-function isClientOnly_() { return HP.hasRole(role_(), 'Client team'); }
+function isClientOnly_() { return HP.hasRole(role_(), 'Approver'); }
 
 /** answer: 'approved' or 'change'. A change needs a comment. Stored on the story row and written to the Log tab. */
 function setClientAnswer(ref, answer, comment) {
-  if (!isClientOnly_()) throw new Error('Only the client team can answer.');
+  if (!isClientOnly_()) throw new Error('Only the approver can answer.');
   return locked_(function () {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
     var is = issues_().filter(function (i) { return i.id === f.sub.issueId; })[0];
@@ -217,7 +217,7 @@ function setClientAnswer(ref, answer, comment) {
 
 /** Lets the client change their mind about one story. Clears the answer and logs it. */
 function clearClientAnswer(ref) {
-  if (!isClientOnly_()) throw new Error('Only the client team can answer.');
+  if (!isClientOnly_()) throw new Error('Only the approver can answer.');
   return locked_(function () {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
     var is = issues_().filter(function (i) { return i.id === f.sub.issueId; })[0];
@@ -311,16 +311,16 @@ function takeBackFromClient(issueId, reason) {
   return locked_(function () {
     var is = list_(issueId); if (!is) return { ok: false, message: 'No such newsletter.' };
     var r = HP.takeBackFromClient(is, reason, who_(), new Date().toISOString()); if (!r.ok) return r;
-    writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': taken back from the client. ' + HP.safeCell(is.takenBack.reason)]); return { ok: true };
+    writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': taken back from the approver. ' + HP.safeCell(is.takenBack.reason)]); return { ok: true };
   });
 }
 /** Only the client team. answer: 'approved' locks the issue. 'change' needs a note and returns it to Open. */
 function answerIssue(issueId, answer, comment) {
-  if (!isClientOnly_()) throw new Error('Only the client team can answer.');
+  if (!isClientOnly_()) throw new Error('Only the approver can answer.');
   return locked_(function () {
     var is = list_(issueId); if (!is) return { ok: false, message: 'No such newsletter.' };
     var r = HP.answerIssue(is, answer, comment, who_(), new Date().toISOString(), allSubs_()); if (!r.ok) return r;
-    writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': ' + (answer === 'approved' ? 'approved and locked' : 'client asked for a change: ' + HP.safeCell(HP.clean(comment)))]); return { ok: true };
+    writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': ' + (answer === 'approved' ? 'approved and locked' : 'approver asked for a change: ' + HP.safeCell(HP.clean(comment)))]); return { ok: true };
   });
 }
 function publishIssue(issueId, publishDate) {

@@ -53,7 +53,7 @@ def run(b,tag,vw,vh,touch):
     tap('#writer-body [data-view=mine]'); check('Received' in txt('#mine-body'),tag+': the resent article is now Received')
     # withdraw the story just sent
     tap('#view-mine .story-row summary',0); tap('[data-mine-withdraw]'); check('Withdraw this article?' in txt('#mine-body'),tag+': withdraw asks first'); shot('05-withdraw-confirm')
-    tap('[data-mine-yes]'); check('Withdrawn: ' in txt('#mine-body') and pg.locator('#mine-body h2').nth(1).inner_text()=='Finished (3)',tag+': withdrawn article moves to Finished and the page says so')
+    tap('[data-mine-yes]'); check('Withdrawn: ' in txt('#toast') and pg.locator('#mine-body h2').nth(1).inner_text()=='Finished (3)',tag+': withdrawn article moves to Finished and the page says so')
     check(pg.locator('#view-mine .story-row[data-ref="HP-202612-0001"] [data-mine-withdraw]').count()==0,tag+': an accepted article cannot be withdrawn by the writer')
     # send the one that will go in the issue
     tap('nav [data-view=form]'); pg.fill('#f-title','Winter walk on the quay'); pg.fill('#f-story',' '.join(['harbour']*45)); tap('#send'); pg.wait_for_selector('#thanks-ref',state='visible'); pg.wait_for_timeout(1100)
@@ -63,40 +63,40 @@ def run(b,tag,vw,vh,touch):
     check(pg.locator('#list .story-row[data-ref="%s"]'%newref).count()==1 and pg.locator('#list .story-row[data-ref="HP-202612-0014"]').count()==1,tag+': Inbox holds the new article and the resent one')
     tap('#list .story-row[data-ref="%s"] summary'%newref); check('In review' in txt('#list .story-row[data-ref="%s"]'%newref),tag+': opening it marks it In review with no extra click')
     pg.select_option('#ds-%s'%newref,'Events'); pg.fill('#dp-%s'%newref,'1.5'); shot('06-accept-panel')
-    tap('[data-accept="%s"]'%newref); check('Accepted for Jan 2027' in txt('#listcount'),tag+': accept confirms in the Inbox')
+    tap('[data-accept="%s"]'%newref); check('Accepted for Jan 2027' in txt('#toast'),tag+': accept confirms in the Inbox')
     # decline needs a reason, then reopen
     tap('#list .story-row[data-ref="HP-202612-0006"] summary'); tap('.story-row[open] [data-mode=decline]'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('Please give a reason' in txt('#list'),tag+': decline without a reason says why not')
     pg.fill('#nt-HP-202612-0006','Too close to the Lifeboat article'); tap('.story-row[open] [data-noteform] button[type=submit]'); tap('[data-tab=declined]')
     check('Declined (2)' in txt('#tabs'),tag+': declined joins the Declined tab')
     tap('#declined-list .story-row[data-ref="HP-202612-0006"] summary'); check(pg.locator('.story-row[open] [data-reopen]').count()==1,tag+': Declined article has Reopen'); shot('07-declined-reopen')
-    tap('.story-row[open] [data-reopen]'); check('Reopened' in txt('#listcount') and pg.locator('#list .story-row[data-ref="HP-202612-0006"]').count()==1 and 'Declined (1)' in txt('#tabs'),tag+': Reopen puts it back in the Inbox as New')
+    tap('.story-row[open] [data-reopen]'); check('Reopened' in txt('#toast') and pg.locator('#list .story-row[data-ref="HP-202612-0006"]').count()==1 and 'Declined (1)' in txt('#tabs'),tag+': Reopen puts it back in the Inbox as New')
     # the contributor sees withdrawn stories grouped for the editor
     tap('[data-tab=declined]'); check('Withdrawn by the writer' in txt('#declined-list'),tag+': editor sees the withdrawn article under its own heading'); shot('08-withdrawn-editor')
     # issue board
-    tap('nav [data-view=newsletters]'); tap('[data-iss=jan-2027]'); check('6 of 6 pages' in txt('#issue-body') and 'Ready to send' in txt('#issue-body'),tag+': January is full and Ready to send')
+    tap('nav [data-view=newsletters]'); tap('[data-ntab=cur]'); check('6 of 6 pages' in txt('#issue-body') and 'Ready to send' in txt('#issue-body'),tag+': January is full and Ready to send')
     # copy edit: the editor fixes a story before it goes to the client, the writer's original is kept
     tap('#issue-body .story-row[data-ref="HP-202612-0001"] summary'); tap('.story-row[open] [data-edittext]'); cur=pg.input_value('#et-s-HP-202612-0001')
     pg.fill('#et-s-HP-202612-0001',cur.replace('thanked everyone','thanked all of the neighbours',1) if 'thanked everyone' in cur else 'Edited: '+cur); tap('.story-row[open] form.editform button[type=submit]')
     check('Saved: article text edited by Maren Holt, 12 Dec 2026' in txt('#toast') and 'Edited by Maren Holt, 12 Dec' in txt('#issue-body'),tag+': Edit text saves and confirms who and when'); tap('.story-row[open] [data-chg=show]'); check(pg.locator('.story-row[open] .chgpanel:not(.hidden) ins').count()>=1,tag+': Show changes marks the new words'); shot('09-edit-changes')
     # take a story out of the issue: reason required
     tap('#issue-body .story-row[data-ref="HP-202612-0013"] summary'); tap('.story-row[open] [data-mode=pull-changes]'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('Please give a reason' in txt('#issue-body'),tag+': taking an article out needs a reason'); shot('09-pull')
-    pg.fill('#nt-HP-202612-0013','Please add the date of the second collection'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('out of January 2027 newsletter' in txt('#issue-body') and '5.25 of 6 pages' in txt('#issue-body'),tag+': it leaves the newsletter and the page says what changed')
+    pg.fill('#nt-HP-202612-0013','Please add the date of the second collection'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('out of January 2027 newsletter' in txt('#toast') and '5.25 of 6 pages' in txt('#issue-body'),tag+': it leaves the newsletter and the page says what changed')
     tap('nav [data-view=team]'); check('Changes requested' in txt('#list .story-row[data-ref="HP-202612-0013"]'),tag+': the writer has it as Changes requested')
-    tap('nav [data-view=newsletters]'); tap('[data-sendiss]'); check('Sent to the client team on 12 Dec 2026' in txt('#issue-body'),tag+': newsletter sent, locked, dated UK style'); shot('10-sent')
-    tap('#issue-body .story-row[data-ref="HP-202612-0001"] summary'); check(pg.locator('.story-row[open] [data-edittext]').count()==0 and 'Take back from client' in txt('.story-row[open]'),tag+': once with the client, editing is locked and points to Take back from client')
+    tap('nav [data-view=newsletters]'); tap('[data-sendiss]'); check('Waiting for approval since 12 Dec 2026' in txt('#issue-body'),tag+': newsletter sent, locked, dated UK style'); shot('10-sent')
+    tap('#issue-body .story-row[data-ref="HP-202612-0001"] summary'); check(pg.locator('.story-row[open] [data-edittext]').count()==0 and 'Take back' in txt('.story-row[open]'),tag+': once waiting for approval, editing is locked and points to Take back')
     # --- client asks for a change on the issue
     sign('K'); tap('nav [data-view=client]')
     pg.evaluate("document.querySelectorAll('#client-list details.crow').forEach(d=>d.open=true)"); pg.wait_for_timeout(60)
-    check('Edited by the editor' in pg.inner_text('#client-list'),tag+': the client sees the edited article and is told it was edited')
+    check('Edited by the editor' in pg.inner_text('#client-list'),tag+': the approver sees the edited article and is told it was edited')
     check(pg.locator('[data-iss-ok]').is_disabled() and 'still need your answer' in txt('#client-issue'),tag+': Approve newsletter before answering is off and says why, beside it')
     tap('[data-iss-ask]'); tap('#f-issue-ask button[type=submit]'); check('Please say what should change' in txt('#client-issue'),tag+': a newsletter change needs a reason')
     pg.fill('#ia-text','Move the lifeboat article to the front'); tap('#f-issue-ask button[type=submit]'); pg.wait_for_timeout(150)
     check('is being put together' in txt('#client-intro') and 'Move the lifeboat' in txt('#client-intro'),tag+': change goes back to the editor with the note'); shot('11-client-change')
     # --- editor: sees the note, sends again, client takes back
     sign('E'); tap('nav [data-view=team]'); check('Changes requested' in txt('#needs'),tag+': editor is told in What needs you'); tap('nav [data-view=newsletters]')
-    check('Move the lifeboat article' in txt('#issue-body'),tag+': the newsletter card shows the client note')
+    check('Move the lifeboat article' in txt('#issue-body'),tag+': the newsletter card shows the approver note')
     tap('[data-sendiss]'); tap('[data-tb]'); tap('#f-takeback button[type=submit]'); check('Please give a reason' in txt('#issue-body'),tag+': take back needs a reason')
-    pg.fill('#tb-reason','Changing the order of articles'); tap('#f-takeback button[type=submit]'); check('Taken back from the client' in txt('#issue-body') and 'Open' not in ''  ,tag+': taken back and says so'); shot('12-taken-back')
+    pg.fill('#tb-reason','Changing the order of articles'); tap('#f-takeback button[type=submit]'); check('Taken back from the approver' in txt('#issue-body') and 'Open' not in ''  ,tag+': taken back and says so'); shot('12-taken-back')
     # reorder via grip menu, then resend
     tap('#issue-body .grip[data-grip="HP-202612-0001"]'); 
     if pg.locator('[data-gdown]').count(): tap('[data-gdown]')
@@ -104,10 +104,10 @@ def run(b,tag,vw,vh,touch):
     pg.evaluate("document.querySelectorAll('#client-list details.crow').forEach(d=>d.open=true)"); pg.wait_for_timeout(60)
     n=pg.locator('#client-list [data-ok]').count()
     for _ in range(n): tap('#client-list [data-ok]')
-    check(pg.locator('#client-intro .tile .blk').first.inner_text().strip()=='0' and pg.locator('[data-iss-ok]').is_enabled(),tag+': client approves every article and Approve newsletter turns on'); tap('[data-iss-ok]'); check('is approved by' in txt('#client-intro') and pg.locator('#client-list details').count()==0 and 'Download PDF' in txt('#client-issue'),tag+': client approves the newsletter and it locks'); shot('13-approved')
+    check(pg.locator('#client-intro .tile .blk').first.inner_text().strip()=='0' and pg.locator('[data-iss-ok]').is_enabled(),tag+': approver approves every article and Approve newsletter turns on'); tap('[data-iss-ok]'); check('is approved by' in txt('#client-intro') and pg.locator('#client-list details').count()==0 and 'Download PDF' in txt('#client-issue'),tag+': approver approves the newsletter and it locks'); shot('13-approved')
     sign('E'); tap('nav [data-view=team]'); tap('nav [data-view=newsletters]'); tap('[data-publish]'); tap('[data-pubgo]'); pg.wait_for_timeout(150)
-    check('Published on 12 Dec 2026' in txt('#issue-body') and 'February 2027 newsletter is now taking articles' in txt('#issue-body'),tag+': published, and the next newsletter opens by itself'); shot('14-published')
-    tap('[data-iss=feb-2027]'); check('Taking articles' in txt('#issue-body'),tag+': February now takes articles')
+    check('Published on 12 Dec 2026' in txt('#toast') and 'February 2027 newsletter is now taking articles' in txt('#toast'),tag+': published, and the next newsletter opens by itself'); shot('14-published')
+    tap('[data-ntab=cur]'); check('February 2027 newsletter' in txt('#issue-body') and 'Taking articles' in txt('#issue-body'),tag+': February now takes articles')
     # --- contributor sees it finish
     sign('C'); tap('nav [data-view=mine]'); check('Published' in txt('#mine-body') and 'In progress (1)' in txt('#mine-body') and 'Finished (5)' in txt('#mine-body'),tag+': the writer sees the article as Published, under Finished'); shot('15-mine-end')
     tap('#mine-body .story-row[data-ref="HP-202612-0001"] summary'); check('Edited by Maren Holt' in txt('#mine-body .story-row[open]') and pg.locator('#mine-body .story-row[open] [data-chg=show]').count()==1,tag+': the writer sees the edited article and Show changes in My articles'); tap('#mine-body .story-row[open] [data-chg=show]'); check(pg.locator('#mine-body .story-row[open] .chgpanel:not(.hidden) ins').count()>=1,tag+': the writer can read what changed'); shot('14-my-stories-edited')

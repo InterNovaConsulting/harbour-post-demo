@@ -14,7 +14,7 @@ def board(pg):
 def secs(pg): return [(c,r) for c,r in board(pg)]
 def open_board(pg):
     pg.goto(url); pg.click('#staff-link'); pg.select_option('#signin-user','maren.holt@example.com'); pg.click('#signin-go')
-    pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-iss=jan-2027]'); pg.wait_for_timeout(150)
+    pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]'); pg.wait_for_timeout(150)
 def box(pg,sel): return pg.locator(sel).first.bounding_box()
 def mouse_drag(pg,ref,to_ref,above=True):
     g=box(pg,'.drow[data-ref="%s"] .grip'%ref); t=box(pg,'.drow[data-ref="%s"]'%to_ref)
@@ -30,7 +30,7 @@ def touch_drag(pg,cdp,ref,to_ref,above=True):
     n=12
     for i in range(1,n+1): cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y0+(y-y0)*i/n}]}); pg.wait_for_timeout(15)
     return cdp
-def msg(pg): return pg.inner_text('#issue-body .okbox[role=status]') if pg.locator('#issue-body .okbox[role=status]').count() else ''
+def msg(pg): return pg.inner_text('#toast')
 with sync_playwright() as p:
     b=p.chromium.launch()
     pg=b.new_page(viewport={'width':1280,'height':2200}); open_board(pg)
@@ -78,15 +78,15 @@ with sync_playwright() as p:
     # locked state
     pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
     if pg.locator('[data-sendiss]').count()==0 or pg.locator('.grip').count()==0:
-        check(pg.locator('.grip').count()==0,'locked: no grips once the newsletter is with the client')
-        check('The order is locked. This newsletter is with the client. Use Take back from client on the newsletter card to change the order.' in pg.inner_text('#issue-body'),'locked: the reason is shown')
+        check(pg.locator('.grip').count()==0,'locked: no grips once the newsletter is waiting for approval')
+        check('Order locked while waiting for approval.' in pg.inner_text('#issue-body') and pg.locator('#issue-body .lockline svg').count()==0,'locked: the reason is one short grey line')
         check(pg.locator('.drow').count()==4,'locked: rows still listed')
     else:
         check(False,'send for approval did not lock %s'%pg.inner_text('#issue-body .issuebox')[:200])
     pg.close()
     # approved and published also lock
     pg=b.new_page(viewport={'width':1280,'height':2200}); pg.goto(url); pg.click('#staff-link'); pg.select_option('#signin-user','maren.holt@example.com'); pg.click('#signin-go')
-    pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-iss=dec-2026]'); pg.wait_for_timeout(150)
+    pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=pub]'); pg.click('[data-nopen=dec-2026]'); pg.wait_for_timeout(150)
     check(pg.locator('.grip').count()==0 and 'locked' in pg.inner_text('#issue-body'),'published newsletter: no grips, locked note'); pg.close()
     # touch drag at 390 wide
     ctx=b.new_context(viewport={'width':390,'height':3200},has_touch=True,is_mobile=True,device_scale_factor=2); pg=ctx.new_page(); open_board(pg)

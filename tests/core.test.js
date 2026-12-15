@@ -157,7 +157,7 @@ t('filters: status, text, repeat, flag', () => {
   assert.strictEqual(HP.filterSubs(subs, { flaggedOnly: true })[0].ref, '2');
   assert.strictEqual(HP.filterSubs(subs, {}).length, 2);
 });
-t('client view: Accepted only, no email, no flags', () => {
+t('approver view: Accepted only, no email, no flags', () => {
   const v = HP.clientView(subs.map(x => Object.assign({ issueId: 'i' }, x)), 'i', []); assert.strictEqual(v.length, 1); assert(!('email' in v[0])); assert(!('flags' in v[0]));
 });
 t('reference: format and padding', () => { assert.strictEqual(HP.makeReference('2026-12-12T10:00:00Z', 9), 'HP-202612-0009'); assert.strictEqual(HP.makeReference('2026-01-05T10:00:00Z', 12345), 'HP-202601-12345'); });
@@ -175,28 +175,28 @@ t('consent: "Everyone agreed" needs real names', () => { const f = good(); f.pho
 t('consent: a name plus "no people" still counts as people', () => assert(HP.hasPeople('Ann, No people')));
 t('roles: each role sees only its own views', () => {
   const views = ['form', 'team', 'client', 'reports', 'admin', 'users'];
-  const want = { Contributor: ['form'], Editor: ['team', 'reports'], 'Client team': ['client'], Admin: ['admin', 'users'] };
+  const want = { Contributor: ['form'], Editor: ['team', 'reports'], 'Approver': ['client'], Admin: ['admin', 'users'] };
   HP.ROLES.forEach(r => assert.deepStrictEqual(views.filter(v => HP.canAccess(r, v)), want[r], r));
   assert(!HP.canAccess('Admin', 'nonsense'));
   // Several roles give the combined access, and nothing more.
   assert.deepStrictEqual(views.filter(v => HP.canAccess('Admin, Editor', v)), ['team', 'reports', 'admin', 'users']);
-  assert.deepStrictEqual(views.filter(v => HP.canAccess('Editor, Client team', v)), ['team', 'client', 'reports']);
+  assert.deepStrictEqual(views.filter(v => HP.canAccess('Editor, Approver', v)), ['team', 'client', 'reports']);
   assert(!HP.canAccess('Editor', 'form') && !HP.canAccess('Admin', 'client') && !HP.canAccess('Admin', 'team') && !HP.canAccess('Admin', 'reports'));
-  assert(HP.canAccess('Editor', 'writer')); assert.deepStrictEqual(HP.ROLES, ['Contributor', 'Editor', 'Client team', 'Admin']);
+  assert(HP.canAccess('Editor', 'writer')); assert.deepStrictEqual(HP.ROLES, ['Contributor', 'Editor', 'Approver', 'Admin']);
 });
 t('roles: only Editor changes status', () => {
   assert(HP.canChangeStatus('Editor', 'Accepted') && HP.canChangeStatus('Admin, Editor', 'Declined') && !HP.canChangeStatus('Admin', 'Declined'));
-  assert(!HP.canChangeStatus('Client team', 'In review') && !HP.canChangeStatus('Contributor', 'New') && !HP.canChangeStatus('Admin', 'Bogus'));
+  assert(!HP.canChangeStatus('Approver', 'In review') && !HP.canChangeStatus('Contributor', 'New') && !HP.canChangeStatus('Admin', 'Bogus'));
 });
 const mkUsers = () => [{ name: 'Ilse', email: 'ilse@example.com', role: 'Admin', status: 'Active' }, { name: 'Maren', email: 'maren@example.com', role: 'Editor', status: 'Active' }, { name: 'Priya', email: 'priya@example.com', role: 'Editor', status: 'Removed' }];
 t('users: removed and unknown emails get no role, active ones do', () => { const u = mkUsers(); assert.strictEqual(HP.roleOf(u, 'MAREN@example.com'), 'Editor'); assert.strictEqual(HP.roleOf(u, 'priya@example.com'), null); assert.strictEqual(HP.roleOf(u, 'x@example.com'), null); assert.strictEqual(HP.roleOf(u, ''), null); });
-t('users: a removed user cannot sign in, an invited one becomes active', () => { const u = mkUsers(); assert(!HP.signIn(u, 'priya@example.com', 'x').ok); assert(!HP.signIn(u, 'nobody@example.com', 'x').ok); assert(HP.inviteUser(u, { name: 'Jonas', email: 'jonas@client.example.com', role: 'Client team' }).ok); assert.strictEqual(HP.findUser(u, 'jonas@client.example.com').status, 'Invited'); assert(HP.signIn(u, 'jonas@client.example.com', 'now').ok); assert.strictEqual(HP.findUser(u, 'jonas@client.example.com').status, 'Active'); });
+t('users: a removed user cannot sign in, an invited one becomes active', () => { const u = mkUsers(); assert(!HP.signIn(u, 'priya@example.com', 'x').ok); assert(!HP.signIn(u, 'nobody@example.com', 'x').ok); assert(HP.inviteUser(u, { name: 'Jonas', email: 'jonas@client.example.com', role: 'Approver' }).ok); assert.strictEqual(HP.findUser(u, 'jonas@client.example.com').status, 'Invited'); assert(HP.signIn(u, 'jonas@client.example.com', 'now').ok); assert.strictEqual(HP.findUser(u, 'jonas@client.example.com').status, 'Active'); });
 t('users: invite checks name, email, role and duplicates, each with a Fix', () => { const u = mkUsers(); const r = HP.inviteUser(u, { name: '', email: 'bad', role: 'Boss' }); assert(!r.ok && r.errors.length === 3 && r.errors.every(e => /Fix:/.test(e.fix))); assert(!HP.inviteUser(u, { name: 'M', email: 'maren@example.com', role: 'Editor' }).ok); assert(!HP.inviteUser(u, { name: 'C', email: 'c@example.com', role: 'Contributor' }).ok); });
-t('users: role changes take effect at once', () => { const u = mkUsers(); assert(HP.changeRole(u, 'maren@example.com', 'Client team', 'ilse@example.com').ok); assert.strictEqual(HP.roleOf(u, 'maren@example.com'), 'Client team'); assert(HP.canAccess(HP.roleOf(u, 'maren@example.com'), 'client') && !HP.canAccess(HP.roleOf(u, 'maren@example.com'), 'team')); });
-t('users: one person can hold several roles, and the last Admin or Client keeps the role', () => {
+t('users: role changes take effect at once', () => { const u = mkUsers(); assert(HP.changeRole(u, 'maren@example.com', 'Approver', 'ilse@example.com').ok); assert.strictEqual(HP.roleOf(u, 'maren@example.com'), 'Approver'); assert(HP.canAccess(HP.roleOf(u, 'maren@example.com'), 'client') && !HP.canAccess(HP.roleOf(u, 'maren@example.com'), 'team')); });
+t('users: one person can hold several roles, and the last Admin or Approver keeps the role', () => {
   const u = mkUsers(); assert(HP.changeRole(u, 'maren@example.com', ['Editor', 'Admin'], 'ilse@example.com').ok);
   assert.strictEqual(HP.roleOf(u, 'maren@example.com'), 'Editor, Admin'); assert(HP.canAccess('Editor, Admin', 'users') && HP.canAccess('Editor, Admin', 'team'));
-  assert.strictEqual(HP.countRole(u, 'Admin'), 2); assert(HP.canAnswerClient('Editor, Client team') && !HP.canAnswerClient('Admin'));
+  assert.strictEqual(HP.countRole(u, 'Admin'), 2); assert(HP.canAnswerClient('Editor, Approver') && !HP.canAnswerClient('Admin'));
   const none = HP.changeRole(u, 'maren@example.com', [], 'ilse@example.com'); assert(!none.ok && /at least one role/.test(none.message));
   const v = mkUsers(); const last = HP.changeRole(v, 'ilse@example.com', ['Editor'], 'maren@example.com'); assert(!last.ok && /at least one admin/.test(last.message));
 });
@@ -244,7 +244,7 @@ t('deadline: far away with pages empty is Watch', () => { const r = HP.deadlineR
 t('deadline: pages empty with 6 days left is Watch, in one plain sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2), mkS('a2', 'New', 1)], '2026-12-12'); assert.strictEqual(r.level, 'Watch'); assert.strictEqual(r.daysLeft, 6); assert.strictEqual(r.why, '4 pages still need articles, 6 days left.'); });
 t('deadline: under 2 days left with pages empty is At risk, with the sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-17'); assert.strictEqual(r.level, 'At risk'); assert.strictEqual(r.why, 'At risk: 1 page still to fill and only 1 day left.'); assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-18').why, 'At risk: 1 page still to fill and the deadline is today.'); });
 t('deadline: all pages filled is On track', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 6)], '2026-12-12'); assert.strictEqual(r.level, 'On track'); assert.strictEqual(r.why, 'On track: all 6 pages filled.'); });
-t('issue stage: Taking articles, Ready to send, With the client, Approved, Published', () => { const o = Object.assign({}, ISS); assert.strictEqual(HP.issueStage(o, []), 'Taking articles'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 1, 'i1'), { category: 'Events' })]), 'Taking articles'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 6, 'i1'), { category: 'Events' })]), 'Ready to send'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 6, 'i1'), { category: 'Events', photos: [] })]), 'Ready to send'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Sent for approval' }), []), 'With the client'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Approved' }), []), 'Approved'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Published' }), []), 'Published'); });
+t('issue stage: Taking articles, Ready to send, Waiting for approval, Approved, Published', () => { const o = Object.assign({}, ISS); assert.strictEqual(HP.issueStage(o, []), 'Taking articles'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 1, 'i1'), { category: 'Events' })]), 'Taking articles'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 6, 'i1'), { category: 'Events' })]), 'Ready to send'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 6, 'i1'), { category: 'Events', photos: [] })]), 'Ready to send'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Sent for approval' }), []), 'Waiting for approval'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Approved' }), []), 'Approved'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Published' }), []), 'Published'); });
 t('deadline: the arithmetic is shown correctly, whichever side is bigger', () => {
   const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2), mkS('a2', 'New', 1)], '2026-12-12'); const sm = r.summary;
   assert.strictEqual(sm.gap - sm.maybe, r.shortfall); assert.strictEqual(r.why, '4 pages still need articles, 6 days left.'); assert(/\d+ waiting articles? would use 1 page, 3 fewer than the 4 free\./.test(r.sum), r.sum);
@@ -259,15 +259,15 @@ t('counts: the Inbox total, waiting and writer counts come from one function and
 });
 t('blur message is plain words with no score numbers', () => { const r = HP.checkPhoto(Object.assign({}, good().photos[0], { sharpness: 3 }), HP.mergeSettings({})); const m = r.filter(i => i.code === 'blur')[0]; assert(m && /too blurry to print\. Choose a sharper one\./.test(m.message) && !/\d/.test(m.message)); });
 const selSub = () => ({ ref: 'HP-1', status: 'Accepted', issueId: 'i', log: [] });
-t('client: only the client team can answer', () => { assert(HP.canAnswerClient('Client team')); ['Admin', 'Editor', 'Contributor'].forEach(r => assert(!HP.canAnswerClient(r))); });
-t('client: approve is saved and logged with who and when', () => { const s = selSub(); const r = HP.setClientAnswer(s, 'approved', '', 'Jonas Pike', '2026-12-12T12:00:00Z'); assert(r.ok); assert.strictEqual(s.clientAnswer.answer, 'approved'); assert.strictEqual(s.log[0].note, 'Client approved'); assert.strictEqual(s.log[0].who, 'Jonas Pike'); });
-t('client: a change needs a comment, with a Fix', () => { const s = selSub(); const r = HP.setClientAnswer(s, 'change', '   ', 'Jonas Pike', 'x'); assert(!r.ok && /Fix:/.test(r.fix)); assert(!s.clientAnswer); });
-t('client: a change with a comment is saved', () => { const s = selSub(); assert(HP.setClientAnswer(s, 'change', 'Shorten paragraph two', 'Jonas Pike', 'x').ok); assert.strictEqual(s.clientAnswer.comment, 'Shorten paragraph two'); });
-t('client: only Accepted articles can be answered', () => { const s = Object.assign(selSub(), { status: 'New' }); assert(!HP.setClientAnswer(s, 'approved', '', 'Jonas Pike', 'x').ok); });
-t('client: bad answer and long comment are refused', () => { assert(!HP.setClientAnswer(selSub(), 'maybe', '', 'J', 'x').ok); assert(!HP.setClientAnswer(selSub(), 'change', 'x'.repeat(501), 'J', 'x').ok); });
-t('client: answer can be withdrawn and is logged', () => { const s = selSub(); HP.setClientAnswer(s, 'approved', '', 'J', 'x'); assert(HP.clearClientAnswer(s, 'J', 'y').ok); assert.strictEqual(s.clientAnswer, null); assert.strictEqual(s.log.length, 2); assert(!HP.clearClientAnswer(s, 'J', 'z').ok); });
-t('client: progress counts approved, change and waiting', () => { const a = selSub(), b = selSub(), c = selSub(), d = Object.assign(selSub(), { status: 'New' }); HP.setClientAnswer(a, 'approved', '', 'J', 'x'); HP.setClientAnswer(b, 'change', 'n', 'J', 'x'); const p = HP.clientProgress([a, b, c, d], 'i'); assert.deepStrictEqual([p.total, p.approved, p.change, p.waiting, p.allApproved], [3, 1, 1, 1, false]); HP.setClientAnswer(b, 'approved', '', 'J', 'x'); HP.setClientAnswer(c, 'approved', '', 'J', 'x'); assert(HP.clientProgress([a, b, c, d], 'i').allApproved); });
-t('client: clientView passes the answer and still has no email', () => { const s = Object.assign(selSub(), { email: 'a@example.com', title: 't', name: 'n', story: 's', photos: [] }); HP.setClientAnswer(s, 'approved', '', 'J', 'x'); const v = HP.clientView([s], 'i', [])[0]; assert.strictEqual(v.clientAnswer.answer, 'approved'); assert(!('email' in v)); });
+t('approver: only the approver can answer', () => { assert(HP.canAnswerClient('Approver')); ['Admin', 'Editor', 'Contributor'].forEach(r => assert(!HP.canAnswerClient(r))); });
+t('approver: approve is saved and logged with who and when', () => { const s = selSub(); const r = HP.setClientAnswer(s, 'approved', '', 'Jonas Pike', '2026-12-12T12:00:00Z'); assert(r.ok); assert.strictEqual(s.clientAnswer.answer, 'approved'); assert.strictEqual(s.log[0].note, 'Approver approved'); assert.strictEqual(s.log[0].who, 'Jonas Pike'); });
+t('approver: a change needs a comment, with a Fix', () => { const s = selSub(); const r = HP.setClientAnswer(s, 'change', '   ', 'Jonas Pike', 'x'); assert(!r.ok && /Fix:/.test(r.fix)); assert(!s.clientAnswer); });
+t('approver: a change with a comment is saved', () => { const s = selSub(); assert(HP.setClientAnswer(s, 'change', 'Shorten paragraph two', 'Jonas Pike', 'x').ok); assert.strictEqual(s.clientAnswer.comment, 'Shorten paragraph two'); });
+t('approver: only Accepted articles can be answered', () => { const s = Object.assign(selSub(), { status: 'New' }); assert(!HP.setClientAnswer(s, 'approved', '', 'Jonas Pike', 'x').ok); });
+t('approver: bad answer and long comment are refused', () => { assert(!HP.setClientAnswer(selSub(), 'maybe', '', 'J', 'x').ok); assert(!HP.setClientAnswer(selSub(), 'change', 'x'.repeat(501), 'J', 'x').ok); });
+t('approver: answer can be withdrawn and is logged', () => { const s = selSub(); HP.setClientAnswer(s, 'approved', '', 'J', 'x'); assert(HP.clearClientAnswer(s, 'J', 'y').ok); assert.strictEqual(s.clientAnswer, null); assert.strictEqual(s.log.length, 2); assert(!HP.clearClientAnswer(s, 'J', 'z').ok); });
+t('approver: progress counts approved, change and waiting', () => { const a = selSub(), b = selSub(), c = selSub(), d = Object.assign(selSub(), { status: 'New' }); HP.setClientAnswer(a, 'approved', '', 'J', 'x'); HP.setClientAnswer(b, 'change', 'n', 'J', 'x'); const p = HP.clientProgress([a, b, c, d], 'i'); assert.deepStrictEqual([p.total, p.approved, p.change, p.waiting, p.allApproved], [3, 1, 1, 1, false]); HP.setClientAnswer(b, 'approved', '', 'J', 'x'); HP.setClientAnswer(c, 'approved', '', 'J', 'x'); assert(HP.clientProgress([a, b, c, d], 'i').allApproved); });
+t('approver: clientView passes the answer and still has no email', () => { const s = Object.assign(selSub(), { email: 'a@example.com', title: 't', name: 'n', story: 's', photos: [] }); HP.setClientAnswer(s, 'approved', '', 'J', 'x'); const v = HP.clientView([s], 'i', [])[0]; assert.strictEqual(v.clientAnswer.answer, 'approved'); assert(!('email' in v)); });
 t('deadline: close but fillable is watch', () => assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2), mkS('a2', 'In review', 5)], '2026-12-12').level, 'Watch'));
 t('deadline: passed with empty pages is at risk, full is on track', () => {
   assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2)], '2026-12-20').level, 'At risk');
@@ -328,7 +328,7 @@ t('life: decline needs a reason, is logged and drops out of the inbox', () => {
   const s = mkStory('1', 'In review'); assert(!HP.declineStory(s, '', WHO, T).ok); assert.strictEqual(s.status, 'In review');
   assert(HP.declineStory(s, 'We ran this last month', WHO, T).ok); assert.strictEqual(s.status, 'Declined'); assert.strictEqual(s.declineReason, 'We ran this last month'); assert.strictEqual(HP.inbox([s]).length, 0); assert(!HP.declineStory(s, 'x', WHO, T).ok);
 });
-t('life: move to another issue changes the issue, clears the client answer and logs it', () => {
+t('life: move to another issue changes the issue, clears the approver answer and logs it', () => {
   const jan = mkIssue('jan'), feb = mkIssue('feb', 'Planned'), a = mkStory('1', 'Accepted', { issueId: 'jan', order: 1, clientAnswer: { answer: 'approved' } }), list = [a];
   assert(HP.moveStory(a, feb, jan, list, WHO, T).ok); assert.strictEqual(a.issueId, 'feb'); assert.strictEqual(a.clientAnswer, null); assert(/Moved from jan issue to feb issue/.test(a.log[0].note));
   assert.strictEqual(HP.inIssue(list, 'jan').length, 0); assert.strictEqual(HP.inIssue(list, 'feb').length, 1);
@@ -379,7 +379,7 @@ t('issue: space counts only that issue, and waiting articles are the inbox', () 
   const l = [mkS('a1', 'Accepted', 2, 'j'), mkS('a2', 'Accepted', 3, 'k'), mkS('a3', 'New', 1), mkS('a4', 'Changes requested', 5)];
   const s = HP.issueSummary(mkIssue('j'), l); assert.strictEqual(s.planned, 2); assert.strictEqual(s.maybe, 1); assert.strictEqual(s.acceptedCount, 1);
 });
-t('issue: the client sees the accepted articles of one issue in print order, no email', () => {
+t('issue: the approver sees the accepted articles of one issue in print order, no email', () => {
   const cats = ['Community news', 'Events'];
   const l = [mkStory('1', 'Accepted', { issueId: 'j', category: 'Events', order: 1, email: 'x@example.com' }), mkStory('2', 'Accepted', { issueId: 'j', category: 'Community news', order: 2 }), mkStory('3', 'Accepted', { issueId: 'k', category: 'Events' }), mkStory('4', 'New')];
   const v = HP.clientView(l, 'j', cats); assert.deepStrictEqual(v.map(x => x.ref), ['2', '1']); assert(v.every(x => !('email' in x)));
@@ -426,12 +426,12 @@ t('admin: an Open or Planned issue can be edited, with the same checks; a locked
   const past = mkIssue('p', 'Open', { name: 'P', deadline: '2026-12-01', approvalDue: '2026-12-05', publishDate: '2026-12-10', pages: 6 }); assert(HP.updateIssue(past, { deadline: '2026-12-01', approvalDue: '2026-12-05', publishDate: '2026-12-10', pages: 7 }, [past], '2026-12-12').ok);
   assert(!HP.updateIssue(mkIssue('q', 'Approved'), ok, [], '2026-12-12').ok);
 });
-t('users: the last Client team user and the last Admin cannot be demoted or removed', () => {
-  const u = [{ name: 'I', email: 'i@example.com', role: 'Admin', status: 'Active' }, { name: 'J', email: 'j@example.com', role: 'Client team', status: 'Active' }, { name: 'M', email: 'm@example.com', role: 'Editor', status: 'Active' }];
-  let r = HP.removeUser(u, 'j@example.com', 'i@example.com'); assert(!r.ok && /at least one Client team user/.test(r.message) && /Fix:/.test(r.fix));
-  r = HP.changeRole(u, 'j@example.com', 'Editor', 'i@example.com'); assert(!r.ok && /Client team/.test(r.message));
+t('users: the last Approver user and the last Admin cannot be demoted or removed', () => {
+  const u = [{ name: 'I', email: 'i@example.com', role: 'Admin', status: 'Active' }, { name: 'J', email: 'j@example.com', role: 'Approver', status: 'Active' }, { name: 'M', email: 'm@example.com', role: 'Editor', status: 'Active' }];
+  let r = HP.removeUser(u, 'j@example.com', 'i@example.com'); assert(!r.ok && /at least one Approver user/.test(r.message) && /Fix:/.test(r.fix));
+  r = HP.changeRole(u, 'j@example.com', 'Editor', 'i@example.com'); assert(!r.ok && /Approver/.test(r.message));
   assert(!HP.removeUser(u, 'i@example.com', 'm@example.com').ok);
-  u.push({ name: 'K', email: 'k@example.com', role: 'Client team', status: 'Invited' }); assert(HP.removeUser(u, 'j@example.com', 'i@example.com').ok);
+  u.push({ name: 'K', email: 'k@example.com', role: 'Approver', status: 'Invited' }); assert(HP.removeUser(u, 'j@example.com', 'i@example.com').ok);
 });
 t('top writers: ranked by articles accepted, then sent', () => {
   const l = [mkS('a1', 'New', 1), mkS('b1', 'Accepted', 1), mkS('c1', 'Accepted', 1), mkS('c2', 'Accepted', 1), mkS('a2', 'Declined', 1), mkS('a3', 'New', 1)];
@@ -470,7 +470,7 @@ t('mine: plain customer words, In progress and Finished, newest first', () => {
   const l = [mkStory('a', 'New', { submitted: '2026-12-01T00:00:00Z', email: 'X@example.com' }), mkStory('b', 'New', { submitted: '2026-12-09T00:00:00Z', email: 'x@example.com' }), mkStory('c', 'New', { submitted: '2026-12-05T00:00:00Z', email: 'y@example.com' })];
   assert.deepStrictEqual(HP.storiesOf(l, 'x@example.com').map(s => s.ref), ['b', 'a']);
 });
-t('access: My articles belongs to the Contributor role only', () => { assert(HP.canAccess('Contributor', 'mine')); ['Editor', 'Client team', 'Admin', 'Admin, Editor'].forEach(r => assert(!HP.canAccess(r, 'mine'))); assert(!HP.canAccess('Editor', 'form')); });
+t('access: My articles belongs to the Contributor role only', () => { assert(HP.canAccess('Contributor', 'mine')); ['Editor', 'Approver', 'Admin', 'Admin, Editor'].forEach(r => assert(!HP.canAccess(r, 'mine'))); assert(!HP.canAccess('Editor', 'form')); });
 t('dates: every weekday written into the seed articles matches its date', () => {
   const fs = require('fs'), src = fs.readFileSync(__dirname + '/../build/template.html', 'utf8');
   const M = { November: 10, December: 11, March: 2 }, D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], yr = { November: 2026, December: 2026, March: 2027 };
@@ -512,7 +512,7 @@ const openIss = { id: 'jan', state: 'Open' }, sentIss = { id: 'jan', state: 'Sen
 t('diff: removed and added words are marked', () => { const d = HP.diffWords('the old wall is long', 'the new wall is long'); assert.deepStrictEqual(d.filter(x => x.t !== 'same'), [{ t: 'del', w: 'old' }, { t: 'add', w: 'new' }]); assert.strictEqual(HP.diffWords('a b', 'a b').every(x => x.t === 'same'), true); });
 t('edit: only an editor, with changed and valid text', () => {
   const s = edSub(), ok = { title: 'Quay railings repainted today', story: words(52) };
-  assert(!HP.editStory(s, null, ok, 'Client team', 'Jonas', 'now', 'x').ok); assert(!HP.editStory(s, null, ok, 'Contributor', 'Aoife', 'now', 'x').ok); assert(!HP.editStory(s, null, ok, 'Admin', 'Ilse', 'now', 'x').ok);
+  assert(!HP.editStory(s, null, ok, 'Approver', 'Jonas', 'now', 'x').ok); assert(!HP.editStory(s, null, ok, 'Contributor', 'Aoife', 'now', 'x').ok); assert(!HP.editStory(s, null, ok, 'Admin', 'Ilse', 'now', 'x').ok);
   assert(!HP.editStory(s, null, { title: s.title, story: s.story }, 'Editor', 'Maren Holt', 'now', 'x').ok);
   assert(!HP.editStory(s, null, { title: '', story: words(52) }, 'Editor', 'Maren Holt', 'now', 'x').ok); assert(!HP.editStory(s, null, { title: 'x'.repeat(81), story: words(52) }, 'Editor', 'Maren Holt', 'now', 'x').ok);
   assert(!HP.editStory(s, null, { title: 'T', story: words(10) }, 'Editor', 'Maren Holt', 'now', 'x').ok); assert(!HP.editStory(s, null, { title: 'T', story: words(601) }, 'Editor', 'Maren Holt', 'now', 'x').ok);
@@ -526,9 +526,9 @@ t('edit: the writer original is kept once, the edit is logged, and later edits k
   HP.editStory(s, openIss, { title: s.title, story: words(58) }, 'Editor', 'Maren Holt', 'n2', 'd');
   assert.deepStrictEqual(s.original, first); assert.strictEqual(s.editedBy, 'Maren Holt'); assert.strictEqual(s.log.length, 2); assert(/Edited the article text/.test(s.log[0].note));
 });
-t('edit: locked once the newsletter is with the client, and the reason points to Take back from client', () => {
+t('edit: locked once the newsletter is waiting for approval, and the reason points to Take back', () => {
   const s = Object.assign(edSub(), { status: 'Accepted' }), r = HP.editStory(s, sentIss, { title: 'New', story: words(55) }, 'Editor', 'Maren Holt', 'n', 'd');
-  assert(!r.ok && /Take back from client/.test(r.message)); assert(HP.editLock(s, openIss) === ''); assert(HP.editLock(s, { state: 'Approved' }) && HP.editLock(s, { state: 'Published' }));
+  assert(!r.ok && /Take back/.test(r.message)); assert(HP.editLock(s, openIss) === ''); assert(HP.editLock(s, { state: 'Approved' }) && HP.editLock(s, { state: 'Published' }));
   assert(HP.editLock(Object.assign(edSub(), { status: 'Declined' }), null)); assert.strictEqual(HP.editLock(edSub(), null), '');
 });
 
