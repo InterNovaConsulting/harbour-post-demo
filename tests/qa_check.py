@@ -265,7 +265,7 @@ with sync_playwright() as p:
         check('4 articles accepted \u00B7 5 of 6 pages' in head(),name+': January is back to 4 articles, 5 of 6 pages')
         # locked while with the client
         pg.click('[data-sendiss]'); pg.wait_for_timeout(150); opn(); pg.wait_for_timeout(150)
-        check('This newsletter is waiting for approval. Use Take back on the newsletter card to make changes.' in pg.inner_text(row) and pg.locator(row+' [data-save]').count()==0,name+': locked card says why')
+        check('This newsletter is waiting for approval. Use Withdraw from approval on the newsletter card to make changes.' in pg.inner_text(row) and pg.locator(row+' [data-save]').count()==0,name+': locked card says why')
         pg.close()
     b.close()
 print('FAILS:',fails); sys.exit(1 if fails else 0)

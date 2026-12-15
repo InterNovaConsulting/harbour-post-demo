@@ -196,7 +196,7 @@ with sync_playwright() as p:
     opn(pg,'HP-202612-0003','#issue-body')
     pg.select_option('.story-row[open] [data-mv]','feb-2027'); pg.click('.story-row[open] [data-save]')
     check(pg.locator('#issue-body .story-row[data-ref="HP-202612-0003"]').count()==0,'move to another newsletter takes it off the January board')
-    pg.click('[data-ntab=up]'); pg.click('[data-nopen=feb-2027]'); check('Accepted: Feb 2027' in pg.inner_text('#issue-body'),'it appears in February as Accepted: Feb 2027')
+    pg.click('[data-ntab=up]'); pg.click('[data-nopen=feb-2027]'); check('Accepted' in pg.inner_text('#issue-body'),'it appears in February as Accepted: Feb 2027')
     pg.click('[data-ntab=cur]'); pg.click('[data-prev=jan-2027]'); np=pg.inner_text('.np')
     check('The Harbour Post' in np and 'January 2027' in np and 'Lifeboat open day' in np and np.lower().index('community news')<np.lower().index('events'),'newsletter preview: masthead, newsletter, articles in section order')
     pg.click('[data-prev=jan-2027]')

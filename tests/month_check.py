@@ -83,7 +83,7 @@ def run(b,tag,vw,vh,touch):
     pg.fill('#nt-HP-202612-0013','Please add the date of the second collection'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('out of January 2027 newsletter' in txt('#toast') and '5.25 of 6 pages' in txt('#issue-body'),tag+': it leaves the newsletter and the page says what changed')
     tap('nav [data-view=team]'); check('Changes requested' in txt('#list .story-row[data-ref="HP-202612-0013"]'),tag+': the writer has it as Changes requested')
     tap('nav [data-view=newsletters]'); tap('[data-sendiss]'); check('Waiting for approval since 12 Dec 2026' in txt('#issue-body'),tag+': newsletter sent, locked, dated UK style'); shot('10-sent')
-    tap('#issue-body .story-row[data-ref="HP-202612-0001"] summary'); check(pg.locator('.story-row[open] [data-edittext]').count()==0 and 'Take back' in txt('.story-row[open]'),tag+': once waiting for approval, editing is locked and points to Take back')
+    tap('#issue-body .story-row[data-ref="HP-202612-0001"] summary'); check(pg.locator('.story-row[open] [data-edittext]').count()==0 and 'Withdraw from approval' in txt('.story-row[open]'),tag+': once waiting for approval, editing is locked and points to Withdraw from approval')
     # --- client asks for a change on the issue
     sign('K'); tap('nav [data-view=client]')
     pg.evaluate("document.querySelectorAll('#client-list details.crow').forEach(d=>d.open=true)"); pg.wait_for_timeout(60)
@@ -95,8 +95,8 @@ def run(b,tag,vw,vh,touch):
     # --- editor: sees the note, sends again, client takes back
     sign('E'); tap('nav [data-view=team]'); check('Changes requested' in txt('#needs'),tag+': editor is told in What needs you'); tap('nav [data-view=newsletters]')
     check('Move the lifeboat article' in txt('#issue-body'),tag+': the newsletter card shows the approver note')
-    tap('[data-sendiss]'); tap('[data-tb]'); tap('#f-takeback button[type=submit]'); check('short reason' in txt('#issue-body'),tag+': take back needs a reason')
-    pg.fill('#tb-reason','Changing the order of articles'); tap('#f-takeback button[type=submit]'); check('Taken back from the approver' in txt('#issue-body') and 'Open' not in ''  ,tag+': taken back and says so'); shot('12-taken-back')
+    tap('[data-sendiss]'); tap('[data-tb]'); tap('#f-takeback button[type=submit]'); check('short reason' in txt('#issue-body'),tag+': withdraw from approval needs a reason')
+    pg.fill('#tb-reason','Changing the order of articles'); tap('#f-takeback button[type=submit]'); check('Withdrawn from approval' in txt('#issue-body') and 'Open' not in ''  ,tag+': taken back and says so'); shot('12-taken-back')
     # reorder via grip menu, then resend
     tap('#issue-body .grip[data-grip="HP-202612-0001"]'); 
     if pg.locator('[data-gdown]').count(): tap('[data-gdown]')

@@ -213,7 +213,7 @@ t('order: placeStory sets category and place, renumbers, and logs a category cha
   r = HP.placeStory(subs, 'i', cats, 'a1', 'A', 0, 'Maren', 'x'); assert(r.ok && !r.changed);
   assert(!HP.placeStory(subs, 'i', cats, 'zz', 'A', 0, 'M', 'x').ok);
 });
-t('take back: needs a reason, reopens the issue, logs who and when', () => {
+t('withdraw from approval: needs a reason, reopens the issue, logs who and when', () => {
   const I0 = { id: 'i1', state: 'Open' }, o = Object.assign({}, I0, { state: 'Sent for approval', sentOn: '2026-12-12' });
   assert(!HP.takeBackFromClient(Object.assign({}, I0), 'x', 'M', 'now').ok);
   const e = HP.takeBackFromClient(o, '  ', 'Maren', 'now'); assert(!e.ok && (e.fix && !/Fix:/.test(e.fix)) && o.state === 'Sent for approval');
@@ -306,7 +306,7 @@ t('life: a decided article cannot be opened for review, and a resend clears the 
 t('life: accept puts the article in the chosen issue, last in order, and logs it', () => {
   const j = mkIssue('jan'), a = mkStory('1', 'Accepted', { issueId: 'jan', order: 3 }), s = mkStory('2', 'In review'); const list = [a, s];
   assert(HP.acceptStory(s, j, list, WHO, T).ok); assert.strictEqual(s.status, 'Accepted'); assert.strictEqual(s.issueId, 'jan'); assert.strictEqual(s.order, 4);
-  assert.strictEqual(s.log[0].note, 'Accepted for jan issue'); assert.strictEqual(HP.statusLabel(s, [mkIssue('jan', 'Open', { short: 'Jan 2027' })]), 'Accepted: Jan 2027'); assert.strictEqual(HP.inbox(list).length, 0);
+  assert.strictEqual(s.log[0].note, 'Accepted for jan issue'); assert.strictEqual(HP.statusLabel(s, [mkIssue('jan', 'Open', { short: 'Jan 2027' })]), 'Accepted'); assert.strictEqual(HP.inbox(list).length, 0);
 });
 t('life: a decided article cannot be accepted again, and a locked issue refuses', () => {
   const a = mkStory('1', 'Accepted', { issueId: 'jan' }); assert(!HP.acceptStory(a, mkIssue('feb'), [a], WHO, T).ok);
@@ -418,7 +418,7 @@ t('accept: category and pages can be set in the same step, and bad pages are ref
 t('publish: needs a real date, and keeps the date the editor confirmed', () => {
   const j = mkIssue('j', 'Approved'); assert(!HP.publishIssue(j, 'nonsense').ok); assert.strictEqual(j.state, 'Approved'); assert(HP.publishIssue(j, '2027-01-03T12:00:00Z').ok); assert.strictEqual(j.publishedOn, '2027-01-03');
 });
-t('published articles read "Published: Dec 2026"', () => { const j = mkIssue('d', 'Published', { short: 'Dec 2026' }), s = mkStory('1', 'Accepted', { issueId: 'd' }); assert.strictEqual(HP.statusLabel(s, [j]), 'Published: Dec 2026'); });
+t('published articles read "Published"', () => { const j = mkIssue('d', 'Published', { short: 'Dec 2026' }), s = mkStory('1', 'Accepted', { issueId: 'd' }); assert.strictEqual(HP.statusLabel(s, [j]), 'Published'); });
 t('admin: an Open or Planned issue can be edited, with the same checks; a locked one cannot', () => {
   const j = mkIssue('j', 'Open', { name: 'Jan', deadline: '2026-12-18', approvalDue: '2026-12-22', publishDate: '2027-01-02' }), ok = { deadline: '2026-12-20', approvalDue: '2026-12-23', publishDate: '2027-01-03', pages: 8 };
   assert(HP.updateIssue(j, ok, [j], '2026-12-12').ok); assert.strictEqual(j.pages, 8); assert.strictEqual(j.deadline, '2026-12-20');
@@ -526,9 +526,9 @@ t('edit: the writer original is kept once, the edit is logged, and later edits k
   HP.editStory(s, openIss, { title: s.title, story: words(58) }, 'Editor', 'Maren Holt', 'n2', 'd');
   assert.deepStrictEqual(s.original, first); assert.strictEqual(s.editedBy, 'Maren Holt'); assert.strictEqual(s.log.length, 2); assert(/Edited the article text/.test(s.log[0].note));
 });
-t('edit: locked once the newsletter is waiting for approval, and the reason points to Take back', () => {
+t('edit: locked once the newsletter is waiting for approval, and the reason points to Withdraw from approval', () => {
   const s = Object.assign(edSub(), { status: 'Accepted' }), r = HP.editStory(s, sentIss, { title: 'New', story: words(55) }, 'Editor', 'Maren Holt', 'n', 'd');
-  assert(!r.ok && /Take back/.test(r.message)); assert(HP.editLock(s, openIss) === ''); assert(HP.editLock(s, { state: 'Approved' }) && HP.editLock(s, { state: 'Published' }));
+  assert(!r.ok && /Withdraw from approval/.test(r.message)); assert(HP.editLock(s, openIss) === ''); assert(HP.editLock(s, { state: 'Approved' }) && HP.editLock(s, { state: 'Published' }));
   assert(HP.editLock(Object.assign(edSub(), { status: 'Declined' }), null)); assert.strictEqual(HP.editLock(edSub(), null), '');
 });
 

@@ -85,13 +85,13 @@ with sync_playwright() as p:
         # lock once with the client
         sign(pg,MAREN); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]'); pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
         tap('#issue-body .story-row[data-ref="HP-202612-0001"] > summary')
-        txt=pg.inner_text(row); check(pg.locator(row+' [data-edittext]').count()==0 and 'Take back' in txt and 'locked' in txt.lower(),name+': waiting for approval, editing is locked and the reason points to Take back')
+        txt=pg.inner_text(row); check(pg.locator(row+' [data-edittext]').count()==0 and 'Withdraw from approval' in txt and 'locked' in txt.lower(),name+': waiting for approval, editing is locked and the reason points to Withdraw from approval')
         # the client sees the edited version
         sign(pg,JONAS); pg.click('nav [data-view=client]'); ct=pg.text_content('#client-list')
         check('Lifeboat open day raises record funds for the station' in ct and 'Edited by the editor' in ct,name+': the approver sees the edited version')
-        # take back unlocks editing
+        # withdraw from approval unlocks editing
         sign(pg,MAREN); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]'); pg.click('[data-tb]'); pg.fill('#tb-reason','Fixing a typo'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(150)
-        tap('#issue-body .story-row[data-ref="HP-202612-0001"] > summary'); check(pg.locator(row+' [data-edittext]').count()==1,name+': after Take back, Edit text is back')
+        tap('#issue-body .story-row[data-ref="HP-202612-0001"] > summary'); check(pg.locator(row+' [data-edittext]').count()==1,name+': after Withdraw from approval, Edit text is back')
         # inbox story, and the Stories view
         pg.click('nav [data-view=team]'); tap('#list .story-row[data-ref="HP-202612-0006"] > summary'); check(pg.locator('#list .story-row[open] [data-edittext]').count()==1,name+': Edit text is on an open article in Articles too')
         # ---- C. the limits are admin settings

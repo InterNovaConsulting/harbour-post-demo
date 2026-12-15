@@ -1,4 +1,4 @@
-# Final fixes: error prefix, over-space message, take back from client, published date, stage pill, invite roles.
+# Final fixes: error prefix, over-space message, withdraw from approval from client, published date, stage pill, invite roles.
 # Run: python3 tests/fixes_check.py
 import sys, os, re
 from playwright.sync_api import sync_playwright
@@ -39,20 +39,20 @@ with sync_playwright() as p:
         pg.fill(row+' [data-pg]','1.5'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)
         pg.fill(row+' [data-pg]','2.5'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)  # 2.5+... total 6 pages exactly?
         card=pg.inner_text('#issue-body .issuebox')
-        # 3. take back from client
+        # 3. withdraw from approval from client
         pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
-        card=pg.inner_text('#issue-body .issuebox'); check('Waiting for approval' in card and pg.locator('[data-tb]').count()==1,name+': waiting for approval: a Take back button is on the card')
+        card=pg.inner_text('#issue-body .issuebox'); check('Waiting for approval' in card and pg.locator('[data-tb]').count()==1,name+': waiting for approval: a Withdraw from approval button is on the card')
         pg.click('.drow >> nth=0 >> summary') if pg.locator('.drow summary').count() else None
         pg.click('[data-tb]'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(100)
-        check('short reason' in pg.inner_text('#f-takeback') and pg.locator('#f-takeback .err').count()==1,name+': take back needs a reason')
+        check('short reason' in pg.inner_text('#f-takeback') and pg.locator('#f-takeback .err').count()==1,name+': withdraw from approval needs a reason')
         pg.fill('#tb-reason','Fixing a photo caption'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(150)
         card=pg.inner_text('#issue-body .issuebox')
         check('Taking articles' in card or 'Ready to send' in card,name+': taken back: pill goes back to Taking articles or Ready to send')
-        check('Taken back from the approver by Maren Holt on 12 Dec 2026: “Fixing a photo caption”' in card,name+': the card logs who, when and why')
+        check('Withdrawn from approval by Maren Holt on 12 Dec 2026: “Fixing a photo caption”' in card,name+': the card logs who, when and why')
         check(pg.locator('[data-tb]').count()==0 and pg.locator('.grip').count()==4,name+': grips and editing are back')
         pg.click('[data-sendiss]'); pg.wait_for_timeout(100)
         pg.click('.drow[data-ref="HP-202612-0001"] .story-row summary') if pg.locator('.drow[data-ref="HP-202612-0001"] .story-row[open]').count()==0 else None
-        check('Use Take back on the newsletter card' in pg.inner_text('#issue-body'),name+': locked text points to the Take back action')
+        check('Use Withdraw from approval on the newsletter card' in pg.inner_text('#issue-body'),name+': locked text points to the Withdraw from approval action')
         # 4. published issue
         pg.click('[data-ntab=pub]'); pg.click('[data-nopen=dec-2026]'); pg.wait_for_timeout(150)
         card=pg.inner_text('#issue-body .issuebox'); check('Published 2 Dec 2026' in card and 'Publish date' not in card and 'Planned publish date' not in card,name+': published newsletter shows the real date only')

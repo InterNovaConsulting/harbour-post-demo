@@ -276,7 +276,7 @@ with sync_playwright() as p:
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,'K'); ci=pg.inner_text('#client-intro'); check('January 2027 newsletter is ready for approval. Please approve by 22 Dec 2026.' in ci.replace('\n',' ') or 'is ready for approval. Please approve by 22 Dec 2026.' in ci.replace('\n',' '),name+': the approval message reads ready for approval, approve by date %r'%ci[:140]); pg.context.close()
         # ---------- Approver: lock lines and toasts, no yellow box
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]')
-        ic=pg.locator('#issue-body .issuebox'); check('Waiting for approval since 12 Dec 2026' in ic.inner_text() and ic.locator('.flagbox').count()==0 and ic.locator('[data-tb]').count()==1 and 'Sent to the' not in ic.inner_text(),name+': waiting for approval is one quiet line in the facts, with Take back beside it, no yellow box')
+        ic=pg.locator('#issue-body .issuebox'); check('Waiting for approval since 12 Dec 2026' in ic.inner_text() and ic.locator('.flagbox').count()==0 and ic.locator('[data-tb]').count()==1 and 'Sent to the' not in ic.inner_text(),name+': waiting for approval is one quiet line in the facts, with Withdraw from approval beside it, no yellow box')
         check('Order locked while waiting for approval.' in pg.inner_text('#issue-body') and pg.locator('#issue-body .lockline svg').count()==0,name+': the order lock is one short grey line, no icon box')
         pg.context.close()
         # ---------- Maintain checks: editable fix messages

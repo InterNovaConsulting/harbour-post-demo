@@ -506,7 +506,7 @@
   // Why an editor cannot edit this story right now, or '' when editing is allowed.
   function editLock(sub, issue) {
     if (sub.status === 'Declined' || sub.status === 'Withdrawn') return 'This article is ' + sub.status.toLowerCase() + ', so it cannot be edited: reopen it first.';
-    if (sub.status === 'Accepted' && issue && !issueEditable(issue)) return 'Editing is locked because the newsletter has gone to the approver: to edit again, use “Take back” on the newsletter.';
+    if (sub.status === 'Accepted' && issue && !issueEditable(issue)) return 'Editing is locked because the newsletter has gone to the approver: to edit again, use “Withdraw from approval” on the newsletter.';
     return '';
   }
   // Only an editor edits, only before the newsletter goes to the client. The writer’s original is kept the first time.
@@ -885,8 +885,15 @@
     if (sub.status === 'In review') return 'In review';
     if (sub.status !== 'Accepted') return sub.status;
     var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
-    if (i && i.state === 'Published') return 'Published: ' + (i.short || i.name);
-    return 'Accepted: ' + (i ? (i.short || i.name) : 'no newsletter');
+    if (i && i.state === 'Published') return 'Published';
+    return 'Accepted';
+  }
+  // Longer form for sentences (not pills): names the newsletter.
+  function statusLabelFull(sub, issues) {
+    if (sub.status !== 'Accepted') return sub.status;
+    var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
+    if (i && i.state === 'Published') return 'published in ' + (i.short || i.name);
+    return 'accepted for ' + (i ? (i.short || i.name) : 'no newsletter');
   }
 
   /* ---------- issue board and approval ---------- */
@@ -965,7 +972,7 @@
     if (r.length > 300) return { ok: false, message: 'The reason is too long.', fix: 'The reason is too long: keep it under 300 characters.' };
     issue.state = 'Open'; issue.sentOn = null; issue.issueAnswer = null;
     issue.takenBack = { who: clean(who), when: whenIso, reason: r };
-    issue.log = (issue.log || []).concat([{ when: whenIso, who: clean(who), note: 'Taken back from the approver: ' + r }]);
+    issue.log = (issue.log || []).concat([{ when: whenIso, who: clean(who), note: 'Withdrawn from approval: ' + r }]);
     return { ok: true };
   }
   function publishIssue(issue, whenIso) {
@@ -1060,7 +1067,7 @@
   function safeFolderName(s) { return clean(s).replace(/[\\\/:*?"<>|]/g, '-').slice(0, 80); }
 
   return {
-    STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, issueBlockers: issueBlockers, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, issueBlockers: issueBlockers, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, statusLabelFull: statusLabelFull, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     mergeSettings: mergeSettings, fixFor: fixFor, FIX_MAX: FIX_MAX, scanStyle: scanStyle, styleReport: styleReport, autoFix: autoFix, titleStyleHint: titleStyleHint, textProblem: textProblem, titleHint: titleHint, nameMismatches: nameMismatches, nameHintText: nameHintText, diffWords: diffWords, editLock: editLock, editStory: editStory, TITLE_MAX: TITLE_MAX, clean: clean, countWords: countWords,
     toGrey: toGrey, laplacianVariance: laplacianVariance, sharpnessScore: sharpnessScore,
     blurThreshold: blurThreshold, isBlurry: isBlurry, sharpnessWord: sharpnessWord, analysisSize: analysisSize,

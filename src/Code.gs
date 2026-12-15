@@ -311,7 +311,7 @@ function takeBackFromClient(issueId, reason) {
   return locked_(function () {
     var is = list_(issueId); if (!is) return { ok: false, message: 'No such newsletter.' };
     var r = HP.takeBackFromClient(is, reason, who_(), new Date().toISOString()); if (!r.ok) return r;
-    writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': taken back from the approver. ' + HP.safeCell(is.takenBack.reason)]); return { ok: true };
+    writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': withdrawn from approval. ' + HP.safeCell(is.takenBack.reason)]); return { ok: true };
   });
 }
 /** Only the client team. answer: 'approved' locks the issue. 'change' needs a note and returns it to Open. */
