@@ -9,7 +9,7 @@ def check(c,m):
     print(('PASS ' if c else 'FAIL ')+m)
     if not c: fails.append(m)
 def sign(pg,email):
-    pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.select_option('#signin-user',email); pg.click('#signin-go')
+    pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.click('[data-signin="'+(email)+'"]')
 MAREN='maren.holt@example.com'; JONAS='jonas.pike@client.example.com'; ILSE='ilse.verhoeven@example.com'
 with sync_playwright() as p:
     b=p.chromium.launch()
@@ -17,11 +17,10 @@ with sync_playwright() as p:
         pg=b.new_page(viewport={'width':w,'height':900}); pg.goto(url)
         # 1. one Problem prefix everywhere on the form
         pg.click('#send'); pg.wait_for_timeout(200)
-        t=pg.inner_text('#form'); check('Problem: Problem' not in t and len(re.findall(r'Problem:',t))>=1,name+': form errors have one Problem prefix')
-        e=pg.inner_text('#e-email'); check(e.count('Problem')==1 and 'Enter your email' in e,name+': email error reads once: %r'%e)
-        pg.click('#staff-link'); pg.select_option('#signin-user',''); pg.click('#signin-go'); check(pg.inner_text('#signin-err').count('Problem:')==1,name+': sign-in error has one prefix')
-        sign(pg,ILSE); pg.click('nav [data-view=users]'); pg.click('[data-add=invite]'); pg.click('#f-invite button[type=submit]')
-        check(pg.inner_text('#u-body').count('Problem: Problem')==0 and 'Pick at least one role' in pg.inner_text('#u-body'),name+': invite errors, including no role ticked')
+        t=pg.inner_text('#form'); check('Problem' not in t and 'Fix:' not in t and 'Check these' in t,name+': form errors have no prefix and a plain heading')
+        e=pg.inner_text('#e-email'); check('Problem' not in e and 'Enter your email address' in e,name+': email error reads once: %r'%e)
+        sign(pg,ILSE); pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.click('[data-add=invite]'); pg.click('#f-invite button[type=submit]')
+        check(pg.inner_text('#u-body').count('Problem')==0 and 'ick Editor, Approver or Admin' in pg.inner_text('#u-body'),name+': invite errors, including no role ticked')
         # 6. invite with two roles
         pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.check('input[name=irole][value="Editor"]'); pg.check('input[name=irole][value="Admin"]'); pg.click('#f-invite button[type=submit]'); pg.wait_for_timeout(150)
         sent='Invitation sent' in pg.inner_text('#toast'); pg.click('[data-uedit="tess.orr@example.com"]'); check(pg.locator('[data-urole="tess.orr@example.com"]:checked').count()==2 and sent,name+': invite with two ticked roles gives a person with both')
@@ -45,7 +44,7 @@ with sync_playwright() as p:
         card=pg.inner_text('#issue-body .issuebox'); check('Waiting for approval' in card and pg.locator('[data-tb]').count()==1,name+': waiting for approval: a Take back button is on the card')
         pg.click('.drow >> nth=0 >> summary') if pg.locator('.drow summary').count() else None
         pg.click('[data-tb]'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(100)
-        check('Please give a reason' in pg.inner_text('#f-takeback') and pg.locator('#f-takeback .err').count()==1,name+': take back needs a reason')
+        check('short reason' in pg.inner_text('#f-takeback') and pg.locator('#f-takeback .err').count()==1,name+': take back needs a reason')
         pg.fill('#tb-reason','Fixing a photo caption'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(150)
         card=pg.inner_text('#issue-body .issuebox')
         check('Taking articles' in card or 'Ready to send' in card,name+': taken back: pill goes back to Taking articles or Ready to send')

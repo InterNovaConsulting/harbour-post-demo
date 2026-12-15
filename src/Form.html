@@ -6,7 +6,7 @@ label{display:block;font-weight:600;margin-top:.8rem}input[type=text],input[type
 <?!= include('Checks') ?></head><body>
 <h1>The Harbour Post: send us an article</h1>
 <p>Your photos are checked on your own device first. Only the finished article is sent.</p>
-<div id="closed" class="err" hidden>Fix: we are not taking articles right now. Please come back when the next issue opens.</div>
+<div id="closed" class="err" hidden>We are not taking articles right now. Please come back when the next issue opens.</div>
 <label>Your name<input type="text" id="name"></label>
 <label>Your email (like name@example.com)<input type="email" id="email"></label>
 <label>Article title<input type="text" id="title" lang="en-GB" spellcheck="true"></label>
@@ -48,7 +48,7 @@ $('files').addEventListener('change',function(e){
         // Send a copy no wider than 2400 px, so the upload stays small.
         var k=Math.min(1,2400/p.width),u=document.createElement('canvas');u.width=Math.round(p.width*k);u.height=Math.round(p.height*k);u.getContext('2d').drawImage(im,0,0,u.width,u.height);
         p.data=u.toDataURL('image/jpeg',0.9).split(',')[1];p.mime='image/jpeg';show();refresh()};
-      im.onerror=function(){p.typeCheck={ok:false,code:'unreadable',message:'We could not open this file.',fix:'Fix: try another copy.'};show();refresh()};
+      im.onerror=function(){p.typeCheck={ok:false,code:'unreadable',message:'We could not open this file.',fix:'Try another copy.'};show();refresh()};
       im.src=URL.createObjectURL(f);show();refresh();
     });
   });
@@ -60,7 +60,7 @@ $('send').addEventListener('click',function(){
   google.script.run.withSuccessHandler(function(r){
     if(r.ok){document.querySelector('button#send').hidden=true;$('done').hidden=false;$('done').innerHTML='<h2>Thank you. Your article is in.</h2><p>Your reference number is <b>'+esc(r.ref)+'</b>. Please keep it.</p>'}
     else{busy=false;$('send').textContent='Send my article';$('problems').innerHTML=r.errors.map(function(e){return '<div>⚠ '+esc(e.message)+' '+esc(e.fix||'')+'</div>'}).join('')}
-  }).withFailureHandler(function(){busy=false;$('send').textContent='Send my article';$('problems').textContent='Problem: it did not send. Fix: check your connection and press Send again. You will not be sent twice.';refresh()}).submitStory(m);
+  }).withFailureHandler(function(){busy=false;$('send').textContent='Send my article';$('problems').textContent='It did not send. Check your connection and press Send again. You will not be sent twice.';refresh()}).submitStory(m);
 });
 refresh();
 </script></body></html>

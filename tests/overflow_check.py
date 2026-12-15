@@ -13,7 +13,7 @@ SCAN='''()=>{const bad=[];
 fails=[]
 NAMES={'Ilse Verhoeven':'ilse.verhoeven@example.com','Maren Holt':'maren.holt@example.com','Jonas Pike':'jonas.pike@client.example.com','Priya Nair':'priya.nair@example.com','Noor Haddad':'noor.haddad@example.com'}
 def sign(pg,who):
-    pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.select_option('#signin-user',NAMES[who]); pg.click('#signin-go')
+    pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.click('[data-signin="'+(NAMES[who])+'"]')
 
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--lang=en-GB'])
@@ -25,9 +25,7 @@ with sync_playwright() as p:
         if r: fails.append((w,'no access',r))
         pg.click('#staff-link'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'sign in',r))
-        pg.click('#signin-go'); r=pg.evaluate(SCAN)
-        if r: fails.append((w,'sign in with error',r))
-        sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=users]'); r=pg.evaluate(SCAN)
+        sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'users and access',r))
         pg.click('[data-uremove="maren.holt@example.com"]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'users remove confirm',r))

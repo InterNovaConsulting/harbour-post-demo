@@ -50,7 +50,7 @@ Decisions are made with named buttons. A note is required wherever someone else 
 
 - Articles and photos arrive through the Send an article form. Nothing is sent until every check passes.
 - Checks that run: required fields, article length, file type and size, blur, caption, photo credit, who is in each photo (required: "No people in this photo" or "Everyone in it has agreed to be in the newsletter", with names when there are people), names re-read. Possible repeats are found after sending.
-- The sender fixes problems on the form, each with a plain "Fix:" line. Photo problems are stopped here, so the Inbox shows no photo flags. The only flag the editor sees is Possible repeat.
+- The sender fixes problems on the form, each with one plain sentence that says what to do (no "Fix:" or "Problem:" prefix). Photo problems are stopped here, so the Inbox shows no photo flags. The only flag the editor sees is Possible repeat.
 
 **WORK (one issue cycle)**
 
@@ -100,7 +100,7 @@ Fourteen made-up articles (including two in the published December issue), plus 
 - **Staff (Editor, Admin) and the client team:** Google sign-in. The web app runs as the owner and reads the signed-in email. The Users tab decides the role on every call. A blank, unknown or removed email gets nothing.
 - **Contributors:** signing in is optional (it only adds My articles: In progress and Finished, newest first, one collapsed row each with title, date and one status pill). Visitors send without signing in. The form is open to anyone and protected by its checks (required fields, size, type, double-send token, server re-check).
 - **A writer asked for changes:** a private link that carries the article's own token. It only works while the article is "Changes requested". It never shows anyone else's article.
-- **In this demo:** a sign-in screen marked "Demo sign-in, no password" lets you pick a role (Admin, Editor, Client team, Admin + Editor). The sample person's name shows in the header after sign-in, for example "Signed in as Maren Holt, Editor". "Switch role" is in the header. Nothing is real.
+- **In this demo:** a sign-in screen marked "Demo sign-in, no password" lets you pick a role with one tap (Contributor, Editor, Approver, Admin, Admin and Editor). The sample person's name shows in the header after sign-in, for example "Signed in as Maren Holt, Editor". "Switch role" is in the header. Nothing is real.
 - **Server side:** `Code.gs` checks the role on every call and never trusts the page. Staff calls (decide, set category and pages, order, send issue, publish, list) need Editor. Roles are stored as text such as "Admin, Editor" and the access is the combined access. Answering an article or the issue needs Client team only. User management needs Admin. The test file covers each of these.
 
 ## Screenshots (in `screenshots/`)
@@ -139,7 +139,7 @@ Open `docs/index.html` in any modern browser. No build step, no server. The smal
 
 | Check | What the contributor sees |
 |---|---|
-| Photo size | Too small? "Fix: send the original photo... at least 800 by 600 pixels." |
+| Photo size | Too small? "Send the original photo... at least 800 by 600 pixels." |
 | Blur | People see only "Sharp enough" or "Too blurry, please choose a clearer photo", never a number. Behind that, a sharpness score on a canvas (variance of a Laplacian, on a copy at most 512 pixels wide). Soft photos are blocked, unless the contributor ticks "This is meant to look this way". Then the team gets a flag. Strictness is Relaxed, Normal or Strict. |
 | Missing caption, names, details | Each has its own message and a Fix line. On the form, each photo folds to one line ("OK" or "N things to fix"). The list of things to fix shows the first 3, with "Show all N". Article length is checked too. |
 | File type | JPEG or PNG only. HEIC gets a clear message with the iPhone setting to change. The first bytes of the file are read too, so a renamed file is caught. |
@@ -309,3 +309,37 @@ A flag says what is wrong, and the open article shows the detail and the fix.
 - Spacing: 32px (desktop) and 24px (phone) between every summary box and the content below; Approver tiles are one row of three on a phone; article pills sit under the title on a phone.
 - Tests: `design_check` now also scans for "client", and covers the tabs, lists, groups, lock lines, fix-message editing and the checkbox, border and spacing rules.
 - Count lines: with no filter there is no count line under the tiles; with a filter or search one line only, "Showing 2 of 5 articles · Clear". Summaries elsewhere (Reports) use the exact pill words and order, zero counts left out.
+
+## Shared standard (consistency audit, items 1 to 14)
+
+- Sign-in: one tap per role. Five role buttons (Contributor, Editor, Approver, Admin, Admin and Editor), each with a one-line description, 2 columns on desktop and 1 on a phone, min 64px, 2px Aurora 35% border. One hint line. The person's name shows only in the header after sign-in. Public header shows a "Sign in" link only.
+- Header: container 1180px (reading text and forms cap at 720px). The user line ("Signed in as Name, Role" and a normal-weight "Switch role" link) sits at the right end of the tab row on desktop and under the tab grid on a phone. Active tab: 3px gold underline, 6px top corners.
+- Admin: tab "Admin" with a lighter-navy band holding Maintain newsletters, Maintain categories, Maintain checks and Maintain users (Maintain users is no longer a top tab). Users table column is "Roles", combined roles read "Admin and Editor", the invite button is "Send invite".
+- Articles: no "What needs you" card. A one-line summary box (no heading) sits above four free-standing tiles (New, In review, Possible repeats, "Pages to fill, January 2027"). The control row has no Clear; "Showing 2 of 5 articles - Clear" appears only while filtering.
+- Pills: fully round, 28px high, 1px border, 14px bold, three colour families (teal: New, Accepted, Approved, Taking articles; gold: In review, Changes requested; neutral: Declined, Removed, Planned, Waiting). Section headings are navy. Table headers are 15px.
+- Errors: no "Fix:" or "Problem:" prefix anywhere. Every error is one plain sentence that says what to do, for example "Enter your email" or "Add at least 40 words (you have 12)". The summary heading is "Check these 3 things" ("Check this 1 thing"). Messages in Maintain checks and their defaults follow the same rule. The design check scans error states for the two words.
+- My articles sections are "Current (n)" and "Past (n)". Empty states: "No articles accepted yet.", "No articles match.", "Nothing to review right now." Demo tools open with "InterNova demo build with invented data. Nothing is saved or sent." and the pretend-today hint shows the long date.
+- No-access: one white card with the Aurora bar, one sentence and one link back to the first tab.
+- Phone: Maintain users is a compact card (name and status pill, email, roles, then Edit and Remove side by side at 44px). Error sentences say what went wrong and what to do, so they read well in the summary.
+
+## consistency_spec.md values (final cross-check)
+
+- Header name 34px, tagline 16px, user line 15px with a bold name and "Switch role" at 600. Footer slogan 20px, bottom padding 40px, Demo tools 14px flush right; its date hint shows the real current date ("Tue 15 Dec 2026").
+- Summary text 16px; every list page has a summary box, including the three Admin pages and Maintain users. The Admin band sits directly under the header, above the title.
+- Row cards: 1px #B7F1EE border, 8px radius, 16px padding, height set by content. The dark list header bars are gone. Inbox/Declined, the Newsletters lists and Reports use the standard band sub-tabs with no counts; time lists read Current, Upcoming, Past.
+- Phone tabs never sit alone: 2 tabs one row of 2, 3 tabs one row of 3, 4 tabs two rows of 2 (set from the visible tab count).
+- Toast: Aurora fill, starts with a tick, 24px from the bottom, 8px radius. Small buttons 36px (44px on phone); the Edit tool is the standard 2px navy button. History log toggle: weight 600, 48px, no count.
+- Tables: light header (navy bold, no fill, 2px light grey bottom border), 15px body, 12px cell padding. Tile labels navy. Sign-in cards in a grid up to 566px, 8px radius. Every :hover rule sits inside @media (hover:hover). Focus ring 2px navy everywhere; on navy backgrounds a 2px white inner ring is added.
+- Error text is one plain sentence with no prefix that says what to do and reads on its own, for example "Enter a title for the article."
+
+## Dropdowns and dates
+
+- Dropdown prompts say "Select a ..." ("Select a category") and the matching errors say "Select a newsletter." No dropdown has more than 8 options, so none needs search yet; a searchable select is only needed if one grows past about 7.
+- Dates show once, UK style ("14 Dec 2026"), in date fields and text. Typing 14 Dec 2026 or 14/12/2026 are both accepted.
+- "Blur strictness" is now "How strict to be about blurry photos".
+
+## Period selection
+
+Reports always shows a From and a To date (UK style, for example 1 Jan 2027). The "Quick pick" newsletter list only fills both dates with that newsletter's month. A period that covers several newsletters lists each one. Error: "The To date must be on or after the From date."
+
+Tiles and the summary box above or below them are 24px apart on every page.

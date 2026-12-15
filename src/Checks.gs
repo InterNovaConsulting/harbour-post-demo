@@ -20,7 +20,7 @@
   function fixFor(settings, check, def) {
     var m = settings && settings.fixMsgs, v = m && m[check] ? String(m[check]).replace(/\s+/g, ' ').trim() : '';
     if (!v) return def;
-    return /^fix:/i.test(v) ? v : 'Fix: ' + v;
+    v = v.replace(/^fix:\s*/i, ''); return v.charAt(0).toUpperCase() + v.slice(1);
   }
   var DEFAULT_SETTINGS = {
     submissionsOpen: true,
@@ -101,7 +101,7 @@
     if (/heic|heif/.test(m) || ext === 'heic' || ext === 'heif' || ext === 'hif') {
       return { ok: false, code: 'heic',
         message: 'This is a HEIC photo (the default on many iPhones). We cannot read it here.',
-        fix: 'Fix: send it as JPEG. On an iPhone, open Settings, Camera, Formats, then choose "Most Compatible". Or share the photo from Photos and pick "Automatic" or "Most Compatible". Then add it again.' };
+        fix: 'Send this HEIC photo as a JPEG instead: on an iPhone, open Settings, Camera, Formats, then choose "Most Compatible", then add the photo again.' };
     }
     if (firstBytes && firstBytes.length >= 12) {
       var brand = String.fromCharCode(firstBytes[4], firstBytes[5], firstBytes[6], firstBytes[7], firstBytes[8], firstBytes[9], firstBytes[10], firstBytes[11]);
@@ -114,23 +114,23 @@
       if (jpg || png) return { ok: true, code: 'ok', type: jpg ? 'jpeg' : 'png' };
       return { ok: false, code: 'type',
         message: 'The file "' + name + '" does not look like a JPEG or PNG photo, whatever its name says.',
-        fix: 'Fix: choose a JPEG or PNG photo. If it came from a phone or a messaging app, save it as a JPEG first.' };
+        fix: 'Choose a JPEG or PNG photo instead of "' + name + '", or save it as a JPEG first.' };
     }
     var okMime = m === 'image/jpeg' || m === 'image/png';
     var okExt = ['jpg', 'jpeg', 'png'].indexOf(ext) >= 0;
     if (okMime || (!m && okExt)) return { ok: true, code: 'ok', type: (m === 'image/png' || ext === 'png') ? 'png' : 'jpeg' };
     return { ok: false, code: 'type',
       message: 'The file "' + name + '" is not a JPEG or PNG photo.',
-      fix: 'Fix: choose a JPEG (.jpg) or PNG (.png) photo.' };
+      fix: 'Choose a JPEG (.jpg) or PNG (.png) photo instead of "' + name + '".' };
   }
 
   function checkSize(w, h, settings) {
     var s = mergeSettings(settings);
-    if (!(w > 0) || !(h > 0)) return { ok: false, code: 'unreadable', message: 'We could not read the size of this photo.', fix: 'Fix: try a different copy of the photo, saved as JPEG or PNG.' };
+    if (!(w > 0) || !(h > 0)) return { ok: false, code: 'unreadable', message: 'We could not read the size of this photo.', fix: 'Try a different copy of the photo, saved as JPEG or PNG, because we could not read its size.' };
     if (w < s.minWidth || h < s.minHeight) {
       return { ok: false, code: 'small',
         message: 'This photo is too small to print. Choose a larger one.',
-        fix: 'Fix: send the original photo from your camera or phone. It is ' + w + ' by ' + h + ' pixels and needs to be at least ' + s.minWidth + ' by ' + s.minHeight + ' pixels.' };
+        fix: 'Send the original photo from your camera or phone, because this one is too small to print. It is ' + w + ' by ' + h + ' pixels and needs to be at least ' + s.minWidth + ' by ' + s.minHeight + ' pixels.' };
     }
     return { ok: true, code: 'ok' };
   }
@@ -171,9 +171,9 @@
   /* ---------- email ---------- */
   function checkEmail(e) {
     var v = clean(e);
-    if (!v) return { ok: false, message: 'Please add your email address.', fix: 'Fix: type it like this: name@example.com' };
+    if (!v) return { ok: false, message: 'Please add your email address.', fix: 'Enter your email address, for example name@example.com.' };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(v) || /\.\./.test(v)) {
-      return { ok: false, message: 'This email address does not look right.', fix: 'Fix: check for a missing @ or a missing ending. It should look like name@example.com' };
+      return { ok: false, message: 'This email address does not look right.', fix: 'Enter a valid email address, for example name@example.com.' };
     }
     return { ok: true };
   }
@@ -186,46 +186,46 @@
     var t = photo.typeCheck || checkFileType(photo.name, photo.mime);
     if (!t.ok) { add(t.code, 'error', t.message, t.fix); return issues; }
     if (photo.size && photo.size > s.maxFileMB * 1048576) {
-      add('big', 'error', 'This file is bigger than ' + s.maxFileMB + ' MB.', 'Fix: choose a smaller copy of the photo, or save it at a lower quality.');
+      add('big', 'error', 'This file is bigger than ' + s.maxFileMB + ' MB.', 'Choose a copy of the photo smaller than ' + s.maxFileMB + ' MB, or save it at a lower quality.');
     }
     var sz = checkSize(photo.width, photo.height, s);
     if (!sz.ok) add(sz.code, 'error', sz.message, sz.fix);
     else if (typeof photo.sharpness === 'number' && isBlurry(photo.sharpness, s)) {
-      add('blur', 'error', 'This photo is too blurry to print. Choose a sharper one.', 'Fix: take or choose a sharper copy of the photo.');
+      add('blur', 'error', 'This photo is too blurry to print. Choose a sharper one.', 'Choose a sharper copy of the photo, because this one is too blurry to print.');
     }
-    if (!clean(photo.caption)) add('caption', 'error', 'This photo has no caption.', 'Fix: write a short caption, for example "Volunteers painting the pier railings, May".');
-    if (!clean(photo.credit)) add('credit', 'error', 'This photo has no photo credit.', 'Fix: type the name of the person who took it.');
+    if (!clean(photo.caption)) add('caption', 'error', 'This photo has no caption.', 'Add a caption to the photo, for example "Volunteers painting the pier railings, May".');
+    if (!clean(photo.credit)) add('credit', 'error', 'This photo has no photo credit.', 'Add the name of the person who took the photo as its credit.');
     // Who is in the photo is a required answer. Saying "everyone agreed" is the consent. Nothing is stored without it.
-    if (photo.people !== 'none' && photo.people !== 'agreed') add('people', 'error', 'This photo does not say who is in it.', 'Fix: choose "No people in this photo" or "Everyone in it has agreed to be in the newsletter".');
-    else if (photo.people === 'agreed' && !hasPeople(photo.names)) add('names', 'error', 'No names for the people in this photo.', 'Fix: type the names of everyone you can see in it.');
+    if (photo.people !== 'none' && photo.people !== 'agreed') add('people', 'error', 'This photo does not say who is in it.', 'Say who is in the photo: choose "No people in this photo" or "Everyone in it has agreed to be in the newsletter".');
+    else if (photo.people === 'agreed' && !hasPeople(photo.names)) add('names', 'error', 'No names for the people in this photo.', 'Type the names of everyone you can see in the photo.');
     return issues;
   }
 
   function checkForm(form, settings) {
     var s = mergeSettings(settings), errors = [], flags = [];
     function err(field, message, fix, extra, chk) { var e = { field: field, message: message, fix: chk ? fixFor(s, chk, fix) : fix }; if (extra) for (var k in extra) e[k] = extra[k]; errors.push(e); }
-    if (!s.submissionsOpen) err('form', 'The Harbour Post is not taking articles right now.', 'Fix: please come back when the next newsletter opens.');
-    if (!clean(form.name)) err('name', 'Your name is missing.', 'Fix: type your full name.', null, 'Required fields');
+    if (!s.submissionsOpen) err('form', 'The Harbour Post is not taking articles right now.', 'Come back when the next newsletter opens, because new articles are paused.');
+    if (!clean(form.name)) err('name', 'Your name is missing.', 'Enter your name.', null, 'Required fields');
     var em = checkEmail(form.email);
     if (!em.ok) err('email', em.message, em.fix, null, 'Required fields');
-    if (!clean(form.title)) err('title', 'The article title is missing.', 'Fix: give your article a short title.', null, 'Required fields');
-    else if (clean(form.title).length > TITLE_MAX) err('title', 'The title is too long.', 'Fix: keep the title to ' + TITLE_MAX + ' characters or fewer.');
+    if (!clean(form.title)) err('title', 'The article title is missing.', 'Enter a title for the article.', null, 'Required fields');
+    else if (clean(form.title).length > TITLE_MAX) err('title', 'The title is too long.', 'Shorten the title to ' + TITLE_MAX + ' characters or fewer (it has ' + clean(form.title).length + ').');
     var words = countWords(form.story);
-    if (!words) err('story', 'The article is empty.', 'Fix: write or paste your article.', null, 'Required fields');
-    else if (words < s.minStoryWords) err('story', 'The article is only ' + words + ' words. We need at least ' + s.minStoryWords + '.', 'Fix: add a few more details. Who, what, where and when help most.', { words: words }, 'Article length');
-    else if (words > s.maxStoryWords) err('story', 'The article is ' + words + ' words. The limit is ' + s.maxStoryWords + '.', 'Fix: shorten it, or send the extra as a second article.', { words: words }, 'Article length');
+    if (!words) err('story', 'The article is empty.', 'Write or paste the article, at least ' + s.minStoryWords + ' words.', null, 'Required fields');
+    else if (words < s.minStoryWords) err('story', 'The article is only ' + words + ' words. We need at least ' + s.minStoryWords + '.', 'Add at least ' + s.minStoryWords + ' words to the article (you have ' + words + ').', { words: words }, 'Article length');
+    else if (words > s.maxStoryWords) err('story', 'The article is ' + words + ' words. The limit is ' + s.maxStoryWords + '.', 'Shorten the article to ' + s.maxStoryWords + ' words or fewer (you have ' + words + ').', { words: words }, 'Article length');
     var photos = form.photos || [];
-    if (photos.length > s.maxPhotos) err('photos', 'There are ' + photos.length + ' photos. The most we can take is ' + s.maxPhotos + '.', 'Fix: remove ' + (photos.length - s.maxPhotos) + ' photo(s).');
+    if (photos.length > s.maxPhotos) err('photos', 'There are ' + photos.length + ' photos. The most we can take is ' + s.maxPhotos + '.', 'Remove ' + (photos.length - s.maxPhotos) + (photos.length - s.maxPhotos === 1 ? ' photo' : ' photos') + '. The most we can take is ' + s.maxPhotos + '.');
     var photoIssues = photos.map(function (p, i) {
       var iss = checkPhoto(p, s);
       iss.forEach(function (x) {
-        if (x.severity === 'error') err('photo-' + i, 'Photo ' + (i + 1) + ': ' + x.message, x.fix, { code: x.code, photo: i });
+        if (x.severity === 'error') err('photo-' + i, 'Photo ' + (i + 1) + ': ' + x.message, 'Photo ' + (i + 1) + ': ' + x.fix.charAt(0).toLowerCase() + x.fix.slice(1), { code: x.code, photo: i });
         if (x.severity === 'flag') flags.push('Photo ' + (i + 1) + ': soft look confirmed by contributor');
       });
       return iss;
     });
     if (nameReviewList(photos).length && !form.namesReread) {
-      err('reread', 'You have not re-read the names yet.', 'Fix: read the list of names again, then tick "I have checked the spelling".', null, 'Names re-read');
+      err('reread', 'You have not re-read the names yet.', 'Read the names again, then tick "I have checked the spelling".', null, 'Names re-read');
     }
     return { errors: errors, flags: flags, photoIssues: photoIssues, canSubmit: errors.length === 0 };
   }
@@ -268,11 +268,11 @@
   // Returns a problem object when the title or story text breaks the rules, otherwise null.
   function textProblem(title, story, settings) {
     var s = mergeSettings(settings), t = clean(title), w = countWords(story);
-    if (!t) return { ok: false, message: 'The title is missing.', fix: 'Fix: type a title.' };
-    if (t.length > TITLE_MAX) return { ok: false, message: 'The title is too long.', fix: 'Fix: keep the title to ' + TITLE_MAX + ' characters or fewer.' };
-    if (!w) return { ok: false, message: 'The article is empty.', fix: 'Fix: write or paste the article.' };
-    if (w < s.minStoryWords) return { ok: false, message: 'The article is only ' + w + ' words. We need at least ' + s.minStoryWords + '.', fix: 'Fix: add detail.' };
-    if (w > s.maxStoryWords) return { ok: false, message: 'The article is ' + w + ' words. The limit is ' + s.maxStoryWords + '.', fix: 'Fix: shorten it.' };
+    if (!t) return { ok: false, message: 'The title is missing.', fix: 'Enter a title for the article.' };
+    if (t.length > TITLE_MAX) return { ok: false, message: 'The title is too long.', fix: 'Shorten the title to ' + TITLE_MAX + ' characters or fewer.' };
+    if (!w) return { ok: false, message: 'The article is empty.', fix: 'Write or paste the article.' };
+    if (w < s.minStoryWords) return { ok: false, message: 'The article is only ' + w + ' words. We need at least ' + s.minStoryWords + '.', fix: 'Add at least ' + s.minStoryWords + ' words to the article (you have ' + w + ').' };
+    if (w > s.maxStoryWords) return { ok: false, message: 'The article is ' + w + ' words. The limit is ' + s.maxStoryWords + '.', fix: 'Shorten the article to ' + s.maxStoryWords + ' words or fewer (you have ' + w + ').' };
     return null;
   }
   // A gentle hint (never an error) when the title shouts.
@@ -506,18 +506,18 @@
   /* ---------- copy editing ---------- */
   // Why an editor cannot edit this story right now, or '' when editing is allowed.
   function editLock(sub, issue) {
-    if (sub.status === 'Declined' || sub.status === 'Withdrawn') return 'This article is ' + sub.status.toLowerCase() + ', so it cannot be edited. Reopen it first.';
-    if (sub.status === 'Accepted' && issue && !issueEditable(issue)) return 'Editing is locked because the newsletter has gone to the approver. To edit again, use “Take back” on the newsletter.';
+    if (sub.status === 'Declined' || sub.status === 'Withdrawn') return 'This article is ' + sub.status.toLowerCase() + ', so it cannot be edited: reopen it first.';
+    if (sub.status === 'Accepted' && issue && !issueEditable(issue)) return 'Editing is locked because the newsletter has gone to the approver: to edit again, use “Take back” on the newsletter.';
     return '';
   }
   // Only an editor edits, only before the newsletter goes to the client. The writer’s original is kept the first time.
   function editStory(sub, issue, edits, role, who, whenIso, whenText, settings) {
-    if (!hasRole(role, 'Editor')) return { ok: false, message: 'Only editors can edit an article.', fix: 'Fix: ask an editor.' };
+    if (!hasRole(role, 'Editor')) return { ok: false, message: 'Only editors can edit an article.', fix: 'Only editors can edit an article: ask an editor.' };
     var lock = editLock(sub, issue); if (lock) return { ok: false, message: lock, fix: '' };
     var t = clean(edits && edits.title), st = String((edits && edits.story) || '').replace(/[ \t]+$/gm, '').trim();
     var bad = textProblem(t, st, settings); if (bad) return bad;
     var titleChanged = t !== sub.title, textChanged = clean(st) !== clean(sub.story);
-    if (!titleChanged && !textChanged) return { ok: false, message: 'Nothing has changed yet.', fix: 'Fix: change the title or the text, then save.' };
+    if (!titleChanged && !textChanged) return { ok: false, message: 'Nothing has changed yet.', fix: 'Change the title or the text before you save.' };
     if (!sub.original) sub.original = { title: sub.title, story: sub.story };
     sub.title = t; sub.story = st; sub.editedBy = clean(who); sub.editedOn = whenIso;
     var what = titleChanged && textChanged ? 'title and article text' : titleChanged ? 'title' : 'article text';
@@ -527,7 +527,7 @@
   // The editor says two stories are not repeats. Both stop showing the flag. A note is optional.
   function markNotRepeat(sub, other, note, who, whenIso) {
     if (!other) return { ok: false, message: 'There is no other article to compare.', fix: '' };
-    var n = clean(note); if (n.length > 300) return { ok: false, message: 'The note is too long.', fix: 'Fix: keep it under 300 characters.' };
+    var n = clean(note); if (n.length > 300) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 300 characters.' };
     sub.notRepeat = (sub.notRepeat || []).concat([other.ref]); other.notRepeat = (other.notRepeat || []).concat([sub.ref]);
     logIt(sub, who, whenIso, '', '', 'Marked as not a repeat of \u201C' + other.title + '\u201D' + (n ? ': ' + n : ''));
     logIt(other, who, whenIso, '', '', 'Marked as not a repeat of \u201C' + sub.title + '\u201D' + (n ? ': ' + n : ''));
@@ -587,12 +587,12 @@
   var CLIENT_ANSWERS = { approved: 'Approved', change: 'Changes requested' };
   // answer: 'approved' or 'change'. A change needs a comment. Only accepted stories can be answered.
   function setClientAnswer(sub, answer, comment, who, whenIso) {
-    if (!CLIENT_ANSWERS[answer]) return { ok: false, message: 'Unknown answer.', fix: 'Fix: choose Approve or Request changes.' };
-    if (sub.status !== 'Accepted') return { ok: false, message: 'Only accepted articles can be answered.', fix: 'Fix: wait until the editorial team accepts the article.' };
-    if (!clean(who)) return { ok: false, message: 'Say who is answering.', fix: 'Fix: sign in first.' };
+    if (!CLIENT_ANSWERS[answer]) return { ok: false, message: 'Unknown answer.', fix: 'That answer is not one we know: choose Approve or Request changes.' };
+    if (sub.status !== 'Accepted') return { ok: false, message: 'Only accepted articles can be answered.', fix: 'Only accepted articles can be answered: wait until the editorial team accepts the article.' };
+    if (!clean(who)) return { ok: false, message: 'Say who is answering.', fix: 'We do not know who is answering: sign in first.' };
     var c = clean(comment);
-    if (answer === 'change' && !c) return { ok: false, message: 'Please say what should change.', fix: 'Fix: type a short note, for example "Please shorten the second paragraph".' };
-    if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'Fix: keep it under 500 characters.' };
+    if (answer === 'change' && !c) return { ok: false, message: 'Please say what should change.', fix: 'The note is empty: type what should change, for example "Please shorten the second paragraph".' };
+    if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     sub.clientAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) };
     var note = answer === 'approved' ? 'Approver approved' : 'Approver asked for a change: ' + c;
     sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: note }]);
@@ -664,7 +664,7 @@
     for (var k = 0; k < 2; k++) {
       var r = pair[k];
       if (hasRole(u.role, r) && keep.indexOf(r) < 0 && countRole(users, r) <= 1) {
-        return { ok: false, message: 'There must be at least one ' + (r === 'Admin' ? 'admin' : 'Approver user') + '.', fix: 'Fix: make someone else ' + (r === 'Admin' ? 'an admin' : 'an Approver user') + ' first.' };
+        return { ok: false, message: 'There must be at least one ' + (r === 'Admin' ? 'admin' : 'Approver user') + '.', fix: 'Make someone else ' + (r === 'Admin' ? 'an admin' : 'an Approver user') + ' first, because there must be at least one.' };
       }
     }
     return null;
@@ -672,7 +672,7 @@
   function activeAdmins(users) { return countRole(users, 'Admin'); }
   function inviteUser(users, u, nowIso) {
     var errs = validateMember({ name: u.name, email: u.email, role: u.role }, users);
-    if (rolesOf(u.role).indexOf('Contributor') >= 0) errs.push({ field: 'role', message: 'Contributors do not sign in.', fix: 'Fix: choose Editor, Approver or Admin.' });
+    if (rolesOf(u.role).indexOf('Contributor') >= 0) errs.push({ field: 'role', message: 'Contributors do not sign in.', fix: 'Contributors do not sign in, so they have no role to set: choose Editor, Approver or Admin.' });
     if (errs.length) return { ok: false, errors: errs };
     var rec = { name: clean(u.name), email: clean(u.email), role: joinRoles(rolesOf(u.role)), status: 'Invited', lastActive: '' };
     users.push(rec);
@@ -682,24 +682,24 @@
   function changeRole(users, email, roles, actorEmail) {
     var u = findUser(users, email), list = rolesOf(roles);
     if (!u || u.status === 'Removed') return { ok: false, message: 'No such user.', fix: '' };
-    if (!list.length) return { ok: false, message: 'Pick at least one role.', fix: 'Fix: tick Editor, Approver or Admin.' };
-    if (list.some(function (r) { return ROLES.indexOf(r) < 0 || r === 'Contributor'; })) return { ok: false, message: 'Pick a role.', fix: 'Fix: choose Editor, Approver or Admin.' };
-    if (clean(actorEmail).toLowerCase() === clean(email).toLowerCase()) return { ok: false, message: 'You cannot change your own role.', fix: 'Fix: ask another admin.' };
+    if (!list.length) return { ok: false, message: 'Pick at least one role.', fix: 'No role is ticked, so tick Editor, Approver or Admin.' };
+    if (list.some(function (r) { return ROLES.indexOf(r) < 0 || r === 'Contributor'; })) return { ok: false, message: 'Pick a role.', fix: 'That is not a role we know: choose Editor, Approver or Admin.' };
+    if (clean(actorEmail).toLowerCase() === clean(email).toLowerCase()) return { ok: false, message: 'You cannot change your own role.', fix: 'You cannot change your own role: ask another admin.' };
     var last = lastOfRole(users, u, list); if (last) return last;
     u.role = joinRoles(list); return { ok: true };
   }
   function removeUser(users, email, actorEmail) {
     var u = findUser(users, email);
     if (!u || u.status === 'Removed') return { ok: false, message: 'No such user.', fix: '' };
-    if (clean(actorEmail).toLowerCase() === clean(email).toLowerCase()) return { ok: false, message: 'You cannot remove yourself.', fix: 'Fix: ask another admin.' };
+    if (clean(actorEmail).toLowerCase() === clean(email).toLowerCase()) return { ok: false, message: 'You cannot remove yourself.', fix: 'You cannot remove yourself: ask another admin.' };
     var last = lastOfRole(users, u, []); if (last) return last;
     u.status = 'Removed'; return { ok: true };
   }
   // Signing in: only Active or Invited users. An invited user becomes Active.
   function signIn(users, email, nowIso) {
     var u = findUser(users, email);
-    if (!u) return { ok: false, message: 'We do not know this email address.', fix: 'Fix: ask your admin to invite you.' };
-    if (u.status === 'Removed') return { ok: false, message: 'This account has been removed.', fix: 'Fix: ask your admin if this is a mistake.' };
+    if (!u) return { ok: false, message: 'We do not know this email address.', fix: 'We do not know this email address: ask your admin to invite you.' };
+    if (u.status === 'Removed') return { ok: false, message: 'This account has been removed.', fix: 'This account has been removed: ask your admin if this is a mistake.' };
     u.status = 'Active'; u.lastActive = nowIso;
     return { ok: true, user: u };
   }
@@ -787,7 +787,7 @@
   function decidable(sub) { return sub.status === 'New' || sub.status === 'In review'; }
   // Opening a story marks it as in review by that person. Nobody has to click to say so.
   function openForReview(sub, who, whenIso) {
-    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: '' };
+    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: 'This article has already been decided: use "Move to another newsletter" to change where it goes.' };
     var name = clean(who), prev = sub.status === 'In review' && sub.reviewer ? sub.reviewer.name : '';
     if (prev === name) return { ok: true, changed: false };
     logIt(sub, who, whenIso, sub.status, 'In review', prev ? 'Review taken over from ' + prev : 'Review started');
@@ -795,11 +795,11 @@
   }
   function nextOrder(subs, issueId) { return inIssue(subs, issueId).reduce(function (m, s) { return Math.max(m, s.order || 0); }, 0) + 1; }
   function acceptStory(sub, issue, subs, who, whenIso, opts) {
-    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: 'Fix: use "Move to another newsletter" to change where it goes.' };
-    if (!issue) return { ok: false, message: 'Pick a newsletter.', fix: 'Fix: choose the newsletter for this article.' };
-    if (!issueEditable(issue)) return { ok: false, message: issue.name + ' is locked.', fix: 'Fix: choose a newsletter that is still open.' };
+    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: 'This article has already been decided: use "Move to another newsletter" to change where it goes.' };
+    if (!issue) return { ok: false, message: 'Select a newsletter.', fix: 'Select a newsletter.' };
+    if (!issueEditable(issue)) return { ok: false, message: issue.name + ' is locked.', fix: 'That newsletter is locked: choose one that is still open.' };
     var pg = opts && opts.pages !== undefined && opts.pages !== '' ? Math.round(Number(opts.pages) * 4) / 4 : null;
-    if (pg !== null && !(pg >= 0.25 && pg <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Fix: type a number such as 1.5.' };
+    if (pg !== null && !(pg >= 0.25 && pg <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Pages must be from 0.25 to 20: type a number such as 1.5.' };
     if (opts && opts.category !== undefined && opts.category !== sub.category) { logIt(sub, who, whenIso, '', '', 'Category set to ' + (opts.category || 'none')); sub.category = opts.category; }
     if (pg !== null && pg !== estimatePages(sub)) { logIt(sub, who, whenIso, '', '', 'Planned space set to ' + pagesText(pg)); sub.pages = pg; }
     var from = sub.status;
@@ -808,17 +808,17 @@
   }
   function askChanges(sub, note, who, whenIso) {
     var n = clean(note);
-    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: '' };
-    if (!n) return { ok: false, message: 'Please say what the writer should change.', fix: 'Fix: type a short note, for example "Please add the date of the open day".' };
-    if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'Fix: keep it under 500 characters.' };
+    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: 'This article has already been decided: use "Move to another newsletter" to change where it goes.' };
+    if (!n) return { ok: false, message: 'Please say what the writer should change.', fix: 'The note for the writer is empty: type a short note, for example "Please add the date of the open day".' };
+    if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     var from = sub.status; sub.status = 'Changes requested'; sub.writerNote = n;
     logIt(sub, who, whenIso, from, 'Changes requested', 'Asked the writer for changes: ' + n); return { ok: true };
   }
   function declineStory(sub, reason, who, whenIso) {
     var n = clean(reason);
-    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: '' };
-    if (!n) return { ok: false, message: 'Please give a reason. The writer is told.', fix: 'Fix: type a short, kind reason, for example "We already ran an article on this".' };
-    if (n.length > 500) return { ok: false, message: 'The reason is too long.', fix: 'Fix: keep it under 500 characters.' };
+    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: 'This article has already been decided: use "Move to another newsletter" to change where it goes.' };
+    if (!n) return { ok: false, message: 'Please give a reason: the writer is told.', fix: 'The reason is empty and the writer is told it: type a short, kind reason, for example "We already ran an article on this".' };
+    if (n.length > 500) return { ok: false, message: 'The reason is too long.', fix: 'The reason is too long: keep it under 500 characters.' };
     var from = sub.status; sub.status = 'Declined'; sub.declineReason = n; sub.issueId = null;
     logIt(sub, who, whenIso, from, 'Declined', 'Declined: ' + n); return { ok: true };
   }
@@ -826,7 +826,7 @@
   function resendStory(sub, edits, whenIso) {
     if (sub.status !== 'Changes requested') return { ok: false, message: 'There is nothing to resend.', fix: '' };
     var t = clean(edits && edits.title), st = String((edits && edits.story) || '').trim();
-    if (!t) return { ok: false, message: 'The title is missing.', fix: 'Fix: type a title.' };
+    if (!t) return { ok: false, message: 'The title is missing.', fix: 'Enter a title for the article.' };
     var lenErr = textProblem(t, st, edits && edits.settings); if (lenErr) return lenErr;
     sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null;
     logIt(sub, sub.name, whenIso, 'Changes requested', 'New', 'Writer sent a new version'); return { ok: true };
@@ -840,7 +840,7 @@
   // The writer can take a story back until it is accepted.
   function canWithdraw(sub) { return sub.status === 'New' || sub.status === 'In review' || sub.status === 'Changes requested'; }
   function withdrawStory(sub, who, whenIso) {
-    if (!canWithdraw(sub)) return { ok: false, message: sub.status === 'Accepted' ? 'This article is already accepted.' : 'This article cannot be withdrawn.', fix: sub.status === 'Accepted' ? 'Fix: ask the editor to take it out of the newsletter.' : '' };
+    if (!canWithdraw(sub)) return { ok: false, message: sub.status === 'Accepted' ? 'This article is already accepted.' : 'This article cannot be withdrawn.', fix: sub.status === 'Accepted' ? 'Ask the editor to take it out of the newsletter.' : '' };
     var from = sub.status; sub.status = 'Withdrawn'; sub.reviewer = null; sub.writerNote = '';
     logIt(sub, who, whenIso, from, 'Withdrawn', 'Withdrawn by the writer'); return { ok: true };
   }
@@ -848,9 +848,9 @@
   function pullFromIssue(sub, issue, mode, reason, who, whenIso) {
     var n = clean(reason);
     if (sub.status !== 'Accepted') return { ok: false, message: 'Only an accepted article can be taken out of a newsletter.', fix: '' };
-    if (!issueEditable(issue)) return { ok: false, message: (issue ? issue.name : 'This newsletter') + ' is locked.', fix: 'Fix: take the newsletter back from the approver first.' };
-    if (!n) return { ok: false, message: 'Please give a reason.', fix: 'Fix: type a short note, for example "The caption needs the date".' };
-    if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'Fix: keep it under 500 characters.' };
+    if (!issueEditable(issue)) return { ok: false, message: (issue ? issue.name : 'This newsletter') + ' is locked.', fix: 'This newsletter is locked while it waits for approval: take it back from the approver first.' };
+    if (!n) return { ok: false, message: 'Please give a reason.', fix: 'The reason is empty: type a short note, for example "The caption needs the date".' };
+    if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     if (mode !== 'inbox' && mode !== 'changes') return { ok: false, message: 'Unknown choice.', fix: '' };
     sub.issueId = null; sub.order = null; sub.clientAnswer = null;
     if (mode === 'changes') { sub.status = 'Changes requested'; sub.writerNote = n; logIt(sub, who, whenIso, 'Accepted', 'Changes requested', 'Taken out of ' + issue.name + ' and the writer asked for changes: ' + n); }
@@ -875,9 +875,9 @@
   function storiesOf(subs, email) { var e = clean(email).toLowerCase(); return subs.filter(function (s) { return clean(s.email).toLowerCase() === e; }).sort(function (a, b) { return a.submitted < b.submitted ? 1 : a.submitted > b.submitted ? -1 : 0; }); }
   function moveStory(sub, toIssue, fromIssue, subs, who, whenIso) {
     if (sub.status !== 'Accepted') return { ok: false, message: 'Only accepted articles can be moved.', fix: '' };
-    if (!toIssue || toIssue.id === sub.issueId) return { ok: false, message: 'Pick a different newsletter.', fix: 'Fix: choose the newsletter to move the article to.' };
-    if (!issueEditable(fromIssue)) return { ok: false, message: (fromIssue ? fromIssue.name : 'This newsletter') + ' is locked.', fix: 'Fix: ask the approver to change their answer first.' };
-    if (!issueEditable(toIssue)) return { ok: false, message: toIssue.name + ' is locked.', fix: 'Fix: choose a newsletter that is still open.' };
+    if (!toIssue || toIssue.id === sub.issueId) return { ok: false, message: 'Select a different newsletter.', fix: 'Select a different newsletter.' };
+    if (!issueEditable(fromIssue)) return { ok: false, message: (fromIssue ? fromIssue.name : 'This newsletter') + ' is locked.', fix: 'The newsletter this article is in is locked: ask the approver to change their answer first.' };
+    if (!issueEditable(toIssue)) return { ok: false, message: toIssue.name + ' is locked.', fix: 'That newsletter is locked: choose one that is still open.' };
     sub.order = nextOrder(subs, toIssue.id); sub.issueId = toIssue.id; sub.clientAnswer = null;
     logIt(sub, who, whenIso, 'Accepted', 'Accepted', 'Moved from ' + fromIssue.name + ' to ' + toIssue.name); return { ok: true };
   }
@@ -934,9 +934,9 @@
   }
   function sendIssueForApproval(issue, subs, who, whenIso) {
     if (!issueEditable(issue)) return { ok: false, message: 'This newsletter has already been sent.', fix: '' };
-    if (!inIssue(subs, issue.id).length) return { ok: false, message: 'There are no accepted articles in this newsletter.', fix: 'Fix: accept at least one article from the Inbox, then send the newsletter.' };
+    if (!inIssue(subs, issue.id).length) return { ok: false, message: 'There are no accepted articles in this newsletter.', fix: 'There are no accepted articles in this newsletter: accept at least one article from the Inbox, then send it.' };
     var bl = issueBlockers(issue, subs);
-    if (bl.length) return { ok: false, message: 'Not everything is settled yet.', fix: 'Fix: sort out each item in the list, then send again.', blockers: bl };
+    if (bl.length) return { ok: false, message: 'Not everything is settled yet.', fix: 'Not everything is settled yet: sort out each item in the list, then send again.', blockers: bl };
     issue.state = 'Sent for approval'; issue.sentOn = whenIso.slice(0, 10); issue.issueAnswer = null;
     inIssue(subs, issue.id).forEach(function (s) { s.clientAnswer = null; });
     return { ok: true };
@@ -949,11 +949,11 @@
   }
   function answerIssue(issue, answer, comment, who, whenIso, subs) {
     if (issue.state !== 'Sent for approval') return { ok: false, message: 'This newsletter is not waiting for approval.', fix: '' };
-    if (answer === 'approved') { var ac = approvalCheck(issue, subs || []); if (!ac.ok) return { ok: false, message: 'The newsletter cannot be approved yet.', fix: 'Fix: ' + (ac.reason || 'there are no articles') + '. Answer every article with Approve first.' }; }
+    if (answer === 'approved') { var ac = approvalCheck(issue, subs || []); if (!ac.ok) return { ok: false, message: 'The newsletter cannot be approved yet.', fix: 'Answer every article with Approve before approving the newsletter (' + (ac.reason || 'there are no articles') + ').' }; }
     var c = clean(comment);
-    if (answer !== 'approved' && answer !== 'change') return { ok: false, message: 'Unknown answer.', fix: 'Fix: choose Approve newsletter or Request changes.' };
-    if (answer === 'change' && !c) return { ok: false, message: 'Please say what should change.', fix: 'Fix: type a short note, for example "Please move the crossing article to the front".' };
-    if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'Fix: keep it under 500 characters.' };
+    if (answer !== 'approved' && answer !== 'change') return { ok: false, message: 'Unknown answer.', fix: 'That answer is not one we know: choose Approve newsletter or Request changes.' };
+    if (answer === 'change' && !c) return { ok: false, message: 'Please say what should change.', fix: 'The note is empty: type what should change, for example "Please move the crossing article to the front".' };
+    if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     issue.issueAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) };
     issue.state = answer === 'approved' ? 'Approved' : 'Open';
     return { ok: true };
@@ -962,16 +962,16 @@
   function takeBackFromClient(issue, reason, who, whenIso) {
     if (issue.state !== 'Sent for approval') return { ok: false, message: 'This newsletter is not waiting for approval.', fix: '' };
     var r = clean(reason);
-    if (!r) return { ok: false, message: 'Please give a reason.', fix: 'Fix: type a short reason, for example "Fixing a photo caption".' };
-    if (r.length > 300) return { ok: false, message: 'The reason is too long.', fix: 'Fix: keep it under 300 characters.' };
+    if (!r) return { ok: false, message: 'Please give a reason.', fix: 'The reason is empty: type a short reason, for example "Fixing a photo caption".' };
+    if (r.length > 300) return { ok: false, message: 'The reason is too long.', fix: 'The reason is too long: keep it under 300 characters.' };
     issue.state = 'Open'; issue.sentOn = null; issue.issueAnswer = null;
     issue.takenBack = { who: clean(who), when: whenIso, reason: r };
     issue.log = (issue.log || []).concat([{ when: whenIso, who: clean(who), note: 'Taken back from the approver: ' + r }]);
     return { ok: true };
   }
   function publishIssue(issue, whenIso) {
-    if (!validIsoDate(String(whenIso).slice(0, 10))) return { ok: false, message: 'The publish date is not a valid date.', fix: 'Fix: type the date as dd/mm/yyyy, for example 02/01/2027.' };
-    if (issue.state !== 'Approved') return { ok: false, message: 'Only an approved newsletter can be published.', fix: 'Fix: wait for the approver to approve it.' };
+    if (!validIsoDate(String(whenIso).slice(0, 10))) return { ok: false, message: 'The publish date is not a valid date.', fix: 'The publish date is not a valid date: type it like 14 Dec 2026.' };
+    if (issue.state !== 'Approved') return { ok: false, message: 'Only an approved newsletter can be published.', fix: 'Only an approved newsletter can be published: wait for the approver to approve it.' };
     issue.state = 'Published'; issue.publishedOn = whenIso.slice(0, 10); return { ok: true };
   }
   // When an issue goes out, the next planned issue starts taking stories by itself. Nobody has to click for it.
@@ -995,21 +995,21 @@
   function validIsoDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d)) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d; }
   function validateIssue(i, existing, todayIso) {
     var errs = [];
-    if (!clean(i.name)) errs.push({ field: 'name', message: 'The newsletter needs a name.', fix: 'Fix: type a name such as "March 2027 newsletter".' });
-    else if ((existing || []).some(function (x) { return x.name.toLowerCase() === clean(i.name).toLowerCase(); })) errs.push({ field: 'name', message: 'There is already a newsletter with this name.', fix: 'Fix: use a different name.' });
-    if (!validIsoDate(i.deadline)) errs.push({ field: 'deadline', message: 'The deadline is not a valid date.', fix: 'Fix: type the date as dd/mm/yyyy, for example 22/01/2027.' });
-    else if (i.deadline < todayIso) errs.push({ field: 'deadline', message: 'The deadline is in the past.', fix: 'Fix: pick today or a later date.' });
-    if (!validIsoDate(i.approvalDue)) errs.push({ field: 'approvalDue', message: 'The approver approval date is not a valid date.', fix: 'Fix: type the date as dd/mm/yyyy, for example 22/01/2027.' });
-    else if (validIsoDate(i.deadline) && i.approvalDue < i.deadline) errs.push({ field: 'approvalDue', message: 'The approver approval date is before the article deadline.', fix: 'Fix: pick the article deadline or a later date.' });
-    if (!validIsoDate(i.publishDate)) errs.push({ field: 'publishDate', message: 'The publish date is not a valid date.', fix: 'Fix: type the date as dd/mm/yyyy, for example 02/02/2027.' });
-    else if (validIsoDate(i.approvalDue) && i.publishDate < i.approvalDue) errs.push({ field: 'publishDate', message: 'The publish date is before the approver approval date.', fix: 'Fix: pick the approval date or a later date.' });
+    if (!clean(i.name)) errs.push({ field: 'name', message: 'The newsletter needs a name.', fix: 'The newsletter needs a name: type one such as "March 2027 newsletter".' });
+    else if ((existing || []).some(function (x) { return x.name.toLowerCase() === clean(i.name).toLowerCase(); })) errs.push({ field: 'name', message: 'There is already a newsletter with this name.', fix: 'There is already a newsletter with this name: choose a different name.' });
+    if (!validIsoDate(i.deadline)) errs.push({ field: 'deadline', message: 'The deadline is not a valid date.', fix: 'The deadline is not a valid date: type it like 14 Dec 2026, for example 22/01/2027.' });
+    else if (i.deadline < todayIso) errs.push({ field: 'deadline', message: 'The deadline is in the past.', fix: 'The deadline is in the past: pick today or a later date.' });
+    if (!validIsoDate(i.approvalDue)) errs.push({ field: 'approvalDue', message: 'The approver approval date is not a valid date.', fix: 'The approval date is not a valid date: type it like 14 Dec 2026, for example 22/01/2027.' });
+    else if (validIsoDate(i.deadline) && i.approvalDue < i.deadline) errs.push({ field: 'approvalDue', message: 'The approver approval date is before the article deadline.', fix: 'The approval date is before the article deadline: pick the deadline or a later date.' });
+    if (!validIsoDate(i.publishDate)) errs.push({ field: 'publishDate', message: 'The publish date is not a valid date.', fix: 'The publish date is not a valid date: type it like 14 Dec 2026.' });
+    else if (validIsoDate(i.approvalDue) && i.publishDate < i.approvalDue) errs.push({ field: 'publishDate', message: 'The publish date is before the approver approval date.', fix: 'The publish date is before the approval date: pick the approval date or a later date.' });
     var p = Number(i.pages);
-    if (!(p >= 1 && p <= 100) || Math.floor(p) !== p) errs.push({ field: 'pages', message: 'The page count is not a whole number from 1 to 100.', fix: 'Fix: type a whole number of pages, for example 8.' });
+    if (!(p >= 1 && p <= 100) || Math.floor(p) !== p) errs.push({ field: 'pages', message: 'The page count is not a whole number from 1 to 100.', fix: 'The page count is not a whole number from 1 to 100: type a whole number, for example 8.' });
     return errs;
   }
   // Admin edits an issue that is still Planned or Open. Past dates are allowed only if they did not change.
   function updateIssue(issue, ch, existing, todayIso) {
-    if (!issueEditable(issue)) return { ok: false, errors: [{ field: 'state', message: issue.name + ' is locked.', fix: 'Fix: only Planned and Open newsletters can be changed.' }] };
+    if (!issueEditable(issue)) return { ok: false, errors: [{ field: 'state', message: issue.name + ' is locked.', fix: 'This newsletter is locked: only Planned and Open newsletters can be changed.' }] };
     var next = { name: clean(ch.name) || issue.name, deadline: ch.deadline, approvalDue: ch.approvalDue, publishDate: ch.publishDate, pages: ch.pages };
     var errs = validateIssue(next, (existing || []).filter(function (x) { return x.id !== issue.id; }), todayIso);
     errs = errs.filter(function (e) { return !(e.field === 'deadline' && next.deadline === issue.deadline && /past/.test(e.message)); });
@@ -1019,33 +1019,33 @@
   }
   function validateCategory(name, list) {
     var n = clean(name);
-    if (!n) return { ok: false, message: 'The category needs a name.', fix: 'Fix: type a name such as "Events".' };
-    if (n.length > 40) return { ok: false, message: 'The name is too long.', fix: 'Fix: keep it under 40 characters.' };
-    if ((list || []).some(function (x) { return x.toLowerCase() === n.toLowerCase(); })) return { ok: false, message: 'This category already exists.', fix: 'Fix: use a different name.' };
+    if (!n) return { ok: false, message: 'The category needs a name.', fix: 'The category needs a name: type one such as "Events".' };
+    if (n.length > 40) return { ok: false, message: 'The name is too long.', fix: 'The name is too long: keep it under 40 characters.' };
+    if ((list || []).some(function (x) { return x.toLowerCase() === n.toLowerCase(); })) return { ok: false, message: 'This category already exists.', fix: 'This category already exists: choose a different name.' };
     return { ok: true, name: n };
   }
   function validateMember(m, list) {
     var errs = [];
-    if (!clean(m.name)) errs.push({ field: 'name', message: 'The name is missing.', fix: 'Fix: type the full name.' });
+    if (!clean(m.name)) errs.push({ field: 'name', message: 'The name is missing.', fix: 'The name is missing: type the full name.' });
     var e = checkEmail(m.email);
     if (!e.ok) errs.push({ field: 'email', message: e.message, fix: e.fix });
-    else if ((list || []).some(function (x) { return x.email.toLowerCase() === clean(m.email).toLowerCase(); })) errs.push({ field: 'email', message: 'This email address is already a user.', fix: 'Fix: use a different address, or change the existing member.' });
+    else if ((list || []).some(function (x) { return x.email.toLowerCase() === clean(m.email).toLowerCase(); })) errs.push({ field: 'email', message: 'This email address is already a user.', fix: 'This email address is already a user: use a different address, or change the existing person.' });
     var rl = rolesOf(m.role);
-    if (!rl.length) errs.push({ field: 'role', message: 'Pick at least one role.', fix: 'Fix: tick Editor, Approver or Admin.' });
-    else if (rl.some(function (r) { return ROLES.indexOf(r) < 0; })) errs.push({ field: 'role', message: 'Pick a role.', fix: 'Fix: choose one of the roles in the list.' });
+    if (!rl.length) errs.push({ field: 'role', message: 'Pick at least one role.', fix: 'No role is ticked, so tick Editor, Approver or Admin.' });
+    else if (rl.some(function (r) { return ROLES.indexOf(r) < 0; })) errs.push({ field: 'role', message: 'Pick a role.', fix: 'That is not a role we know: choose Editor, Approver or Admin.' });
     return errs;
   }
   // The list shown on the Admin page under Data checks.
   var CHECKS = [
-    { name: 'Required fields', looksFor: 'Name, email, title and article text are filled in.', runs: 'While typing', fix: 'Fix: fill in the field named in the message.' },
-    { name: 'Article length', looksFor: 'The copy is between the minimum and maximum word counts.', runs: 'While typing', fix: 'Fix: add detail, or shorten the article.' },
-    { name: 'File type', looksFor: 'JPEG or PNG only. HEIC gets its own message.', runs: 'When a photo is added', fix: 'Fix: send the photo as JPEG.' },
-    { name: 'Photo size', looksFor: 'Width and height meet the minimum, and the file is not too big.', runs: 'When a photo is added', fix: 'Fix: send the original photo from the camera.' },
-    { name: 'Sharpness', looksFor: 'A blur score against the strictness setting. A blurry photo cannot be sent.', runs: 'When a photo is added', fix: 'Fix: choose a sharper photo.' },
-    { name: 'Caption and photo credit', looksFor: 'Each photo has a caption and a photo credit.', runs: 'While typing', fix: 'Fix: fill in the missing line.' },
-    { name: 'People and consent', looksFor: 'Each photo says "No people" or that everyone in it has agreed to be in the newsletter, and names them. Without this the article cannot be sent.', runs: 'While typing, and again on the server', fix: 'Fix: choose an answer, and type the names if people are in the photo.' },
-    { name: 'Names re-read', looksFor: 'The sender has read the typed names again.', runs: 'Before sending', fix: 'Fix: read the names, then tick the box.' },
-    { name: 'Possible repeat', looksFor: 'A similar title, or the same sender with a similar article.', runs: 'After sending', fix: 'The editorial team decides. Nothing for the sender to do.' }
+    { name: 'Required fields', looksFor: 'Name, email, title and article text are filled in.', runs: 'While typing', fix: 'Fill in each field that is marked as missing.' },
+    { name: 'Article length', looksFor: 'The copy is between the minimum and maximum word counts.', runs: 'While typing', fix: 'Keep the article between the shortest and longest word counts.' },
+    { name: 'File type', looksFor: 'JPEG or PNG only. HEIC gets its own message.', runs: 'When a photo is added', fix: 'Send the photo as a JPEG or PNG.' },
+    { name: 'Photo size', looksFor: 'Width and height meet the minimum, and the file is not too big.', runs: 'When a photo is added', fix: 'Send the original photo from the camera, which is not too small or too big.' },
+    { name: 'Sharpness', looksFor: 'A blur score against the strictness setting. A blurry photo cannot be sent.', runs: 'When a photo is added', fix: 'Choose a sharper photo, because this one is too blurry.' },
+    { name: 'Caption and photo credit', looksFor: 'Each photo has a caption and a photo credit.', runs: 'While typing', fix: 'Fill in the missing caption or photo credit.' },
+    { name: 'People and consent', looksFor: 'Each photo says "No people" or that everyone in it has agreed to be in the newsletter, and names them. Without this the article cannot be sent.', runs: 'While typing, and again on the server', fix: 'Say who is in each photo, and type the names if people are in it.' },
+    { name: 'Names re-read', looksFor: 'The sender has read the typed names again.', runs: 'Before sending', fix: 'Read the names again, then tick the box.' },
+    { name: 'Possible repeat', looksFor: 'A similar title, or the same sender with a similar article.', runs: 'After sending', fix: 'The editorial team decides, so there is nothing for the sender to do.' }
   ];
 
   /* ---------- reference numbers and safe cells ---------- */

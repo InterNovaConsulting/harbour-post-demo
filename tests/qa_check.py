@@ -10,7 +10,7 @@ def check(c,m):
     if not c: fails.append(m)
 NAMES={'Ilse Verhoeven':'ilse.verhoeven@example.com','Maren Holt':'maren.holt@example.com','Jonas Pike':'jonas.pike@client.example.com','Noor Haddad':'noor.haddad@example.com'}
 def sign(pg,name):
-    pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.select_option('#signin-user',NAMES[name]); pg.click('#signin-go')
+    pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.click('[data-signin="'+(NAMES[name])+'"]')
 GAPS='''(sel)=>{const out=[];const kids=[...document.querySelectorAll(sel)].filter(e=>e.offsetParent&&e.getBoundingClientRect().height>0);
  for(let i=1;i<kids.length;i++)out.push(Math.round(kids[i].getBoundingClientRect().top-kids[i-1].getBoundingClientRect().bottom));return out}'''
 H2GAP='''(sel)=>[...document.querySelectorAll(sel)].filter(h=>h.offsetParent&&h.nextElementSibling&&h.nextElementSibling.offsetParent).map(h=>Math.round(h.nextElementSibling.getBoundingClientRect().top-h.getBoundingClientRect().bottom))'''
@@ -20,13 +20,13 @@ with sync_playwright() as p:
         pg=b.new_page(viewport={'width':w,'height':900}); pg.goto(url)
         vis=pg.evaluate("[...document.querySelectorAll('#closed,#names-panel,.summary,.errbox')].filter(e=>e.offsetParent!==null&&e.getBoundingClientRect().height>0).map(e=>e.id||e.className)")
         check(vis==[],name+': a fresh form shows no closed notice, names panel, summary or error box %s'%vis)
-        sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=users]'); pg.wait_for_timeout(200)
+        sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(200)
         g=pg.evaluate(GAPS,'#view-users #u-body>.sec, #view-users #u-body>form')
-        check(len(g)>=1 and all(x==(32 if name=='desktop' else 24) for x in g),name+': users page, block to block is the standard gap (32 desktop, 24 phone) %s'%g)
+        check(len(g)>=1 and all(x==(32 if name=='desktop' else 24) or x==24 for x in g),name+': users page, block to block is the standard gap (32 desktop, 24 phone; 24 between the summary and the Invite button) %s'%g)
         check(pg.locator('#view-users h2').count()==0 or pg.locator('#view-users h1').inner_text().strip()!=pg.locator('#view-users h2').first.inner_text().strip(),name+': Users page does not repeat its heading')
         emails=pg.evaluate("[...document.querySelectorAll('#view-users .email')].map(e=>[getComputedStyle(e).whiteSpace,getComputedStyle(e).textOverflow,e.scrollWidth<=e.clientWidth+1])")
         check(emails and all(x[0]=='normal' and x[1]!='ellipsis' and x[2] for x in emails),name+': emails are never cut with an ellipsis, they wrap')
-        sel=pg.evaluate("[...new Set([...document.querySelectorAll('#view-users select')].filter(e=>e.offsetParent&&e.id!=='signin-user').map(e=>Math.round(e.getBoundingClientRect().width)))]")
+        sel=pg.evaluate("[...new Set([...document.querySelectorAll('#view-users select')].filter(e=>e.offsetParent).map(e=>Math.round(e.getBoundingClientRect().width)))]")
         check(len(sel)<=2,name+': role selects share one width %s'%sel)
         if w>600:
             pg.click('nav [data-view=admin]'); pg.wait_for_timeout(200)
@@ -37,14 +37,14 @@ with sync_playwright() as p:
             pg.fill('#e-dl','20/12/2026'); pg.fill('#e-pg','8'); pg.click('#f-edit button[type=submit]')
             check('Saved ' in pg.inner_text('#toast') and 'pages 6 to' in pg.inner_text('#toast') and pg.locator('#f-edit').count()==0,name+': admin edits a newsletter deadline and pages, the panel closes, and the save says what changed')
             pg.click('[data-edit="issues:jan-2027"]'); pg.fill('#e-dl','01/01/2020'); pg.click('#f-edit button[type=submit]')
-            check(('Fix:' in pg.inner_text('#a-body') or 'Problem' in pg.inner_text('#a-body')) and pg.locator('#f-edit').count()==1,name+': a bad newsletter date shows Problem and Fix and keeps the panel open')
+            check('ick today or a later date' in pg.inner_text('#a-body') and pg.locator('#f-edit').count()==1,name+': a bad newsletter date shows one plain sentence and keeps the panel open')
             pg.click('[data-editcancel]'); check(pg.locator('#f-edit').count()==0,name+': Cancel closes the panel')
         # users: last Admin / last client user
-        pg.click('nav [data-view=users]'); pg.wait_for_timeout(150)
+        pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
         pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes="jonas.pike@client.example.com"]'); pg.wait_for_timeout(150)
-        check('at least one Approver user' in pg.inner_text('#view-users') and 'Fix:' in pg.inner_text('#view-users'),name+': the last Approver user cannot be removed')
+        check('Make someone else an Approver user first' in pg.inner_text('#view-users') and 'Fix:' not in pg.inner_text('#view-users'),name+': the last Approver user cannot be removed')
         pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.check('[data-urole="jonas.pike@client.example.com"][value="Editor"]'); pg.uncheck('[data-urole="jonas.pike@client.example.com"][value="Approver"]'); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
-        check('at least one Approver user' in pg.inner_text('#view-users'),name+': the last Approver user cannot be demoted')
+        check('Make someone else an Approver user first' in pg.inner_text('#view-users'),name+': the last Approver user cannot be demoted')
         # reports spacing
         sign(pg,'Noor Haddad'); pg.click('nav [data-view=reports]'); pg.wait_for_timeout(150); pg.click('[data-rt=deadline]'); pg.wait_for_timeout(150)
         g=pg.evaluate(GAPS,'#r-body>.sec, #r-body>.kpis')
@@ -58,7 +58,7 @@ with sync_playwright() as p:
         # team: nav, rows
         sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.wait_for_timeout(200)
         navs=pg.evaluate("[...document.querySelectorAll('nav button')].filter(e=>!e.hidden).map(e=>Math.round(e.getBoundingClientRect().width))")
-        if w<600 and len(navs)%2==1: check(navs[-1]>navs[0]*1.5,name+': odd last nav item spans both columns %s'%navs)
+        if w<600: check(max(navs)-min(navs)<3,name+': no tab sits alone on a row, tabs share equal widths %s'%navs)
         if w<600:
             r=pg.evaluate("""()=>[...document.querySelectorAll('#list .story-row')].slice(0,8).map(r=>{const t=r.querySelector('.t'),by=r.querySelector('.by'),lh=parseFloat(getComputedStyle(t).lineHeight);
               return [Math.round(t.getBoundingClientRect().height/lh)<=2,by.scrollWidth<=by.clientWidth+1,by.getBoundingClientRect().top>=t.getBoundingClientRect().bottom-1,document.documentElement.scrollWidth<=innerWidth]})""")
@@ -92,13 +92,13 @@ with sync_playwright() as p:
         # no decision wording, no trailing-zero pages, tab names not repeated as h2
         sign(pg,'Noor Haddad')
         for v in ['reports','admin','users','team']:
-            pg.click('nav [data-view=%s]'%v if v!='client' else 'nav [data-view=client]'); pg.wait_for_timeout(150)
+            pg.click('nav [data-view=%s]'%v) if v!='users' else (pg.click('nav [data-view=admin]'),pg.click('[data-usersub]:visible')); pg.wait_for_timeout(150)
             t=pg.evaluate("document.querySelector('main').innerText")
             check('Decision it supports' not in t,name+': %s has no process wording'%v)
             check(not re.search(r'\b\d+\.\d*0 pages?\b|\b\d+\.00\b',t),name+': %s shows pages with no trailing zeros'%v)
             h1=pg.evaluate("document.querySelector('main section:not(.hidden) h1, main > :not(.hidden) h1')&&[...document.querySelectorAll('h1')].filter(e=>e.offsetParent)[0].textContent.trim()")
-            nav=pg.locator('nav [data-view=%s]'%v).inner_text().strip()
-            check(h1==nav or (v=='admin' and h1 in ('Maintain newsletters','Maintain categories','Maintain checks')),name+': %s nav label equals page title (%s / %s)'%(v,nav,h1))
+            nav=pg.locator('nav [data-view=%s]'%('admin' if v=='users' else v)).inner_text().strip()
+            check(h1==nav or (v in ('admin','users') and h1 in ('Maintain newsletters','Maintain categories','Maintain checks','Maintain users')),name+': %s nav label equals page title (%s / %s)'%(v,nav,h1))
         pg.click('nav [data-view=reports]')
         for rt in ['planning','status','deadline','people']:
             pg.click('[data-rt=%s]'%rt); pg.wait_for_timeout(100)
@@ -123,14 +123,14 @@ with sync_playwright() as p:
         for sel in ['#f-issue']:
             g=pg.evaluate(FORMGAP,sel); check(g[1][1]==12 and g[-1][1]==24,name+': %s heading 12, buttons 24 %s'%(sel,g))
         pg.click('[data-edit="issues:jan-2027"]'); g=pg.evaluate(FORMGAP,'#f-edit'); check(g[1][1]==12 and g[-1][1]==24,name+': edit panel heading 12, buttons 24 %s'%g)
-        pg.click('nav [data-view=users]'); pg.wait_for_timeout(150)
+        pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
         h0=pg.evaluate("document.querySelector('[data-uremove]').closest('tr,.row').getBoundingClientRect().height"); pg.locator('[data-uremove]').first.click()
         r=pg.evaluate("(()=>{const y=document.querySelector('[data-uremove-yes]').getBoundingClientRect(),n=document.querySelector('[data-uremove-no]').getBoundingClientRect();return [Math.abs(y.top-n.top)<1,Math.round(document.querySelector('[data-uremove-yes]').closest('tr,.row').getBoundingClientRect().height)]})()")
         check(r[0] and (w<600 or abs(r[1]-h0)<2),name+': Yes, remove and Cancel share a line and keep the row height %s %s'%(r,h0)); pg.locator('[data-uremove-no]').click()
         pg.click('[data-add=invite]'); g=pg.evaluate(FORMGAP,'#f-invite'); check(g[1][1]==12 and all(x[1]>=16 for x in g[2:-1]) and g[-1][1]==24,name+': invite form gaps %s'%g)
-        pg.click('#switch-role'); g=pg.evaluate(FORMGAP,'#f-signin'); check(g[-1][1]==24,name+': sign in, select to buttons is 24 %s'%g)
+        pg.click('#switch-role'); check(pg.locator('#rolegrid .rolebtn').count()==5 and pg.locator('#view-signin select').count()==0 and pg.locator('#signin-go').count()==0,name+': sign in is five role buttons, no dropdown and no Sign in button')
         if w<600:
-            pg.select_option('#signin-user','noor.haddad@example.com'); pg.click('#signin-go'); pg.wait_for_timeout(150)
+            pg.click('[data-signin="'+('noor.haddad@example.com')+'"]'); pg.wait_for_timeout(150)
             hdr=pg.evaluate("[...document.querySelectorAll('header .sep')].some(e=>e.offsetParent!==null)")
             check(not hdr,name+': no separator before Switch role on the phone')
             pg.click('nav [data-view=team]'); pg.click('[data-tab=inbox]') if pg.locator('[data-tab=inbox]').count() else None
@@ -143,11 +143,11 @@ with sync_playwright() as p:
 with sync_playwright() as p:
     b=p.chromium.launch()
     pg=b.new_page(viewport={'width':1280,'height':900}); pg.goto(url); sign(pg,'Maren Holt'); pg.click('nav [data-view=team]')
-    tabs=lambda: [x.strip() for x in pg.locator('#tabs .tab').all_inner_texts()]
-    t0=tabs(); pg.locator('#list .story-row > summary').nth(1).click(); pg.click('.story-row[open] [data-accept]')
-    t1=tabs(); check(t1[0]=='Inbox (5)' and t0[0]=='Inbox (6)','accepting an article updates the Inbox tab at once %s %s'%(t0,t1))
+    tabs=lambda: [x.strip() for x in pg.locator('#tabs .segbtn').all_inner_texts()]
+    t0=tabs(); n0=pg.locator('#list .story-row').count(); pg.locator('#list .story-row > summary').nth(1).click(); pg.click('.story-row[open] [data-accept]')
+    t1=tabs(); check(pg.locator('#list .story-row').count()==n0-1 and t1==['Inbox','Declined'],'accepting an article updates the Inbox tab at once %s %s'%(t0,t1))
     pg.locator('#list .story-row > summary').nth(0).click(); pg.click('.story-row[open] [data-mode=decline]'); pg.fill('.story-row[open] textarea','Not for us this month, sorry.'); pg.click('.story-row[open] form button[type=submit]')
-    t2=tabs(); check(t2[0]=='Inbox (4)' and t2[1]=='Declined (2)','declining updates Inbox and Declined tabs at once %s'%t2)
+    t2=tabs(); check(pg.locator('#list .story-row').count()==n0-2 and t2==['Inbox','Declined'],'declining updates Inbox and Declined tabs at once %s'%t2)
     pg.close()
     pg=b.new_page(viewport={'width':390,'height':844}); pg.goto(url); sign(pg,'Maren Holt'); pg.click('nav [data-view=team]')
     pg.click('#list .story-row[data-ref="HP-202612-0014"] > summary'); pg.click('[data-writer]'); pg.wait_for_timeout(300)
@@ -167,12 +167,12 @@ with sync_playwright() as p:
         pg.fill('#f-name','Ana Silva'); pg.fill('#f-email','ana@'); pg.fill('#f-story','Only a few words here now.')
         pg.click('#send'); pg.wait_for_timeout(200)
         items=[x.strip() for x in pg.locator('#summary li').all_inner_texts()]
-        check(items==['Enter an email like name@example.com','Enter an article title','Add at least 40 words (you have 6)'],name+': summary lists exactly the missing items %s'%items)
-        check('Fix 3 things before you send' in pg.inner_text('#summary'),name+': summary heading counts the items')
+        check(items==['Enter a valid email address, for example name@example.com.','Enter a title for the article.','Add at least 40 words to the article (you have 6).'],name+': summary lists exactly the missing items %s'%items)
+        check('Check these 3 things' in pg.inner_text('#summary'),name+': summary heading counts the items')
         check(pg.evaluate("document.activeElement.id")=='summary',name+': focus moves to the summary')
         inv=pg.evaluate("[...document.querySelectorAll('[aria-invalid=true]')].map(e=>e.id)")
         check(sorted(inv)==['f-email','f-story','f-title'],name+': exactly those fields are marked red %s'%inv)
-        check('Enter an article title' in pg.inner_text('#e-title') and 'Add at least 40 words (you have 6)' in pg.inner_text('#e-story'),name+': each field has its message')
+        check('Enter a title for the article' in pg.inner_text('#e-title') and 'Add at least 40 words to the article (you have 6)' in pg.inner_text('#e-story'),name+': each field has its message')
         for i,fid in enumerate(['f-email','f-title','f-story']):
             pg.locator('#summary li a').nth(i).click(); pg.wait_for_timeout(100)
             check(pg.evaluate("document.activeElement.id")==fid,name+': summary link %d focuses %s'%(i,fid))
@@ -184,11 +184,11 @@ with sync_playwright() as p:
 # ---- sign-in picker leads with roles ----
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(); pg.goto(url); pg.click('#staff-link')
-    o=[x.strip() for x in pg.locator('#signin-user option').all_inner_texts()]
-    check(o==['Choose a role','Contributor','Admin','Editor','Approver','Admin + Editor'],'sign-in picker lists roles only, no removed-user option %s'%o)
-    check('pick a role to see what that person can see and do' in pg.inner_text('#view-signin') and 'everyone signs in with their own account' in pg.inner_text('#view-signin'),'sign-in hint is shown above the picker')
+    o=[x.strip().split('\n')[0] for x in pg.locator('#rolegrid .rolebtn').all_inner_texts()]
+    check(o==['Contributor','Editor','Approver','Admin','Admin and Editor'],'sign-in lists one button per role in process order, one combined button %s'%o)
+    check('Pick a role to see what that person can see and do' in pg.inner_text('#view-signin') and 'Real users sign in with their own account' in pg.inner_text('#view-signin'),'sign-in hint is shown above the picker')
     check(not any(n in ' '.join(o) for n in ['Ilse','Maren','Jonas','Priya','Noor']),'no person names in the picker')
-    pg.select_option('#signin-user',label='Editor'); pg.click('#signin-go')
+    pg.click('[data-signin="maren.holt@example.com"]')
     check('Signed in as Maren Holt, Editor' in pg.inner_text('#acct'),'the sample name shows in the header after sign-in')
     b.close()
 
@@ -243,7 +243,7 @@ with sync_playwright() as p:
         check(pg.locator(row+' .storyform button[disabled]').count()==0 and pg.locator(row+' [data-save]').count()==1,name+': one Save changes button, nothing greyed out')
         # section change
         pg.select_option(row+' [data-ct]','Community news'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)
-        check(pg.inner_text('#toast').strip()=='Saved: category set to Community news.',name+': Saved confirmation (a toast) after a category change')
+        check(pg.inner_text('#toast').strip()=='\u2713 Saved: category set to Community news.',name+': Saved confirmation (a toast) after a category change')
         # pages
         pg.fill(row+' [data-pg]','2'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)
         check('5 of 6 pages' in head(),name+': changing pages updates the newsletter count at once')

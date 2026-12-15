@@ -47,7 +47,7 @@ t('blur: analysis size never upscales and caps at 512', () => {
 t('size: big enough passes, exact minimum passes', () => { assert(HP.checkSize(1600, 1000, {}).ok); assert(HP.checkSize(800, 600, {}).ok); });
 t('size: too small in either direction fails with Fix', () => {
   const a = HP.checkSize(799, 600, {}), b = HP.checkSize(800, 599, {});
-  assert(!a.ok && !b.ok && /^Fix:/.test(a.fix));
+  assert(!a.ok && !b.ok && (a.fix && !/Fix:/.test(a.fix)));
 });
 t('size: zero, negative and NaN are unreadable', () => { [[0, 0], [-5, 100], [NaN, 100], [undefined, 5]].forEach(([w, h]) => assert.strictEqual(HP.checkSize(w, h, {}).code, 'unreadable')); });
 t('size: settings change the minimum', () => assert(!HP.checkSize(1000, 700, { minWidth: 1200, minHeight: 800 }).ok));
@@ -84,7 +84,7 @@ const good = () => ({ name: 'Ann Lee', email: 'ann@example.com', title: 'Pier li
   photos: [{ name: 'a.jpg', mime: 'image/jpeg', width: 1600, height: 1000, sharpness: 300, caption: 'Lights', people: 'agreed', names: 'Ann Lee, Bo Chan', credit: 'Ann Lee' }] });
 t('form: a good form can be sent', () => assert.strictEqual(HP.checkForm(good(), {}).canSubmit, true));
 t('form: each missing field blocks and has a Fix', () => {
-  ['name', 'email', 'title', 'story'].forEach(k => { const f = good(); f[k] = '   '; const r = HP.checkForm(f, {}); assert(!r.canSubmit, k); assert(r.errors.every(e => /^Fix:/.test(e.fix))); });
+  ['name', 'email', 'title', 'story'].forEach(k => { const f = good(); f[k] = '   '; const r = HP.checkForm(f, {}); assert(!r.canSubmit, k); assert(r.errors.every(e => (e.fix && !/Fix:/.test(e.fix)))); });
 });
 t('form: short article and long article blocked', () => {
   const f = good(); f.story = 'too short'; assert(!HP.checkForm(f, {}).canSubmit);
@@ -165,9 +165,9 @@ t('safe cell: formulas are defused', () => { assert.strictEqual(HP.safeCell('=SU
 t('folder name: bad characters removed', () => assert.strictEqual(HP.safeFolderName('a/b:c*?'), 'a-b-c--'));
 
 // ---- photo credit, consent, roles, planning, reports, admin ----
-t('credit: missing photo credit blocks with a Fix', () => { const f = good(); f.photos[0].credit = ''; const r = HP.checkForm(f, {}); assert(!r.canSubmit && r.errors.some(e => /photo credit/.test(e.message) && /^Fix:/.test(e.fix))); });
+t('credit: missing photo credit blocks with a plain fix', () => { const f = good(); f.photos[0].credit = ''; const r = HP.checkForm(f, {}); assert(!r.canSubmit && r.errors.some(e => /photo credit/.test(e.message) && (e.fix && !/Fix:/.test(e.fix)))); });
 t('consent: a photo with no answer to "who is in it" can never be sent', () => {
-  [undefined, '', 'maybe'].forEach(v => { const f = good(); f.photos[0].people = v; const r = HP.checkForm(f, {}); assert(!r.canSubmit, String(v)); assert(r.errors.some(e => e.code === 'people' && /Fix:/.test(e.fix))); });
+  [undefined, '', 'maybe'].forEach(v => { const f = good(); f.photos[0].people = v; const r = HP.checkForm(f, {}); assert(!r.canSubmit, String(v)); assert(r.errors.some(e => e.code === 'people' && (e.fix && !/Fix:/.test(e.fix)))); });
   const f = good(); f.photos[0].consent = true; delete f.photos[0].people; assert(!HP.checkForm(f, {}).canSubmit, 'a consent tick without the answer is not enough');
 });
 t('consent: "No people" is a complete answer and needs no names', () => { const f = good(); f.photos[0].people = 'none'; f.photos[0].names = ''; assert(HP.checkForm(f, {}).canSubmit); });
@@ -191,7 +191,7 @@ t('roles: only Editor changes status', () => {
 const mkUsers = () => [{ name: 'Ilse', email: 'ilse@example.com', role: 'Admin', status: 'Active' }, { name: 'Maren', email: 'maren@example.com', role: 'Editor', status: 'Active' }, { name: 'Priya', email: 'priya@example.com', role: 'Editor', status: 'Removed' }];
 t('users: removed and unknown emails get no role, active ones do', () => { const u = mkUsers(); assert.strictEqual(HP.roleOf(u, 'MAREN@example.com'), 'Editor'); assert.strictEqual(HP.roleOf(u, 'priya@example.com'), null); assert.strictEqual(HP.roleOf(u, 'x@example.com'), null); assert.strictEqual(HP.roleOf(u, ''), null); });
 t('users: a removed user cannot sign in, an invited one becomes active', () => { const u = mkUsers(); assert(!HP.signIn(u, 'priya@example.com', 'x').ok); assert(!HP.signIn(u, 'nobody@example.com', 'x').ok); assert(HP.inviteUser(u, { name: 'Jonas', email: 'jonas@client.example.com', role: 'Approver' }).ok); assert.strictEqual(HP.findUser(u, 'jonas@client.example.com').status, 'Invited'); assert(HP.signIn(u, 'jonas@client.example.com', 'now').ok); assert.strictEqual(HP.findUser(u, 'jonas@client.example.com').status, 'Active'); });
-t('users: invite checks name, email, role and duplicates, each with a Fix', () => { const u = mkUsers(); const r = HP.inviteUser(u, { name: '', email: 'bad', role: 'Boss' }); assert(!r.ok && r.errors.length === 3 && r.errors.every(e => /Fix:/.test(e.fix))); assert(!HP.inviteUser(u, { name: 'M', email: 'maren@example.com', role: 'Editor' }).ok); assert(!HP.inviteUser(u, { name: 'C', email: 'c@example.com', role: 'Contributor' }).ok); });
+t('users: invite checks name, email, role and duplicates, each with a plain fix', () => { const u = mkUsers(); const r = HP.inviteUser(u, { name: '', email: 'bad', role: 'Boss' }); assert(!r.ok && r.errors.length === 3 && r.errors.every(e => (e.fix && !/Fix:/.test(e.fix)))); assert(!HP.inviteUser(u, { name: 'M', email: 'maren@example.com', role: 'Editor' }).ok); assert(!HP.inviteUser(u, { name: 'C', email: 'c@example.com', role: 'Contributor' }).ok); });
 t('users: role changes take effect at once', () => { const u = mkUsers(); assert(HP.changeRole(u, 'maren@example.com', 'Approver', 'ilse@example.com').ok); assert.strictEqual(HP.roleOf(u, 'maren@example.com'), 'Approver'); assert(HP.canAccess(HP.roleOf(u, 'maren@example.com'), 'client') && !HP.canAccess(HP.roleOf(u, 'maren@example.com'), 'team')); });
 t('users: one person can hold several roles, and the last Admin or Approver keeps the role', () => {
   const u = mkUsers(); assert(HP.changeRole(u, 'maren@example.com', ['Editor', 'Admin'], 'ilse@example.com').ok);
@@ -216,7 +216,7 @@ t('order: placeStory sets category and place, renumbers, and logs a category cha
 t('take back: needs a reason, reopens the issue, logs who and when', () => {
   const I0 = { id: 'i1', state: 'Open' }, o = Object.assign({}, I0, { state: 'Sent for approval', sentOn: '2026-12-12' });
   assert(!HP.takeBackFromClient(Object.assign({}, I0), 'x', 'M', 'now').ok);
-  const e = HP.takeBackFromClient(o, '  ', 'Maren', 'now'); assert(!e.ok && /Fix:/.test(e.fix) && o.state === 'Sent for approval');
+  const e = HP.takeBackFromClient(o, '  ', 'Maren', 'now'); assert(!e.ok && (e.fix && !/Fix:/.test(e.fix)) && o.state === 'Sent for approval');
   const r = HP.takeBackFromClient(o, 'Fixing a caption', 'Maren', '2026-12-12T12:00:00Z'); assert(r.ok && o.state === 'Open' && o.takenBack.who === 'Maren' && o.log.length === 1 && /Fixing a caption/.test(o.log[0].note));
 });
 t('users: invite takes one or more roles', () => {
@@ -261,7 +261,7 @@ t('blur message is plain words with no score numbers', () => { const r = HP.chec
 const selSub = () => ({ ref: 'HP-1', status: 'Accepted', issueId: 'i', log: [] });
 t('approver: only the approver can answer', () => { assert(HP.canAnswerClient('Approver')); ['Admin', 'Editor', 'Contributor'].forEach(r => assert(!HP.canAnswerClient(r))); });
 t('approver: approve is saved and logged with who and when', () => { const s = selSub(); const r = HP.setClientAnswer(s, 'approved', '', 'Jonas Pike', '2026-12-12T12:00:00Z'); assert(r.ok); assert.strictEqual(s.clientAnswer.answer, 'approved'); assert.strictEqual(s.log[0].note, 'Approver approved'); assert.strictEqual(s.log[0].who, 'Jonas Pike'); });
-t('approver: a change needs a comment, with a Fix', () => { const s = selSub(); const r = HP.setClientAnswer(s, 'change', '   ', 'Jonas Pike', 'x'); assert(!r.ok && /Fix:/.test(r.fix)); assert(!s.clientAnswer); });
+t('approver: a change needs a comment, with a plain fix', () => { const s = selSub(); const r = HP.setClientAnswer(s, 'change', '   ', 'Jonas Pike', 'x'); assert(!r.ok && (r.fix && !/Fix:/.test(r.fix))); assert(!s.clientAnswer); });
 t('approver: a change with a comment is saved', () => { const s = selSub(); assert(HP.setClientAnswer(s, 'change', 'Shorten paragraph two', 'Jonas Pike', 'x').ok); assert.strictEqual(s.clientAnswer.comment, 'Shorten paragraph two'); });
 t('approver: only Accepted articles can be answered', () => { const s = Object.assign(selSub(), { status: 'New' }); assert(!HP.setClientAnswer(s, 'approved', '', 'Jonas Pike', 'x').ok); });
 t('approver: bad answer and long comment are refused', () => { assert(!HP.setClientAnswer(selSub(), 'maybe', '', 'J', 'x').ok); assert(!HP.setClientAnswer(selSub(), 'change', 'x'.repeat(501), 'J', 'x').ok); });
@@ -310,11 +310,11 @@ t('life: accept puts the article in the chosen issue, last in order, and logs it
 });
 t('life: a decided article cannot be accepted again, and a locked issue refuses', () => {
   const a = mkStory('1', 'Accepted', { issueId: 'jan' }); assert(!HP.acceptStory(a, mkIssue('feb'), [a], WHO, T).ok);
-  ['Sent for approval', 'Approved', 'Published'].forEach(st => { const s = mkStory('2'); const r = HP.acceptStory(s, mkIssue('jan', st), [s], WHO, T); assert(!r.ok && /Fix:/.test(r.fix), st); assert.strictEqual(s.status, 'New'); });
+  ['Sent for approval', 'Approved', 'Published'].forEach(st => { const s = mkStory('2'); const r = HP.acceptStory(s, mkIssue('jan', st), [s], WHO, T); assert(!r.ok && (r.fix && !/Fix:/.test(r.fix)), st); assert.strictEqual(s.status, 'New'); });
   assert(HP.acceptStory(mkStory('3'), mkIssue('feb', 'Planned'), [], WHO, T).ok); assert(!HP.acceptStory(mkStory('4'), null, [], WHO, T).ok);
 });
 t('life: asking for changes needs a note, keeps the article out of every issue and tells the writer', () => {
-  const s = mkStory('1'); const r = HP.askChanges(s, '  ', WHO, T); assert(!r.ok && /Fix:/.test(r.fix)); assert.strictEqual(s.status, 'New');
+  const s = mkStory('1'); const r = HP.askChanges(s, '  ', WHO, T); assert(!r.ok && (r.fix && !/Fix:/.test(r.fix))); assert.strictEqual(s.status, 'New');
   assert(HP.askChanges(s, 'Please add the date', WHO, T).ok); assert.strictEqual(s.status, 'Changes requested'); assert.strictEqual(s.writerNote, 'Please add the date'); assert.strictEqual(s.issueId, null); assert(/Please add the date/.test(s.log[0].note));
   assert(!HP.askChanges(s, 'again', WHO, T).ok);
 });
@@ -348,7 +348,7 @@ t('life: article order follows category order, then the editor order, and can be
 t('issue: sending for approval needs an open issue, an article and a category for each article', () => {
   const j = mkIssue('j'), a = mkStory('1', 'Accepted', { issueId: 'j', category: 'Events' });
   assert(!HP.sendIssueForApproval(j, [], WHO, T).ok); assert(!HP.sendIssueForApproval(mkIssue('f', 'Planned'), [a], WHO, T).ok);
-  const nosec = mkStory('2', 'Accepted', { issueId: 'j', category: '' }); const r = HP.sendIssueForApproval(j, [a, nosec], WHO, T); assert(!r.ok && /Fix:/.test(r.fix)); assert.strictEqual(j.state, 'Open');
+  const nosec = mkStory('2', 'Accepted', { issueId: 'j', category: '' }); const r = HP.sendIssueForApproval(j, [a, nosec], WHO, T); assert(!r.ok && (r.fix && !/Fix:/.test(r.fix))); assert.strictEqual(j.state, 'Open');
   assert(HP.sendIssueForApproval(j, [a], WHO, T).ok); assert.strictEqual(j.state, 'Sent for approval'); assert(!HP.issueEditable(j)); assert(!HP.sendIssueForApproval(j, [a], WHO, T).ok);
 });
 t('issue: approving locks the issue, so nothing can be accepted into it or moved', () => {
@@ -407,7 +407,7 @@ t('approve: a change request still works with unanswered articles, and an empty 
 t('send: only an article with no category blocks sending, and it names the article', () => {
   const j = mkIssue('j'), a = mkStory('1', 'Accepted', { issueId: 'j', category: 'Events', photos: [{ names: 'Ann Lee', consent: false }] }), b = mkStory('2', 'Accepted', { issueId: 'j', category: '' });
   const bl = HP.issueBlockers(j, [a, b]); assert.deepStrictEqual(bl.map(x => x.ref + ':' + x.reason), ['2:No category chosen']);
-  const r = HP.sendIssueForApproval(j, [a, b], WHO, T); assert(!r.ok && r.blockers.length === 1 && /Fix:/.test(r.fix)); assert.strictEqual(j.state, 'Open');
+  const r = HP.sendIssueForApproval(j, [a, b], WHO, T); assert(!r.ok && r.blockers.length === 1 && (r.fix && !/Fix:/.test(r.fix))); assert.strictEqual(j.state, 'Open');
   b.category = 'Notices'; assert.strictEqual(HP.issueBlockers(j, [a, b]).length, 0); assert(HP.sendIssueForApproval(j, [a, b], WHO, T).ok);
 });
 t('accept: category and pages can be set in the same step, and bad pages are refused', () => {
@@ -428,7 +428,7 @@ t('admin: an Open or Planned issue can be edited, with the same checks; a locked
 });
 t('users: the last Approver user and the last Admin cannot be demoted or removed', () => {
   const u = [{ name: 'I', email: 'i@example.com', role: 'Admin', status: 'Active' }, { name: 'J', email: 'j@example.com', role: 'Approver', status: 'Active' }, { name: 'M', email: 'm@example.com', role: 'Editor', status: 'Active' }];
-  let r = HP.removeUser(u, 'j@example.com', 'i@example.com'); assert(!r.ok && /at least one Approver user/.test(r.message) && /Fix:/.test(r.fix));
+  let r = HP.removeUser(u, 'j@example.com', 'i@example.com'); assert(!r.ok && /at least one Approver user/.test(r.message) && (r.fix && !/Fix:/.test(r.fix)));
   r = HP.changeRole(u, 'j@example.com', 'Editor', 'i@example.com'); assert(!r.ok && /Approver/.test(r.message));
   assert(!HP.removeUser(u, 'i@example.com', 'm@example.com').ok);
   u.push({ name: 'K', email: 'k@example.com', role: 'Approver', status: 'Invited' }); assert(HP.removeUser(u, 'j@example.com', 'i@example.com').ok);

@@ -13,7 +13,7 @@ def board(pg):
     return pg.evaluate("(()=>{const out=[];let c=null;document.querySelectorAll('#list-iss>*').forEach(e=>{if(e.classList.contains('secname'))c=e.dataset.cat;else out.push([c,e.dataset.ref.slice(-4)])});return out})()")
 def secs(pg): return [(c,r) for c,r in board(pg)]
 def open_board(pg):
-    pg.goto(url); pg.click('#staff-link'); pg.select_option('#signin-user','maren.holt@example.com'); pg.click('#signin-go')
+    pg.goto(url); pg.click('#staff-link'); pg.click('[data-signin="'+('maren.holt@example.com')+'"]')
     pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]'); pg.wait_for_timeout(150)
 def box(pg,sel): return pg.locator(sel).first.bounding_box()
 def mouse_drag(pg,ref,to_ref,above=True):
@@ -85,7 +85,7 @@ with sync_playwright() as p:
         check(False,'send for approval did not lock %s'%pg.inner_text('#issue-body .issuebox')[:200])
     pg.close()
     # approved and published also lock
-    pg=b.new_page(viewport={'width':1280,'height':2200}); pg.goto(url); pg.click('#staff-link'); pg.select_option('#signin-user','maren.holt@example.com'); pg.click('#signin-go')
+    pg=b.new_page(viewport={'width':1280,'height':2200}); pg.goto(url); pg.click('#staff-link'); pg.click('[data-signin="'+('maren.holt@example.com')+'"]')
     pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=pub]'); pg.click('[data-nopen=dec-2026]'); pg.wait_for_timeout(150)
     check(pg.locator('.grip').count()==0 and 'locked' in pg.inner_text('#issue-body'),'published newsletter: no grips, locked note'); pg.close()
     # touch drag at 390 wide

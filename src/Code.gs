@@ -110,7 +110,7 @@ function submitStory(payload) {
   };
   var check = HP.checkForm(form, settings);
   if (!check.canSubmit) return { ok: false, errors: check.errors };
-  if (!payload.token || String(payload.token).length < 8) return { ok: false, errors: [{ message: 'Something went wrong with the form.', fix: 'Fix: reload the page and try again.' }] };
+  if (!payload.token || String(payload.token).length < 8) return { ok: false, errors: [{ message: 'Something went wrong with the form.', fix: 'Reload the page and try again.' }] };
 
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -254,9 +254,9 @@ function setSectionAndPages(ref, category, pages) {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
     var sub = f.sub, is = list_(sub.issueId);
     if (sub.status === 'Declined' || (sub.status === 'Accepted' && !HP.issueEditable(is))) return { ok: false, message: 'This article is locked.', fix: '' };
-    if (category && sections_().indexOf(category) < 0) return { ok: false, message: 'Unknown category.', fix: 'Fix: choose a category from the list.' };
+    if (category && sections_().indexOf(category) < 0) return { ok: false, message: 'Unknown category.', fix: 'Choose a category from the list.' };
     var p = Math.round(Number(pages) * 4) / 4;
-    if (pages !== '' && pages != null && !(p >= 0.25 && p <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Fix: type a number such as 1.5.' };
+    if (pages !== '' && pages != null && !(p >= 0.25 && p <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Type a number such as 1.5.' };
     sub.category = category || ''; if (pages !== '' && pages != null) sub.pages = p;
     writeSub_(sub, 0); return { ok: true };
   });

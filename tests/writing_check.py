@@ -10,7 +10,7 @@ def check(c,m):
     if not c: fails.append(m)
 def words(n): return ' '.join(['harbour']*n)
 def sign(pg,email):
-    pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.select_option('#signin-user',email); pg.click('#signin-go')
+    pg.click('#switch-role' if pg.locator('#switch-role').count() else '#staff-link'); pg.click('[data-signin="'+(email)+'"]')
 def tool(pg,k):
     pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('[data-test=%s]'%k); pg.evaluate("document.querySelector('#demo-tools').open=false")
 MAREN='maren.holt@example.com'; AOIFE='aoife.bell@example.com'; JONAS='jonas.pike@client.example.com'; ILSE='ilse.verhoeven@example.com'
@@ -33,10 +33,10 @@ with sync_playwright() as p:
         pg.fill('#f-title','OPEN DAY AT THE LIFEBOAT STATION'); pg.click('#send'); pg.wait_for_timeout(200)
         check('Make the article title shorter' not in pg.inner_text('#summary') and pg.get_attribute('#f-title','aria-invalid')=='false',name+': the hint is not an error on Send')
         pg.fill('#f-title','X'*81); check('1 too many' in pg.inner_text('#tc'),name+': title over 80 says by how much %r'%pg.inner_text('#tc'))
-        pg.click('#send'); pg.wait_for_timeout(200); check('Make the article title shorter (80 characters or fewer)' in pg.inner_text('#summary') and 'Make the article title shorter' in pg.inner_text('#e-title'),name+': an 81 character title is an error on Send')
+        pg.click('#send'); pg.wait_for_timeout(200); check('Shorten the title to 80 characters or fewer' in pg.inner_text('#summary') and 'Shorten the title to 80' in pg.inner_text('#e-title'),name+': an 81 character title is an error on Send')
         pg.fill('#f-title','X'*80); pg.fill('#f-story',words(601)); check('1 too many' in pg.inner_text('#wc'),name+': over the maximum says by how much %r'%pg.inner_text('#wc'))
         pg.click('#send'); pg.wait_for_timeout(200); check('Shorten the article to 600 words or fewer (you have 601)' in pg.inner_text('#summary'),name+': 601 words is an error on Send')
-        pg.fill('#f-story',words(39)); pg.click('#send'); pg.wait_for_timeout(200); check('Add at least 40 words (you have 39)' in pg.inner_text('#summary') and 'Add 1 more' in pg.inner_text('#wc'),name+': 39 words is an error on Send')
+        pg.fill('#f-story',words(39)); pg.click('#send'); pg.wait_for_timeout(200); check('Add at least 40 words to the article (you have 39)' in pg.inner_text('#summary') and 'Add 1 more' in pg.inner_text('#wc'),name+': 39 words is an error on Send')
         pg.fill('#f-story',words(600)); pg.fill('#f-title','Fine title'); pg.click('#send'); pg.wait_for_timeout(200); check('words' not in pg.inner_text('#summary') and 'title' not in pg.inner_text('#summary').lower(),name+': 600 words and an 80 character title are accepted')
         # names: caption against story
         pg.fill('#f-story','Work led by Hamesh Orr began on Monday. '+words(45)); tool(pg,'sharp'); pg.wait_for_function("document.querySelectorAll('.photo').length==1&&document.querySelector('.photo .pill')")
@@ -64,18 +64,18 @@ with sync_playwright() as p:
         tap(row+' [data-edittext]'); check(not pg.evaluate('document.documentElement.scrollWidth>window.innerWidth'),name+': the edit form does not overflow')
         check(pg.get_attribute('#et-s-HP-202612-0001','spellcheck')=='true' and pg.get_attribute('#et-s-HP-202612-0001','lang')=='en-GB' and pg.get_attribute('#et-t-HP-202612-0001','spellcheck')=='true',name+': the edit form has UK spell check')
         check('words (40 to 600)' in pg.inner_text('#etw-HP-202612-0001') and 'of 80 characters' in pg.inner_text('#etc-HP-202612-0001'),name+': the edit form has the word and character counts')
-        tap(row+' form.editform button[type=submit]'); check('Nothing has changed' in pg.inner_text(row+' form.editform'),name+': saving with no change says so')
+        tap(row+' form.editform button[type=submit]'); check('Change the title or the text' in pg.inner_text(row+' form.editform'),name+': saving with no change says so')
         pg.fill('#et-s-HP-202612-0001','Tiny'); check('1 words' in pg.inner_text('#etw-HP-202612-0001') or '1 word' in pg.inner_text('#etw-HP-202612-0001'),name+': the edit count is live')
         tap(row+' form.editform button[type=submit]'); check('at least 40' in pg.inner_text(row+' form.editform'),name+': too-short edited text is refused')
         fw=orig.split(' ')[0]; new='Updated'+orig[len(fw):]
         pg.fill('#et-s-HP-202612-0001',new); tap(row+' form.editform button[type=submit]'); pg.wait_for_timeout(150)
-        check(pg.inner_text('#toast').strip()=='Saved: article text edited by Maren Holt, 12 Dec 2026' and pg.get_attribute('#toast','aria-live')=='polite',name+': Save changes confirms who and when in a toast %r'%pg.inner_text('#toast'))
+        check(pg.inner_text('#toast').strip()=='\u2713 Saved: article text edited by Maren Holt, 12 Dec 2026' and pg.get_attribute('#toast','aria-live')=='polite',name+': Save changes confirms who and when in a toast %r'%pg.inner_text('#toast'))
         check('Edited by Maren Holt, 12 Dec' in pg.inner_text(row) and pg.locator(row+' [data-chg=show]').count()==1 and pg.locator(row+' [data-chg=orig]').count()==1,name+': the article says who edited it and when, with Changes and Original tools')
         tap(row+' [data-chg=show]'); check(pg.locator(row+' .chgpanel:not(.hidden) ins').count()>=1,name+': Show changes marks added words'); check(pg.evaluate("getComputedStyle(document.querySelector('.story-row[open] .chgpanel:not(.hidden) ins')).backgroundColor")!='rgba(0, 0, 0, 0)',name+': added words are highlighted')
         tap(row+' [data-chg=orig]'); check(orig[:60] in pg.inner_text(row+' .chgpanel:not(.hidden)') and 'original' in pg.inner_text(row+' .chgpanel:not(.hidden)').lower(),name+': View the original shows the writer text')
         check(not pg.evaluate('document.documentElement.scrollWidth>window.innerWidth'),name+': the changes panel does not overflow the page')
         check(pg.locator(row+' [data-edittext]').count()==1,name+': Edit text is still there for another edit')
-        tap(row+' [data-edittext]'); pg.fill('#et-t-HP-202612-0001',orig_title+' now'); pg.fill('#et-t-HP-202612-0001','X'*81); tap(row+' form.editform button[type=submit]'); check('too long' in pg.inner_text(row+' form.editform'),name+': a title over 80 characters is refused')
+        tap(row+' [data-edittext]'); pg.fill('#et-t-HP-202612-0001',orig_title+' now'); pg.fill('#et-t-HP-202612-0001','X'*81); tap(row+' form.editform button[type=submit]'); check('Shorten the title' in pg.inner_text(row+' form.editform'),name+': a title over 80 characters is refused')
         pg.fill('#et-t-HP-202612-0001','Lifeboat open day raises record funds for the station'); tap(row+' form.editform button[type=submit]')
         tap(row+' [data-chg=show]'); check('<del>' in pg.inner_html(row+' .chgpanel:not(.hidden)') or pg.locator(row+' .chgpanel:not(.hidden) del').count()>=1,name+': Show changes strikes through removed words (title change)')
         # the writer sees the edit and the changes
@@ -99,7 +99,7 @@ with sync_playwright() as p:
         pg.click('[data-chkedit="Article length"]'); check('40 to 600 words' in pg.inner_text('#a-body'),name+': the Article length row says 40 to 600 words')
         check(pg.input_value('#s-minw')=='40' and pg.input_value('#s-maxw')=='600',name+': Admin shows the default limits 40 and 600')
         pg.fill('#s-maxw','300'); pg.click('#f-chk button[type=submit]'); check('longest article 600 to 300 words' in pg.inner_text('#toast') and 'Saved:' in pg.inner_text('#toast'),name+': saving the longest article confirms what changed')
-        pg.click('[data-chkedit="Article length"]'); pg.fill('#s-minw','500'); pg.click('#f-chk button[type=submit]'); check('must be more than the shortest' in pg.inner_text('#a-body') and 'Fix:' in pg.inner_text('#a-body'),name+': a shortest article above the longest is refused with a Problem and Fix')
+        pg.click('[data-chkedit="Article length"]'); pg.fill('#s-minw','500'); pg.click('#f-chk button[type=submit]'); check('Type a number above' in pg.inner_text('#a-body') and 'Fix:' not in pg.inner_text('#a-body'),name+': a shortest article above the longest is refused with one plain sentence')
         pg.fill('#s-minw','50'); pg.fill('#s-maxw','300'); pg.click('#f-chk button[type=submit]'); check('shortest article 40 to 50 words' in pg.inner_text('#toast'),name+': saving the shortest article confirms what changed')
         sign(pg,AOIFE); pg.click('nav [data-view=form]'); pg.fill('#f-story',words(301)); check('(50 to 300)' in pg.inner_text('#wc') and '1 too many' in pg.inner_text('#wc'),name+': the form uses the new limits %r'%pg.inner_text('#wc'))
         pg.click('#send'); pg.wait_for_timeout(200); check('Shorten the article to 300 words or fewer (you have 301)' in pg.inner_text('#summary'),name+': Send refuses an article over the new maximum')

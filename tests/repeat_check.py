@@ -15,7 +15,7 @@ with sync_playwright() as p:
     for name,w,touch in [('desktop',1280,False),('phone',390,True)]:
         def new():
             ctx=b.new_context(viewport={'width':w,'height':900},has_touch=touch,is_mobile=touch); pg=ctx.new_page(); pg.goto(url)
-            pg.click('#staff-link'); pg.select_option('#signin-user','maren.holt@example.com'); pg.click('#signin-go'); pg.click('nav [data-view=team]'); return pg
+            pg.click('#staff-link'); pg.click('[data-signin="'+('maren.holt@example.com')+'"]'); pg.click('nav [data-view=team]'); return pg
         tap=lambda pg,s: pg.locator(s).first.tap() if touch else pg.locator(s).first.click()
         pg=new()
         lst=pg.inner_text('#list')
