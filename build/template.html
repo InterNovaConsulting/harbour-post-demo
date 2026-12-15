@@ -713,9 +713,9 @@ nav[data-n="4"] button.nav-last,nav[data-n="2"] button.nav-last{grid-column:auto
 body main.wrap .tabs .tab{white-space:normal;text-align:center;padding:0 6px;line-height:1.2}
 }
 
-/* tables: light header row */
-body main.wrap .logt thead,body main.wrap .logt thead tr,body main.wrap .logt thead th{background:transparent!important;color:#111D36!important;font-weight:700;border-radius:0}
-body main.wrap .logt thead th{border-bottom:2px solid #D5D9E0;font-size:15px;padding:12px}
+/* tables: navy header bar */
+body main.wrap .logt thead th{background:#111D36!important;color:#fff!important;font-weight:700;border:0;font-size:15px;padding:12px}
+body main.wrap .logt thead th:first-child{border-radius:8px 0 0 0}body main.wrap .logt thead th:last-child{border-radius:0 8px 0 0}
 /* focus on navy: 2px navy ring plus 2px white inner ring */
 nav button:focus-visible,.subnav button:focus-visible,body main.wrap .tabs .tab:focus-visible,.btn:not(.alt):focus-visible,header a:focus-visible,footer a:focus-visible,footer summary:focus-visible{outline:2px solid #111D36;outline-offset:0;box-shadow:inset 0 0 0 2px #fff}
 
@@ -769,6 +769,10 @@ body main.wrap button.kpi.tile{background:#fff;border:1px solid #B7F1EE;padding:
 body main.wrap button.kpi.tile:has(.blk.attn){border:2px solid #F5D698;padding:15px 11px}
 body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:inset 0 -3px 0 #111D36}
 @media(hover:hover){body main.wrap button.kpi.tile:hover{box-shadow:0 1px 4px rgba(17,29,54,.25)}body main.wrap button.kpi.tile.sel:hover{box-shadow:inset 0 -3px 0 #111D36,0 1px 4px rgba(17,29,54,.25)}}
+/* report filters */
+#r-filters{display:flex;flex-direction:column;gap:16px}
+@media(max-width:640px){body main.wrap .chkmain{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body main.wrap .chkrow{grid-template-columns:minmax(0,1fr) 5rem}}
+@media(max-width:640px){body main.wrap #r-body .logt td{display:flex!important;flex-direction:row;gap:6px;justify-content:flex-start!important;text-align:left!important;align-items:baseline}body main.wrap #r-body .logt td:empty{display:none!important}}
 </style>
 </head>
 <body>
@@ -877,16 +881,16 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
 <!-- VIEW 2: EDITORIAL TEAM -->
 <section id="view-team" class="hidden" aria-labelledby="h-team">
  <div class="row titlerow"><h1 id="h-team">Articles</h1></div>
- <div class="sec" id="sec-sum"><div class="card needs" id="teamsum"><p class="big"></p></div></div>
- <div class="sec" id="sec-tiles"><div id="needs" role="status" aria-live="polite"></div></div>
- <div class="sec"><div class="seg" id="tabs" role="group" aria-label="Choose a list"></div></div>
- <div id="pane-inbox">
- <div class="sec"><div class="filters" role="search">
+ <div class="sec" id="sec-filters"><div class="filters" role="search">
   <div class="field"><label for="q">Search title or byline</label><input type="search" id="q"></div>
   <div class="field"><label for="fs">Status</label><select id="fs"><option value="all">All in the inbox</option></select></div>
   <label class="chk"><input type="checkbox" id="frep"> Possible repeats</label>
  </div>
  <p id="showing" class="showing hidden"></p><p id="listcount" aria-live="polite" class="hint"></p></div>
+ <div class="sec" id="sec-sum"><div class="card needs" id="teamsum"><p class="big"></p></div></div>
+ <div class="sec" id="sec-tiles"><div id="needs" role="status" aria-live="polite"></div></div>
+ <div class="sec"><div class="seg" id="tabs" role="group" aria-label="Choose a list"></div></div>
+ <div id="pane-inbox">
  <div class="sec"><div class="listhead" aria-hidden="true"><span>Article and byline</span><span>Status</span><span>Flag</span></div>
  <div id="list"></div></div>
  </div>
@@ -915,8 +919,8 @@ body main.wrap button.kpi.tile.sel{background:rgba(49,214,207,.15);box-shadow:in
 <!-- VIEW 4: REPORTS -->
 <section id="view-reports" class="hidden" aria-labelledby="h-reports">
  <div class="row titlerow"><h1 id="h-reports">Reports</h1></div>
- <div class="sec"><div class="row filterrow" id="r-period"><div class="field"><label for="r-from">From</label><input id="r-from" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off"></div><div class="field"><label for="r-to">To</label><input id="r-to" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off"></div><div class="field"><label for="r-issue">Quick pick</label><select id="r-issue"></select></div><div class="fe hidden" id="e-rperiod" role="alert"></div></div></div>
  <div class="sec"><div class="tabs" id="r-tabs" role="group" aria-label="Choose a report"></div></div>
+ <div class="sec" id="r-filters"><div class="row filterrow" id="r-nl"><div class="field"><label for="r-y1">From year</label><select id="r-y1"></select></div><div class="field"><label for="r-y2">To year</label><select id="r-y2"></select></div><div class="field"><label for="r-issue">Newsletter</label><select id="r-issue"></select></div><div class="fe hidden" id="e-ryear" role="alert"></div></div></div>
  <div id="r-body"></div>
 </section>
 
@@ -988,14 +992,22 @@ function seed(){
  mk('HP-202612-0008','Hamish Orr','hamish.orr@example.com','Update on harbour wall repairs',LOREM.wall.replace('started this week','is now under way'),'2026-12-10T08:30:00Z','New',[P('Workers lifting the first stone','No people',22,true)],[sys('2026-12-10T08:30:00Z')]),
  mk('HP-202612-0009','Gwen Hale','gwen.hale@example.com','Spring plant swap at the church hall',LOREM.plant,'2026-12-09T10:00:00Z','Accepted',[],[sys('2026-12-09T10:00:00Z'),acc('2026-12-10T09:00:00Z','February 2027 newsletter','New')]),
  mk('HP-202611-0010','Ana Silva','ana.silva@example.com','Remembrance service at the war memorial',LOREM.memorial,'2026-11-09T08:00:00Z','Accepted',[],[sys('2026-11-09T08:00:00Z'),acc('2026-11-10T09:00:00Z','December 2026 newsletter','New')]),
- mk('HP-202611-0011','Peter Vance','peter.vance@example.com','Christmas lights switch-on',LOREM.lights,'2026-11-28T10:00:00Z','Accepted',[],[sys('2026-11-28T10:00:00Z'),acc('2026-11-30T09:00:00Z','December 2026 newsletter','New')]),
+ mk('HP-202611-0011','Peter Vance','peter.vance@example.com','Christmas lights switch-on',LOREM.lights,'2026-11-16T10:00:00Z','Accepted',[],[sys('2026-11-16T10:00:00Z'),acc('2026-11-18T09:00:00Z','December 2026 newsletter','New')]),
+ mk('HP-202611-0016','Bea Lund','bea.lund@example.com','Harbour Christmas market returns','The Christmas market is back on the quayside on Saturday 12 December, with thirty stalls selling local food, crafts and cards. Stalls open at ten and the lights go on at four. Every stall holder is a local resident or club.','2026-11-10T09:00:00Z','Accepted',[],[sys('2026-11-10T09:00:00Z'),L('2026-11-12T15:00:00Z','New','In review'),acc('2026-11-12T09:30:00Z','December 2026 newsletter')]),
+ mk('HP-202611-0017','Ravi Shah','ravi.shah@example.com','Fish stall wins regional award','The quayside fish stall has won a regional award for sustainable seafood. The owners said the prize belongs to the boats that supply them, and they will celebrate with free chowder at the market on the first Saturday of the month.','2026-11-11T09:00:00Z','Accepted',[],[sys('2026-11-11T09:00:00Z'),L('2026-11-13T15:00:00Z','New','In review'),acc('2026-11-13T09:30:00Z','December 2026 newsletter')]),
+ mk('HP-202611-0018','Dev Okafor','dev.okafor@example.com','Allotment tenants meet in November','Allotment tenants met in the church hall to agree next year\'s rents, which stay the same. New plots have opened near the lower gate, and the waiting list is now down to six names. Tea and cake followed the meeting.','2026-11-12T09:00:00Z','Accepted',[],[sys('2026-11-12T09:00:00Z'),L('2026-11-14T15:00:00Z','New','In review'),acc('2026-11-14T09:30:00Z','December 2026 newsletter')]),
+ mk('HP-202611-0019','Tess Orr','tess.orr@example.com','Reading group picks winter books','The reading group has chosen three winter books: a sea story, a village mystery and a book of short essays. New members are welcome at the library on the first Tuesday of the month. No need to finish the book first.','2026-11-13T09:00:00Z','Accepted',[],[sys('2026-11-13T09:00:00Z'),L('2026-11-15T15:00:00Z','New','In review'),acc('2026-11-15T09:30:00Z','December 2026 newsletter')]),
+ mk('HP-202611-0020','Jo Fennimore','jo.fennimore@example.com','Parking changes on the quay','From 1 December the quayside car park has a three hour limit on market days. Residents with permits are not affected. The council says the change will free up spaces for visitors and for the lifeboat crew.','2026-11-14T09:00:00Z','Accepted',[],[sys('2026-11-14T09:00:00Z'),L('2026-11-16T15:00:00Z','New','In review'),acc('2026-11-16T09:30:00Z','December 2026 newsletter')]),
+ mk('HP-202611-0021','Callum Reid','callum.reid@example.com','Flu jab clinic at the surgery','The surgery will run a flu jab clinic on two Saturday mornings in December. Anyone over sixty-five, and anyone with a long term condition, can book by phone. Walk-in places are limited, so please call ahead.','2026-11-15T09:00:00Z','Accepted',[],[sys('2026-11-15T09:00:00Z'),L('2026-11-17T15:00:00Z','New','In review'),acc('2026-11-17T09:30:00Z','December 2026 newsletter')]),
+ mk('HP-202611-0022','Tomasz Wren','tomasz.wren@example.com','Sponsored swim for charity','Sign up for a sponsored swim in the harbour baths on Sunday 6 December. Swimmers collect pledges for the lifeboat appeal and every length counts. Towels and tea are provided.','2026-11-14T10:00:00Z','Declined',[],[sys('2026-11-14T10:00:00Z'),{when:'2026-11-16T11:00:00Z',who:'Maren Holt',from:'New',to:'Declined',note:'Declined: We already cover the Boxing Day dip. Please send us news after the New Year.'}]),
  mk('HP-202612-0012','Bea Lund','bea.lund@example.com','New opening hours at the library',LOREM.library,'2026-12-06T11:00:00Z','Accepted',[],[sys('2026-12-06T11:00:00Z'),acc('2026-12-08T09:30:00Z','January 2027 newsletter','New')]),
  mk('HP-202612-0013','Ravi Shah','ravi.shah@example.com','Bin collection days over the holidays',LOREM.bins,'2026-12-06T12:00:00Z','Accepted',[],[sys('2026-12-06T12:00:00Z'),acc('2026-12-08T09:40:00Z','January 2027 newsletter','New')]),
  mk('HP-202612-0014','Tess Orr','tess.orr@example.com','Knit and natter group starts again',LOREM.knit,'2026-12-09T14:00:00Z','Changes requested',[],[sys('2026-12-09T14:00:00Z'),{when:'2026-12-10T10:00:00Z',who:'Maren Holt',from:'New',to:'Changes requested',note:'Asked the writer for changes: Please add the day, the time and where you meet.'}])
  ];
- var X={'0001':['jan-2027','Events',1.5,1],'0004':['jan-2027','Clubs and groups',1,2],'0012':['jan-2027','Community news',1.25,3],'0013':['jan-2027','Notices',0.75,4],'0009':['feb-2027','Events',1,1],'0010':['dec-2026','Community news',1,1],'0011':['dec-2026','Events',1,2]};
- var CAT={'0002':'Events','0003':'Community news','0006':'Events','0007':'Community news','0008':'Community news','0005':'Clubs and groups','0014':'Clubs and groups'};
+ var X={'0001':['jan-2027','Events',1.5,1],'0004':['jan-2027','Clubs and groups',1,2],'0012':['jan-2027','Community news',1.25,3],'0013':['jan-2027','Notices',0.75,4],'0009':['feb-2027','Events',1,1],'0010':['dec-2026','Community news',1,1],'0011':['dec-2026','Events',1,2],'0016':['dec-2026','Events',0.75,3],'0017':['dec-2026','Community news',0.75,4],'0018':['dec-2026','Clubs and groups',1,5],'0019':['dec-2026','Clubs and groups',0.5,6],'0020':['dec-2026','Notices',0.5,7],'0021':['dec-2026','Notices',0.5,8]};
+ var CAT={'0022':'Events','0002':'Events','0003':'Community news','0006':'Events','0007':'Community news','0008':'Community news','0005':'Clubs and groups','0014':'Clubs and groups'};
  s.forEach(function(x){var k=x.ref.slice(-4),d=X[k];x.issueId=d?d[0]:null;x.category=d?d[1]:(CAT[k]||'');if(d){x.pages=d[2];x.order=d[3]}
+  if(k==='0022'){x.issueId='dec-2026';x.declineReason='We already cover the Boxing Day dip. Please send us news after the New Year.'}
   if(k==='0005')x.declineReason='We ran an article on the choir last month. Please send us news after the spring concert.';
   if(k==='0014')x.writerNote='Please add the day, the time and where you meet.';
   if(k==='0005'||k==='0011'||k==='0014'){x.name='Aoife Bell';x.email='aoife.bell@example.com'}
@@ -1006,7 +1018,7 @@ function seed(){
 /* ---------- state ---------- */
 var S,subs,photos,submitting,token,touched,sentOnce,attempted,D,curView='form';
 function init(){
- S=HP.mergeSettings({});subs=seed();nextSeq=15;
+ S=HP.mergeSettings({});subs=seed();nextSeq=30;
  D={today:'2026-12-12',categories:['Community news','Events','Clubs and groups','Notices'],
   issues:[{id:'dec-2026',name:'December 2026 newsletter',label:'December 2026',short:'Dec 2026',deadline:'2026-11-20',approvalDue:'2026-11-24',publishDate:'2026-12-02',approvedOn:'2026-11-23',publishedOn:'2026-12-02',pages:6,state:'Published'},
    {id:'jan-2027',name:'January 2027 newsletter',label:'January 2027',short:'Jan 2027',deadline:'2026-12-18',approvalDue:'2026-12-22',publishDate:'2027-01-02',pages:6,state:'Open'},
@@ -1016,7 +1028,7 @@ function init(){
  sess=null;$('#today').value=toDmy(D.today);recompute();resetForm();mineOpen=null;mineMsg='';mineConfirm=null;writerConfirm=false;
 }
 function openIssue(){return D.issues.filter(function(i){return i.state==='Open'})[0]||D.issues.filter(function(i){return i.state==='Planned'})[0]||D.issues[0]}
-var uRoles=[],tbOpen=null,tbText='',tbErr=null,ordMsg='',menu=null,nextSeq=15,tabT='inbox',issTab='jan-2027',fsv='all',openRef=null,moved='',decide={},showPrev={},issErr='',issOk='',askIssue=false,issueText='',issueErr=null,writerRef=null;
+var uRoles=[],tbOpen=null,tbText='',tbErr=null,ordMsg='',menu=null,nextSeq=30,tabT='inbox',issTab='jan-2027',fsv='all',openRef=null,moved='',decide={},showPrev={},issErr='',issOk='',askIssue=false,issueText='',issueErr=null,writerRef=null;
 function recompute(){
  subs.forEach(function(s){if(s.status==='In review'&&!s.reviewer){var l=s.log.filter(function(x){return x.to==='In review'}).pop();s.reviewer={name:l?l.who:'Maren Holt',when:l?l.when:s.submitted}}s.flags=[];s.repeats=HP.findRepeats(s,subs)});
 }
@@ -1437,7 +1449,7 @@ function defIssue(){var g=issueGroups();return (g.cur[0]||g.up[0]||g.pub[0]||D.i
 function grpOpenNow(scope,key,def){var k=scope+':'+key;return grpOpen[k]===undefined?def:grpOpen[k]}
 function groupHtml(scope,g,inner){ // inner(list) returns html
  function one(key,label,list,def,count){if(!list.length)return '';return '<details class="igroup" data-grp="'+scope+':'+key+'"'+(grpOpenNow(scope,key,def)?' open':'')+'><summary>'+label+(count?' ('+list.length+')':'')+'</summary>'+inner(list)+'</details>'}
- return one('cur','Current',g.cur,true,false)+one('up','Upcoming',g.up,g.up.length<=2,true)+one('pub','Past',g.pub,false,true)}
+ return one('cur','Current',g.cur,true,true)+one('up','Upcoming',g.up,g.up.length<=2,true)+one('pub','Past',g.pub,false,true)}
 document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.dataset&&d.dataset.grp)grpOpen[d.dataset.grp]=d.open},true);
 var nTab='cur',nOpen=null,nPubAll=false;
 function gotoIssue(id){issTab=id;var g=issueGroups();if(g.cur.some(function(i){return i.id===id})){nTab='cur';nOpen=null}else if(g.up.some(function(i){return i.id===id})){nTab='up';nOpen=id}else{nTab='pub';nOpen=id}}
@@ -1485,7 +1497,7 @@ function renderTeam(){
  if(moved){toast(moved);moved=''}
  var c=HP.inboxCounts(subs),inb=HP.inbox(subs),dec=subs.filter(function(x){return x.status==='Declined'});
  var news=curView==='newsletters';$('#h-team').textContent=news?'Newsletters':'Articles';
- $('#sec-sum').classList.toggle('hidden',news);$('#sec-tiles').classList.toggle('hidden',news);$('#tabs').closest('.sec').classList.toggle('hidden',news);
+ $('#sec-sum').classList.toggle('hidden',news);$('#sec-filters').classList.toggle('hidden',tabT!=='inbox');$('#sec-tiles').classList.toggle('hidden',news);$('#tabs').closest('.sec').classList.toggle('hidden',news);
  $('#needs').innerHTML=needsHtml();$('#teamsum p').textContent=teamSummary();
  $('#tabs').innerHTML=[['inbox','Inbox'],['declined','Declined']].map(function(t){return '<button type="button" class="segbtn" data-tab="'+t[0]+'" aria-pressed="'+(tabT===t[0])+'">'+t[1]+'</button>'}).join('');var sg=$('#tabs').closest('.sec');if(tabT==='declined')$('#pane-declined').insertBefore(sg,$('#pane-declined').firstChild);else if(tabT==='inbox'){var ls=$('#list').closest('.sec');ls.parentNode.insertBefore(sg,ls)}
  $('#pane-inbox').classList.toggle('hidden',tabT!=='inbox');$('#pane-issues').classList.toggle('hidden',tabT!=='issues');$('#pane-declined').classList.toggle('hidden',tabT!=='declined');
@@ -1696,35 +1708,46 @@ $('#view-client').addEventListener('submit',function(e){e.preventDefault();var n
  clientAct(ref,function(x){var r=HP.setClientAnswer(x,'change',askText,me().name,now);if(r.ok){askRef=null;askErr='';askText=''}else askErr=r})});
 
 /* ---------- reports ---------- */
-var rTab='planning',rIssue='',rFrom='',rTo='',rErr='';
-function monthSpan(i){var y=+i.deadline.slice(0,4),m=+i.deadline.slice(5,7);return [i.deadline.slice(0,8)+'01',new Date(Date.UTC(y,m,0)).toISOString().slice(0,10)]}
-function setPeriod(i){var sp=monthSpan(i);rFrom=sp[0];rTo=sp[1];rErr='';$('#r-from').value=toDmy(rFrom);$('#r-to').value=toDmy(rTo)}
+var rTab='planning',rIssue='',rY1='',rY2='',rErr='';
+function issYear(i){return String(i.publishDate||i.deadline).slice(0,4)}
+function reportYears(){var y={};D.issues.forEach(function(i){y[issYear(i)]=1});return Object.keys(y).sort()}
+function selName(){return rIssue==='all'?'All newsletters, '+(rY1===rY2?rY1:rY1+' to '+rY2):curIssue().name}
 var RTABS=[['planning','Free space'],['status','Article progress'],['deadline','Deadline risk'],['people','Top writers']];
 function curIssue(){return D.issues.filter(function(i){return i.id===rIssue})[0]||D.issues[0]}
 function reportSubs(is){if(is.state==='Published')return subs.filter(function(x){return x.issueId===is.id});var op=openIssue();return subs.filter(function(x){return x.issueId===is.id||(!x.issueId&&op&&op.id===is.id)})}
 function peopleHtml(){
- var inP=subs.filter(function(x){var d=x.submitted.slice(0,10);return d>=rFrom&&d<=rTo}),m={},from=rFrom.slice(0,4)===rTo.slice(0,4)?shortDM(rFrom+'T00:00:00Z'):dmy(rFrom);
- if(!inP.length)return plain(null,'No articles were submitted in this period.');
+ var all=rIssue==='all',is=all?null:curIssue(),inP=all?subs.filter(function(x){var y=x.submitted.slice(0,4);return y>=rY1&&y<=rY2}):reportSubs(is),m={},what=all?selName().replace('All newsletters, ','all newsletters, '):'the '+is.name;
+ if(!inP.length)return plain(null,'No articles were submitted for '+what+'.');
  inP.forEach(function(x){var k=(x.email||x.name).toLowerCase(),r=m[k]||(m[k]={name:x.name,n:0,acc:0,dec:0,last:''});r.n++;if(x.status==='Accepted')r.acc++;if(x.status==='Declined')r.dec++;if(x.submitted>r.last)r.last=x.submitted});
  var wr=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.acc-a.acc||b.n-a.n||(a.name<b.name?-1:1)}),t=wr[0];
- var line=t.acc?esc(t.name)+' had the most articles accepted between '+from+' and '+dmy(rTo)+': '+t.acc+' of '+t.n+' submitted.':inP.length+' '+(inP.length===1?'article was':'articles were')+' submitted between '+from+' and '+dmy(rTo)+'. None is accepted yet.';
+ var line=t.acc?esc(t.name)+' had the most articles accepted for '+what+': '+t.acc+' of '+t.n+' submitted.':inP.length+' '+(inP.length===1?'article was':'articles were')+' submitted for '+what+'. None is accepted yet.';
  return plain(null,line)+'<div class="sec"><h2>Writers</h2>'+tbl([{h:'Writer'},{h:'Submitted',w:'c-nar',num:'c'},{h:'Accepted',w:'c-nar',num:'c'},{h:'Declined',w:'c-nar',num:'c'},{h:'Waiting',w:'c-nar',num:'c'},{h:'Last submitted',w:'c-med',num:'c'}],wr.map(function(r){return [esc(r.name),String(r.n),String(r.acc),String(r.dec),String(r.n-r.acc-r.dec),short(r.last)]}),'Writers, most accepted first')+'</div>'}
+function allHtml(list){
+ var rows=list.map(function(i){var rs=reportSubs(i),sm=HP.issueSummary(i,rs),apd=String((i.issueAnswer&&i.issueAnswer.when)||i.approvedOn||'').slice(0,10),pu=i.state==='Published';return [esc(i.name),n2(sm.planned)+' of '+n2(i.pages),pu?String(sm.acceptedCount):sm.acceptedCount+' accepted',apd?dmy(apd):'Not yet']});
+ return plain(null,selName()+': '+list.length+' '+(list.length===1?'newsletter':'newsletters')+'.')+'<div class="sec"><h2>Totals for each newsletter</h2>'+tbl([{h:'Newsletter'},{h:'Pages filled',w:'c-med',num:'c'},{h:'Articles published',w:'c-med',num:'c'},{h:'Approved on',w:'c-med',num:'c'}],rows,'Totals for each newsletter')+'</div>'}
 function renderReports(){
- if(!rIssue||!issById(rIssue))rIssue=defIssue();
- if(!rFrom)setPeriod(curIssue());
- var rg=issueGroups(),ro=function(l){return l.map(function(i){return '<option value="'+i.id+'"'+(i.id===rIssue?' selected':'')+'>'+esc(i.name)+'</option>'}).join('')};var qm=D.issues.filter(function(i){var sp=monthSpan(i);return sp[0]===rFrom&&sp[1]===rTo})[0];ro=function(l){return l.map(function(i){return '<option value="'+i.id+'"'+(qm&&i.id===qm.id?' selected':'')+'>'+esc(i.name)+'</option>'}).join('')};$('#r-issue').innerHTML='<option value=""'+(qm?'':' selected')+'>Select a newsletter</option>'+(rg.cur.length?'<optgroup label="Current">'+ro(rg.cur)+'</optgroup>':'')+(rg.up.length?'<optgroup label="Upcoming">'+ro(rg.up)+'</optgroup>':'')+(rg.pub.length?'<optgroup label="Past">'+ro(rg.pub)+'</optgroup>':'');
+ var isP=rTab==='people',yl=reportYears();
+ if(!rY1||yl.indexOf(rY1)<0){var oy=issYear(issById(defIssue()));rY1=oy;rY2=oy}
+ if(!rY2||yl.indexOf(rY2)<0)rY2=rY1;
+ rErr=rY2<rY1?'The To year must be the same as or after the From year.':'';
+ var inY=D.issues.filter(function(i){return issYear(i)>=rY1&&issYear(i)<=rY2}).sort(function(a,b){return a.publishDate<b.publishDate?-1:1});
+ if(!rErr&&rIssue!=='all'&&!inY.some(function(i){return i.id===rIssue})){var op=openIssue();rIssue=(inY.filter(function(i){return op&&i.id===op.id})[0]||inY[0]||{id:'all'}).id}
+ if(!rIssue)rIssue=defIssue();
+ var yo=function(v){return yl.map(function(y){return '<option value="'+y+'"'+(y===v?' selected':'')+'>'+y+'</option>'}).join('')};$('#r-y1').innerHTML=yo(rY1);$('#r-y2').innerHTML=yo(rY2);
+ $('#r-issue').innerHTML='<option value="all"'+(rIssue==='all'?' selected':'')+'>All newsletters</option>'+inY.map(function(i){return '<option value="'+i.id+'"'+(i.id===rIssue?' selected':'')+'>'+esc(i.label||i.name)+'</option>'}).join('');
  $('#r-tabs').innerHTML=RTABS.map(function(t){return '<button type="button" class="tab" data-rt="'+t[0]+'" aria-pressed="'+(rTab===t[0])+'">'+t[1]+'</button>'}).join('');
  function reportFor(is){var rs=reportSubs(is),sm=HP.issueSummary(is,rs),h='',pubd=is.state==='Published';
  var mine=rs.filter(function(x){return x.issueId===is.id&&x.status==='Accepted'});
  if(rTab==='planning'){
   var sel=HP.orderStories(rs,is.id,D.categories);
-  h=plain(null,sm.acceptedCount+' '+(pubd?'published':'accepted')+' '+(sm.acceptedCount===1?'article fills':'articles fill')+' '+HP.pagesText(sm.planned)+' of '+HP.pagesText(is.pages)+'. '+(sm.over?HP.pagesText(sm.over)+' over.':HP.pagesText(sm.gap)+(pubd?' left empty.':' still to fill.')))+
-  kpis([kpi(n2(sm.planned),'Pages planned',sm.acceptedCount+' '+(pubd?'published':'accepted')+' '+(sm.acceptedCount===1?'article':'articles')),kpi(n2(is.pages),'Pages in the newsletter',esc(is.name)),kpi(n2(sm.over||sm.gap),sm.over?'Pages over':(pubd?'Pages left empty':'Pages still to fill'),sm.over?'Over the space':(pubd?'In the published newsletter':'Not yet planned'),HP.deadlineRisk(is,rs,D.today).level==='At risk')])+'<div class="sec">'+tbl([{h:'Article'},{h:'Category',w:'c-med'},{h:'Pages',w:'c-nar',num:1}],sel.map(function(x){return [esc(x.title),esc(x.category||'Select a category'),n2(HP.estimatePages(x))]}).concat([['<strong>Planned total</strong>','','<strong>'+n2(sm.planned)+'</strong>'],['<strong>Space in the newsletter</strong>','','<strong>'+n2(is.pages)+'</strong>'],['<strong>'+(pubd?'Left empty':'Still to fill')+'</strong>','','<strong>'+n2(sm.gap)+'</strong>']]),'Accepted articles and planned pages')+'</div>';
+  h=plain(null,pubd&&!sm.gap&&!sm.over?'All '+HP.pagesText(is.pages)+' filled by '+sm.acceptedCount+' published '+(sm.acceptedCount===1?'article':'articles')+'.':sm.acceptedCount+' '+(pubd?'published':'accepted')+' '+(sm.acceptedCount===1?'article fills':'articles fill')+' '+HP.pagesText(sm.planned)+' of '+HP.pagesText(is.pages)+'. '+(sm.over?HP.pagesText(sm.over)+' over.':HP.pagesText(sm.gap)+(pubd?' left empty.':' still to fill.')))+
+  kpis([kpi(n2(sm.planned),(pubd?'Pages used':'Pages planned'),sm.acceptedCount+' '+(pubd?'published':'accepted')+' '+(sm.acceptedCount===1?'article':'articles')),kpi(n2(is.pages),'Pages in the newsletter',esc(is.name)),kpi(n2(sm.over||sm.gap),sm.over?'Pages over':(pubd?'Pages left empty':'Pages still to fill'),sm.over?'Over the space':(pubd?'In the published newsletter':'Not yet planned'),HP.deadlineRisk(is,rs,D.today).level==='At risk')])+'<div class="sec">'+tbl([{h:'Article'},{h:'Category',w:'c-med'},{h:'Pages',w:'c-nar',num:1}],sel.map(function(x){return [esc(x.title),esc(x.category||'Select a category'),n2(HP.estimatePages(x))]}).concat([['<strong>'+(pubd?'Pages used':'Planned total')+'</strong>','','<strong>'+n2(sm.planned)+'</strong>'],['<strong>Space in the newsletter</strong>','','<strong>'+n2(is.pages)+'</strong>'],['<strong>'+(pubd?'Left empty':'Still to fill')+'</strong>','','<strong>'+n2(sm.gap)+'</strong>']]),(pubd?'Published articles and pages used':'Accepted articles and planned pages'))+'</div>';
  }else if(rTab==='status'){
   var ic=HP.inboxCounts(rs);
-  h=plain(null,pubd?rs.length+' published '+(rs.length===1?'article':'articles')+'.':statusLine(HP.inbox(rs).length?HP.inbox(rs):rs))+
-  '<div class="sec"><h2>Articles by status</h2>'+tbl([{h:'Status'},{h:'Articles',w:'c-nar',num:'c'},{h:'Planned pages',w:'c-med',num:1}],HP.STATUSES.map(function(st){var m=st==='Accepted'?mine:rs.filter(function(x){return x.status===st});return m.length?[pill(st,st==='Accepted'&&pubd?'Published':st),String(m.length),n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]:null}).filter(Boolean),'Articles by status')+'</div>'+
-  (function(){var pr=HP.clientProgress(rs,is.id);if(pubd){pr={approved:sm.acceptedCount,change:0,waiting:0}}var rr=[[pill('Approved','Approved'),pr.approved],[pill('Changes requested','Changes requested'),pr.change],[pill('Waiting','Waiting for approval'),pr.waiting]].filter(function(r){return r[1]>0}).map(function(r){return [r[0],String(r[1])]});return '<div class="sec"><h2>Approver answers on accepted articles</h2>'+tbl([{h:'Answer'},{h:'Articles',w:'c-nar',num:'c'}],rr,'Approver answers')+'</div>'})();
+  h=plain(null,pubd?mine.length+' published '+(mine.length===1?'article':'articles')+(rs.length>mine.length?' and '+(rs.length-mine.length)+' declined':'')+'.':statusLine(HP.inbox(rs).length?HP.inbox(rs):rs))+
+  (mine.length?'<div class="sec"><h2>'+(pubd?'Published':'Accepted')+' articles by category</h2>'+tbl([{h:'Category'},{h:'Articles',w:'c-nar',num:'c'},{h:'Pages',w:'c-nar',num:'c'}],D.categories.map(function(c){var m=mine.filter(function(x){return x.category===c});return m.length?[esc(c),String(m.length),n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]:null}).filter(Boolean),'Articles by category')+'</div>':'')+
+  '<div class="sec"><h2>Articles by status</h2>'+tbl([{h:'Status'},{h:'Articles',w:'c-nar',num:'c'},{h:pubd?'Pages used':'Planned pages',w:'c-med',num:1}],HP.STATUSES.map(function(st){var m=st==='Accepted'?mine:rs.filter(function(x){return x.status===st});return m.length?[pill(st,st==='Accepted'&&pubd?'Published':st),String(m.length),st==='Declined'?'-':n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]:null}).filter(Boolean),'Articles by status')+'</div>'+
+  (function(){var pr=HP.clientProgress(rs,is.id);if(pubd){pr={approved:sm.acceptedCount,change:0,waiting:0}}var rr=[[pill('Approved','Approved'),pr.approved],[pill('Changes requested','Changes requested'),pr.change],[pill('Waiting','Waiting for approval'),pr.waiting]].filter(function(r){return r[1]>0}).map(function(r){return [r[0],String(r[1])]});return '<div class="sec"><h2>Approver answers on '+(pubd?'published':'accepted')+' articles</h2>'+tbl([{h:'Answer'},{h:'Articles',w:'c-nar',num:'c'}],rr,'Approver answers')+'</div>'})();
  }else if(rTab==='deadline'){
   if(is.state==='Published'||is.state==='Approved'){var apd=String((is.issueAnswer&&is.issueAnswer.when)||is.approvedOn||'').slice(0,10);h=plain(null,'Approved'+(apd?' on '+dmy(apd):'')+(pubd?' and sent on '+dmy(is.publishedOn||is.publishDate):'')+'. No deadline risk.')}else{var dr=HP.deadlineRisk(is,rs,D.today),ad=Math.round((Date.parse(is.approvalDue)-Date.parse(D.today))/86400000),und=rs.filter(active).sort(function(a,b){return a.submitted<b.submitted?-1:1});
   h=plain(null,esc(is.name)+(dr.daysLeft>=0?' closes on '+dmy(is.deadline)+'. '+dr.level+': '+(dr.daysLeft===1?'1 day left.':dr.daysLeft+' days left.'):(ad>=0?' closed on '+dmy(is.deadline)+'. Approval is due on '+dmy(is.approvalDue)+', '+(ad===1?'1 day left.':ad+' days left.'):' approval was due on '+dmy(is.approvalDue)+'. Overdue by '+(-ad)+(ad===-1?' day.':' days.'))))+
@@ -1733,25 +1756,16 @@ function renderReports(){
   '<div class="sec"><h2>Articles still open</h2>'+tbl([{h:'Article'},{h:'Status',w:'c-med'},{h:'Sent',w:'c-nar'}],und.map(function(x){return [esc(x.title),pill(x.status),short(x.submitted)]}),'Articles still open, oldest first')+'</div>'}
  }
  return h}
- var er=$('#e-rperiod');$('#r-from').setAttribute('aria-invalid',rErr?'true':'false');$('#r-to').setAttribute('aria-invalid',rErr?'true':'false');
+ var er=$('#e-ryear');$('#r-y2').setAttribute('aria-invalid',rErr?'true':'false');
  if(rErr){er.classList.remove('hidden');er.textContent=rErr;$('#r-body').innerHTML='';return}
  er.classList.add('hidden');er.textContent='';
- var inR=D.issues.filter(function(i){return i.deadline>=rFrom&&i.deadline<=rTo}).sort(function(a,b){return a.deadline<b.deadline?-1:1}),h='';
- if(rTab==='people')h=peopleHtml();
- else if(!inR.length)h=plain(null,'No newsletter has an article deadline between '+dmy(rFrom)+' and '+dmy(rTo)+'.');
- else if(inR.length===1){rIssue=inR[0].id;h=reportFor(inR[0])}
- else h=inR.map(function(i){return '<div class="sec"><h2>'+esc(i.name)+'</h2></div>'+reportFor(i)}).join('');
+ var h=isP?peopleHtml():(rIssue==='all'?allHtml(inY):reportFor(curIssue()));
  $('#r-body').innerHTML=h;
 }
 $('#view-reports').addEventListener('click',function(e){var b=e.target.closest('[data-rt]');if(b){rTab=b.dataset.rt;renderReports()}});
-$('#r-issue').addEventListener('change',function(e){if(!e.target.value)return;rIssue=e.target.value;setPeriod(curIssue());renderReports()});
-function periodChange(){var f=parseDmy($('#r-from').value),t=parseDmy($('#r-to').value);
- if(!f||!HP.validIsoDate(f)){rErr='Type the From date like 14 Dec 2026.';rFrom='';rTo=t||rTo}
- else if(!t||!HP.validIsoDate(t)){rErr='Type the To date like 14 Dec 2026.';rFrom=f}
- else if(t<f){rErr='The To date must be on or after the From date.';rFrom=f;rTo=t}
- else{rErr='';rFrom=f;rTo=t;$('#r-from').value=toDmy(f);$('#r-to').value=toDmy(t)}
- if(rErr&&!rFrom)rFrom='x';renderReports()}
-$('#r-from').addEventListener('change',periodChange);$('#r-to').addEventListener('change',periodChange);
+$('#r-issue').addEventListener('change',function(e){rIssue=e.target.value;renderReports()});
+$('#r-y1').addEventListener('change',function(e){rY1=e.target.value;renderReports()});
+$('#r-y2').addEventListener('change',function(e){rY2=e.target.value;renderReports()});
 
 /* ---------- admin ---------- */
 function subnavHtml(act){return ATABS.map(function(t){return '<button type="button" data-at="'+t[0]+'"'+(act===t[0]?' aria-current="page"':'')+'>'+t[1]+'</button>'}).join('')+'<button type="button" data-usersub="1"'+(act==='users'?' aria-current="page"':'')+'>Maintain users</button>'}
@@ -1912,8 +1926,15 @@ $('#today').addEventListener('change',function(){var iso=parseDmy($('#today').va
  if(!iso||!HP.validIsoDate(iso)){er.classList.remove('hidden');er.innerHTML='Type the date like 14 Dec 2026.';$('#today').setAttribute('aria-invalid','true');return}
  $('#today').setAttribute('aria-invalid','false');D.today=iso;er.classList.remove('hidden');er.innerHTML='Pretending today is '+dmy(iso)+'.';show(curView)});
 
-$('#reset').addEventListener('click',function(){rFrom='';rTo='';rIssue='';rErr='';$('#demo-tools').open=false;init();sess=null;renderPhotos();show('form')});
+$('#reset').addEventListener('click',function(){rY1='';rY2='';rIssue='';$('#demo-tools').open=false;init();sess=null;renderPhotos();show('form')});
 
+/* date picker: the calendar icon opens a real date picker; the field keeps showing 14 Dec 2026 */
+var dp=document.createElement('input');dp.type='date';dp.tabIndex=-1;dp.setAttribute('aria-hidden','true');dp.style.cssText='position:fixed;opacity:0;pointer-events:none;width:1px;height:1px;border:0;padding:0';document.body.appendChild(dp);
+var dpTarget=null;
+function openPicker(t){dpTarget=t;var r=t.getBoundingClientRect();dp.style.left=r.left+'px';dp.style.top=r.bottom+'px';dp.value=parseDmy(t.value)||'';try{dp.showPicker()}catch(x){dp.focus();dp.click()}}
+document.addEventListener('click',function(e){var t=e.target;if(!t.classList||!t.classList.contains('dateic'))return;var r=t.getBoundingClientRect();if(e.clientX>=r.right-44)openPicker(t)});
+document.addEventListener('keydown',function(e){var t=e.target;if(t.classList&&t.classList.contains('dateic')&&e.altKey&&e.key==='ArrowDown'){e.preventDefault();openPicker(t)}});
+dp.addEventListener('change',function(){if(!dpTarget||!dp.value)return;dpTarget.value=toDmy(dp.value);dpTarget.dispatchEvent(new Event('change',{bubbles:true}))});
 init();renderPhotos();
 var h=(location.hash||'').replace('#','');show(VIEWS.indexOf(h)>=0&&h!=='thanks'?h:'form');
 window.__demo={getSubs:function(){return subs},getData:function(){return D}};

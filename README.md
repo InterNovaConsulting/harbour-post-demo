@@ -344,9 +344,13 @@ Reports always shows a From and a To date (UK style, for example 1 Jan 2027). Th
 
 Tiles and the summary box above or below them are 24px apart on every page.
 
-## Reports (period, deadline risk, tiles)
+## Reports
 
-- A newsletter's period is the month of its article deadline. The From and To dates drive every tab: Free space, Article progress and Deadline risk show each newsletter whose deadline falls in the period, and Top writers counts only articles submitted in the period.
-- Past newsletters show final results: a published newsletter's Article progress shows only Published articles, and Deadline risk is one line ("Approved on 18 Nov 2026 and sent on 2 Dec 2026. No deadline risk."). An unapproved newsletter past its deadline says "Overdue by N days".
+- Tabs sit under the page title; the filter sits under the tabs: From year, To year (both default to the year of the open newsletter; error "The To year must be the same as or after the From year.") and Newsletter ("All newsletters" first, then the newsletters in that year range, by month name; default the open newsletter).
+- Free space, Article progress and Deadline risk report on one newsletter. With "All newsletters" they show one total line per newsletter (pages filled, articles published, approved on). Top writers works for one newsletter or all newsletters in the year range, and counts articles submitted for the selection.
+- Past newsletters show final results. December 2026 is complete sample data: 8 published articles fill all 6 pages, all approved on 23 Nov 2026 and sent on 2 Dec 2026, plus one declined article. Its Deadline risk tab is the single line "Approved on 23 Nov 2026 and sent on 2 Dec 2026. No deadline risk." An unapproved newsletter past its Approval due date says "Overdue by N days".
 - Top writers columns: Submitted, Accepted, Declined, Waiting, Last submitted; sorted by Accepted then Submitted.
-- Tiles hold the number, label and sub-line inside one box. Status pills are 184px wide in their own column.
+- The calendar icon on date fields (Admin newsletter dates, Demo tools) opens a real date picker; the field keeps showing 14 Dec 2026 style and typing still works.
+Tiles hold the number, label and sub-line inside one box. Status pills are 184px wide in their own column.
+
+Test `tests/crawl_check.py` signs in as each role at 1280, clicks every visible button and link (also inside the first open row) and fails on any that changes nothing visible. The already-selected tab is skipped.
