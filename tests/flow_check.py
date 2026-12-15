@@ -59,6 +59,12 @@ with sync_playwright() as p:
     pg.click('#list .story-row[open] [data-mode=pull-changes]'); pg.fill('#list .story-row[open] form textarea','Please add the date and time'); pg.click('#list .story-row[open] form button[type=submit]'); pg.wait_for_timeout(150)
     r3=pg.locator('#list .story-row[data-ref="%s"]'%ref2)
     check(r3.count()==1 and 'Changes requested' in r3.first.locator(':scope > summary').inner_text() and 'Please add the date and time' in pg.evaluate("window.__demo.getSubs().filter(s=>s.title===%r)[0].writerNote"%t2),'Editor -> Contributor: the article goes to the writer with the note (status Changes requested, writer note kept)')
+    order=['form','mine','team','newsletters','client','reports','admin']
+    for nm in ['Aoife Bell','Maren Holt','Jonas Pike']:
+        sign(pg,nm); v=[x.get_attribute('data-view') for x in pg.query_selector_all('nav [data-view]') if x.is_visible()]
+        check(v==sorted(v,key=order.index),'tab order for %s: work sections, then Reports, then Admin last %s'%(nm,v))
+    pg.click('#switch-role'); pg.click('[data-signin="noor.haddad@example.com"]'); v=[x.get_attribute('data-view') for x in pg.query_selector_all('nav [data-view]') if x.is_visible()]
+    check(v==sorted(v,key=order.index) and v[-1]=='admin' and v[-2]=='reports','tab order for Admin and Editor: Reports then Admin last %s'%v)
     check(not errs,'no page errors %s'%errs[:2])
     b.close()
 print('FAILS:',fails)
