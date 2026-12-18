@@ -52,7 +52,7 @@ with sync_playwright() as p:
         # ---- B. editor copy-edit
         ctx=b.new_context(viewport={'width':w,'height':900},has_touch=touch,is_mobile=touch); pg=ctx.new_page(); pg.goto(url)
         tap=lambda s: pg.locator(s).first.tap() if touch else pg.locator(s).first.click()
-        sign(pg,AOIFE); pg.click('nav [data-view=mine]'); pg.locator('#view-mine .story-row > summary').first.click()
+        sign(pg,AOIFE); pg.click('nav [data-view=mine]'); pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)"); pg.locator('#view-mine .story-row > summary').first.click()
         check(pg.locator('[data-edittext]').count()==0,name+': the writer has no Edit text')
         sign(pg,JONAS); check(pg.locator('[data-edittext]').count()==0,name+': the approver has no Edit text')
         sign(pg,ILSE); check(pg.locator('nav [data-view=team]').count()==0 or pg.locator('nav [data-view=team]').is_hidden(),name+': an admin without the editor role has no Articles area')
@@ -79,7 +79,7 @@ with sync_playwright() as p:
         pg.fill('#et-t-HP-202612-0001','Lifeboat open day raises record funds for the station'); tap(row+' form.editform button[type=submit]')
         tap(row+' [data-chg=show]'); check('<del>' in pg.inner_html(row+' .chgpanel:not(.hidden)') or pg.locator(row+' .chgpanel:not(.hidden) del').count()>=1,name+': Show changes strikes through removed words (title change)')
         # the writer sees the edit and the changes
-        sign(pg,AOIFE); pg.click('nav [data-view=mine]'); pg.locator('#view-mine .story-row > summary').filter(has_text='Lifeboat open day raises record funds for the station').first.click()
+        sign(pg,AOIFE); pg.click('nav [data-view=mine]'); pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)"); pg.locator('#view-mine .story-row > summary').filter(has_text='Lifeboat open day raises record funds for the station').first.click()
         check('Edited by Maren Holt' in pg.inner_text('#view-mine .story-row[open]') and pg.locator('#view-mine .story-row[open] [data-chg=show]').count()==1,name+': My articles shows the edited version with Show changes')
         pg.click('#view-mine .story-row[open] [data-chg=show]'); check(pg.locator('#view-mine .story-row[open] .chgpanel:not(.hidden) ins').count()>=1,name+': the writer can see what changed')
         # lock once with the client

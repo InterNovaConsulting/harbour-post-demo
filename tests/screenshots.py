@@ -120,8 +120,8 @@ with sync_playwright() as p:
         CB='Aoife Bell (contributor)'
         pg=fresh(b,vw,vh,CB); pg.click('#send'); pg.wait_for_timeout(100); pg.fill('#f-title','Winter walk on the quay'); pg.fill('#f-story',' '.join(['harbour']*45)); pg.click('#send'); pg.wait_for_selector('#thanks-ref',state='visible'); pg.wait_for_timeout(1200); snap(pg,tag+'-story-sent.png')
         pg=fresh(b,vw,vh,CB); pg.click('nav [data-view=mine]'); pg.wait_for_timeout(200); snap(pg,tag+'-my-stories.png')
-        pg=fresh(b,vw,vh,CB); pg.click('nav [data-view=mine]'); pg.locator('#view-mine .story-row summary').nth(0).click(); pg.wait_for_timeout(200); snap(pg,tag+'-my-stories-open.png')
-        pg=fresh(b,vw,vh,CB); pg.click('nav [data-view=mine]'); pg.locator('#view-mine .story-row summary').nth(0).click(); pg.click('[data-mine-edit]'); pg.wait_for_timeout(300); snap(pg,tag+'-writer-edit.png')
+        pg=fresh(b,vw,vh,CB); pg.click('nav [data-view=mine]'); pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)"); pg.locator('#view-mine .story-row summary').nth(0).click(); pg.wait_for_timeout(200); snap(pg,tag+'-my-stories-open.png')
+        pg=fresh(b,vw,vh,CB); pg.click('nav [data-view=mine]'); pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)"); pg.locator('#view-mine .story-row summary').nth(0).click(); pg.click('[data-mine-edit]'); pg.wait_for_timeout(300); snap(pg,tag+'-writer-edit.png')
         pg=fresh(b,vw,vh,E); pg.click('[data-tab=declined]'); pg.locator('#declined-list .story-row summary').first.click(); pg.wait_for_timeout(200); snap(pg,tag+'-declined-reopen.png')
         pg=fresh(b,vw,vh); pg.fill('#f-title','OPEN DAY AT THE LIFEBOAT STATION!!'); pg.fill('#f-story','Work led by Hamesh Orr began on Monday. '+' '.join(['harbour']*30)); tool(pg,'sharp'); wait(pg,1); d=pg.locator('.photo').first
         if d.get_attribute('open') is None: d.locator('summary').click()

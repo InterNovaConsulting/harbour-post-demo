@@ -86,10 +86,10 @@ with sync_playwright() as p:
         if r: fails.append((w,'approver newsletter with approval disabled',r))
         for _ in range(8):
             if pg.locator('#client-list [data-ok]:not([disabled])').count()==0: break
-            pg.locator('#client-list [data-ok]:not([disabled])').first.click()
+            pg.evaluate("document.querySelector('#client-list [data-ok]:not([disabled])').closest('details').open=true"); pg.locator('#client-list [data-ok]:not([disabled])').first.click()
         pg.click('[data-iss-ok]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'approver newsletter approved',r))
-        sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]'); r=pg.evaluate(SCAN)
+        sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=up]'); r=pg.evaluate(SCAN); pg.click('[data-nopen=jan-2027]'); r=r or pg.evaluate(SCAN)
         if r: fails.append((w,'newsletter approved and locked',r))
         pg.click('[data-publish]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'publish confirm',r))

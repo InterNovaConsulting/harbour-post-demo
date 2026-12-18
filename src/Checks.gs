@@ -130,7 +130,7 @@
     if (w < s.minWidth || h < s.minHeight) {
       return { ok: false, code: 'small',
         message: 'This photo is too small to print. Choose a larger one.',
-        fix: 'Choose a larger photo: this one is ' + w + ' by ' + h + ' pixels and needs at least ' + s.minWidth + ' by ' + s.minHeight + ' pixels.' };
+        fix: 'Choose a larger photo: this one is ' + w + ' × ' + h + ' and needs at least ' + s.minWidth + ' × ' + s.minHeight + '.' };
     }
     return { ok: true, code: 'ok' };
   }
@@ -591,9 +591,9 @@
     if (sub.status !== 'Accepted') return { ok: false, message: 'Only accepted articles can be answered.', fix: 'The article must be accepted before it can be answered.' };
     if (!clean(who)) return { ok: false, message: 'Say who is answering.', fix: 'Sign in to answer.' };
     var c = clean(comment);
-    if (answer === 'change' && !c) return { ok: false, message: 'Enter what should change.', fix: 'Enter what should change.' };
+    if (answer === 'change' && !c) return { ok: false, message: 'Enter the changes needed.', fix: 'Enter the changes needed.' };
     if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
-    sub.clientAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) };
+    sub.clientAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) }; sub.recheck = false;
     var note = answer === 'approved' ? 'Approver approved' : 'Approver asked for a change: ' + c;
     sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: note }]);
     return { ok: true };
@@ -639,10 +639,10 @@
   }
   // The table shown on the Maintain users page.
   var ROLE_TABLE = [
-    { role: 'Contributor', signIn: 'Optional. Sign in to see your own articles', sees: 'Send an article, and My articles (their own articles only)', does: 'Send an article with photos, change an article the editor sent back, withdraw an article before it is accepted' },
-    { role: 'Editor', signIn: 'Google sign-in', sees: 'Articles (Inbox, Declined), Newsletters, Reports', does: 'Decide on each article, plan the newsletters. Cannot send articles' },
-    { role: 'Approver', signIn: 'Google sign-in', sees: 'Newsletter to approve, Published newsletters', does: 'Approve or request changes' },
-    { role: 'Admin', signIn: 'Google sign-in', sees: 'Maintain users, Admin (Maintain newsletters, categories and checks)', does: 'Set up newsletters, checks and users' }
+    { role: 'Contributor', signIn: 'Own account', sees: 'Send an article, and My articles', does: 'Sends articles and follows them.' },
+    { role: 'Editor', signIn: 'Google sign-in', sees: 'Articles (Inbox, Declined), Newsletters, Reports', does: 'Decides on articles and plans each newsletter.' },
+    { role: 'Approver', signIn: 'Google sign-in', sees: 'Newsletter to approve, Published newsletters', does: 'Approves each newsletter before it goes out.' },
+    { role: 'Admin', signIn: 'Google sign-in', sees: 'Maintain users, Admin (Maintain newsletters, categories and checks)', does: 'Sets up newsletters, checks and users.' }
   ];
 
   /* ---------- users and access ---------- */
@@ -738,14 +738,14 @@
   // Stories in the inbox: not in any issue yet.
   // An accepted article the approver asked to change waits with the editor, who decides what happens next.
   function heldByEditor(s) { return !!s && s.status === 'Accepted' && !!s.clientAnswer && s.clientAnswer.answer === 'change'; }
-  function effStatus(s) { return heldByEditor(s) ? 'Approver changes' : s.status; }
+  function effStatus(s) { return heldByEditor(s) ? 'Approver changes' : (s.status === 'Accepted' && s.recheck && !s.clientAnswer) ? 'Approver to check' : s.status; }
   function inbox(subs) { return subs.filter(function (s) { return s.status === 'New' || s.status === 'In review' || s.status === 'Changes requested' || heldByEditor(s); }); }
   // The editor has copy-edited the article; it goes back to the approver as waiting.
   function sendBackToApprover(sub, who, whenIso, note) {
     if (!heldByEditor(sub)) return { ok: false, message: 'This article is not waiting on changes.', fix: 'This article is not waiting on changes from the approver.' };
     var edited = !!sub.editedOn && String(sub.editedOn).slice(0, 10) >= String(sub.clientAnswer.when).slice(0, 10), n = clean(note);
     if (!edited && !n) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.' };
-    sub.clientAnswer = null;
+    sub.clientAnswer = null; sub.recheck = true;
     sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: 'Sent back to the approver after the requested change' + (n ? ': ' + n : '') }]);
     return { ok: true };
   }
@@ -776,14 +776,14 @@
     return { total: n['New'] + n['In review'] + n['Changes requested'] + n['Approver changes'], approverChanges: n['Approver changes'], newCount: n['New'], inReview: n['In review'], changes: n['Changes requested'], waiting: n['New'] + n['In review'],
       declined: subs.filter(function (s) { return s.status === 'Declined'; }).length };
   }
-  var RISK_RULE = 'On track: every page is filled. Watch: some pages are still to fill, or the accepted articles are over the space. At risk: fewer than 2 days are left, or the deadline has passed, and pages are still to fill.';
+  var RISK_RULE = 'On track: every page is filled. Check: some pages are still to fill, or the accepted articles are over the space. Action needed: fewer than 2 days are left, or the deadline has passed, and pages are still to fill.';
   // One plain sentence about the deadline. level is On track, Watch or At risk.
   function deadlineRisk(issue, subs, todayIso) {
     var sm = issueSummary(issue, subs), days = daysBetween(todayIso, issue.deadline), level = 'On track', why;
     var one = Math.abs(sm.gap - 1) < 1e-9, empty = pagesText(sm.gap);
     if (sm.gap > 0 && days < 2) {
       level = 'At risk';
-      why = 'At risk: ' + empty + ' to fill and ' + (days < 0 ? 'the deadline has passed.' : days === 0 ? 'the deadline is today.' : 'only 1 day left.');
+      why = empty + ' to fill and ' + (days < 0 ? 'the deadline has passed.' : days === 0 ? 'the deadline is today.' : 'only 1 day left.');
     } else if (sm.gap > 0) {
       level = 'Watch'; why = empty + ' to fill, ' + days + ' days left.';
     } else if (sm.over > 0) {
@@ -828,6 +828,7 @@
     if (!issueEditable(issue)) return { ok: false, message: issue.name + ' is locked.', fix: 'That newsletter is locked: choose one that is still open.' };
     var cat0 = opts && opts.category !== undefined ? opts.category : sub.category;
     if (!clean(cat0 || '')) return { ok: false, message: 'Select a category.', fix: 'Select a category.' };
+    if (opts && opts.pages !== undefined && String(opts.pages).trim() === '') return { ok: false, message: 'Enter the pages planned.', fix: 'Enter the pages planned.', field: 'pages' };
     var pg = opts && opts.pages !== undefined && opts.pages !== '' ? Math.round(Number(opts.pages) * 4) / 4 : null;
     if (pg !== null && !(pg >= 0.25 && pg <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Pages must be from 0.25 to 20: type a number such as 1.5.' };
     if (opts && opts.category !== undefined && opts.category !== sub.category) { logIt(sub, who, whenIso, '', '', 'Category set to ' + (opts.category || 'none')); sub.category = opts.category; }
@@ -839,7 +840,7 @@
   function askChanges(sub, note, who, whenIso) {
     var n = clean(note);
     if (!decidable(sub)) return { ok: false, message: 'This article is already decided.', fix: 'Use Move to another newsletter to change it.' };
-    if (!n) return { ok: false, message: 'Enter what the writer should change.', fix: 'Enter what the writer should change.' };
+    if (!n) return { ok: false, message: 'Enter the changes needed.', fix: 'Enter the changes needed.' };
     if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     var from = sub.status; sub.status = 'Changes requested'; sub.writerNote = n;
     logIt(sub, who, whenIso, from, 'Changes requested', 'Asked the writer for changes: ' + n); return { ok: true };
@@ -858,9 +859,10 @@
     var t = clean(edits && edits.title), st = String((edits && edits.story) || '').trim();
     if (!t) return { ok: false, message: 'The title is missing.', fix: 'Enter a title for the article.' };
     var lenErr = textProblem(t, st, edits && edits.settings); if (lenErr) return lenErr;
-    if (t === sub.title && st === String(sub.story || '').trim()) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.' };
+    var wn = clean(edits && edits.note);
+    if (t === sub.title && st === String(sub.story || '').trim() && !wn) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.', field: 'note' };
     sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null;
-    logIt(sub, sub.name, whenIso, 'Changes requested', 'New', 'Writer sent a new version'); return { ok: true };
+    logIt(sub, sub.name, whenIso, 'Changes requested', 'New', 'Writer sent a new version' + (wn ? ': ' + wn : '')); return { ok: true };
   }
   // An editor reopens a declined story. It goes back to the Inbox as New.
   function reopenStory(sub, who, whenIso) {
@@ -892,14 +894,14 @@
   function writerStatus(sub, issues) {
     var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
     switch (sub.status) {
-      case 'New': return { label: 'Received', group: 'progress', note: 'Waiting for the editor.' };
-      case 'In review': return { label: 'Being read', group: 'progress', note: 'The editor is reading it.' };
-      case 'Changes requested': return { label: 'Changes requested', group: 'progress', note: 'Changes requested by the editor.' };
+      case 'New': return { label: 'Received', group: 'progress', note: '' };
+      case 'In review': return { label: 'Being read', group: 'progress', note: '' };
+      case 'Changes requested': return { label: 'Changes requested', group: 'progress', note: '' };
       case 'Accepted':
-        if (i && i.state === 'Published') return { label: 'Published', group: 'finished', note: 'Your article was published in the ' + i.name + '.' };
-        return { label: 'Accepted', group: 'progress', note: 'Your article is accepted for the ' + (i ? i.name : 'next newsletter') + '. The approver approves it before publication.' };
-      case 'Declined': return { label: 'Declined', group: 'finished', note: 'Not used by the editor.' };
-      case 'Withdrawn': return { label: 'Withdrawn', group: 'finished', note: 'Withdrawn by you.' };
+        if (i && i.state === 'Published') return { label: 'Published', group: 'finished', note: '' };
+        return { label: 'Accepted', group: 'progress', note: '' };
+      case 'Declined': return { label: 'Declined', group: 'finished', note: '' };
+      case 'Withdrawn': return { label: 'Withdrawn', group: 'finished', note: '' };
     }
     return { label: sub.status, group: 'progress', note: '' };
   }
@@ -915,6 +917,7 @@
   // The label in a status pill: plain words plus the issue.
   function statusLabel(sub, issues) {
     if (heldByEditor(sub)) return 'Approver changes';
+    if (effStatus(sub) === 'Approver to check') return 'Approver to check';
     if (sub.status === 'In review') return 'In review';
     if (sub.status !== 'Accepted') return sub.status;
     var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
@@ -977,12 +980,12 @@
     var bl = issueBlockers(issue, subs);
     if (bl.length) return { ok: false, message: 'Not everything is settled yet.', fix: 'Resolve each item below, then send again.', blockers: bl };
     issue.state = 'Sent for approval'; issue.sentOn = whenIso.slice(0, 10); issue.issueAnswer = null;
-    inIssue(subs, issue.id).forEach(function (s) { s.clientAnswer = null; });
+    inIssue(subs, issue.id).forEach(function (s) { s.clientAnswer = null; s.recheck = false; });
     return { ok: true };
   }
     function approvalCheck(issue, subs) {
     var p = clientProgress(subs, issue.id), r = [];
-    if (p.change) r.push(p.change + (p.change === 1 ? ' article has changes requested' : ' articles have changes requested'));
+    if (p.change) r.push(p.change + (p.change === 1 ? ' article with approver changes' : ' articles with approver changes'));
     if (p.waiting) r.push(p.waiting + (p.waiting === 1 ? ' article still needs' : ' articles still need') + ' your answer');
     return { ok: p.total > 0 && !r.length, reason: r.join(', ') };
   }
@@ -991,7 +994,7 @@
     if (answer === 'approved') { var ac = approvalCheck(issue, subs || []); if (!ac.ok) return { ok: false, message: 'The newsletter cannot be approved yet.', fix: 'Answer every article with Approve before approving the newsletter (' + (ac.reason || 'there are no articles') + ').' }; }
     var c = clean(comment);
     if (answer !== 'approved' && answer !== 'change') return { ok: false, message: 'Unknown answer.', fix: 'Choose Approve newsletter or Request changes.' };
-    if (answer === 'change' && !c) return { ok: false, message: 'Enter what should change.', fix: 'Enter what should change.' };
+    if (answer === 'change' && !c) return { ok: false, message: 'Enter the changes needed.', fix: 'Enter the changes needed.' };
     if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     issue.issueAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) };
     issue.state = answer === 'approved' ? 'Approved' : 'Open';
@@ -1049,7 +1052,7 @@
   // Admin edits an issue that is still Planned or Open. Past dates are allowed only if they did not change.
   function updateIssue(issue, ch, existing, todayIso) {
     if (!issueEditable(issue)) return { ok: false, errors: [{ field: 'state', message: issue.name + ' is locked.', fix: 'This newsletter is locked: only Planned and Open newsletters can be changed.' }] };
-    var next = { name: clean(ch.name) || issue.name, deadline: ch.deadline, approvalDue: ch.approvalDue, publishDate: ch.publishDate, pages: ch.pages };
+    var next = { name: ch.name === undefined ? issue.name : clean(ch.name), deadline: ch.deadline, approvalDue: ch.approvalDue, publishDate: ch.publishDate, pages: ch.pages };
     var errs = validateIssue(next, (existing || []).filter(function (x) { return x.id !== issue.id; }), todayIso);
     errs = errs.filter(function (e) { return !(e.field === 'deadline' && next.deadline === issue.deadline && /past/.test(e.message)); });
     if (errs.length) return { ok: false, errors: errs };
@@ -1080,12 +1083,12 @@
     { name: 'Required fields', looksFor: 'Name, email, title and article text are filled in.', runs: 'While typing', fix: 'Fill in each field that is marked as missing.' },
     { name: 'Article length', looksFor: 'The copy is between the minimum and maximum word counts.', runs: 'While typing', fix: 'Keep the article between the shortest and longest word counts.' },
     { name: 'File type', looksFor: 'JPEG or PNG only. HEIC gets its own message.', runs: 'When a photo is added', fix: 'Send the photo as a JPEG or PNG.' },
-    { name: 'Photo size', looksFor: 'Width and height meet the minimum, and the file is not too big.', runs: 'When a photo is added', fix: 'Send the original photo from the camera, which is not too small or too big.' },
-    { name: 'Sharpness', looksFor: 'A blur score against the strictness setting. A blurry photo cannot be sent.', runs: 'When a photo is added', fix: 'Choose a sharper photo, because this one is too blurry.' },
+    { name: 'Photo size', looksFor: 'Width and height meet the minimum, and the file is not too big.', runs: 'When a photo is added', fix: 'Choose a larger photo: it needs at least 800 × 600.' },
+    { name: 'Sharpness', looksFor: 'A blur score against the strictness setting.', runs: 'When a photo is added', fix: 'Choose a sharper photo: this one is too blurry to print.' },
     { name: 'Caption and photo credit', looksFor: 'Each photo has a caption and a photo credit.', runs: 'While typing', fix: 'Fill in the missing caption or photo credit.' },
-    { name: 'People and consent', looksFor: 'Each photo says "No people" or that everyone in it has agreed to be in the newsletter, and names them. Without this the article cannot be sent.', runs: 'While typing, and again on the server', fix: 'Say who is in each photo, and type the names if people are in it.' },
+    { name: 'People and consent', looksFor: 'Each photo says "No people" or that everyone in it has agreed to be in the newsletter, and names them.', runs: 'While typing, and again on the server', fix: 'Select who is in the photo.' },
     { name: 'Names re-read', looksFor: 'The sender has read the typed names again.', runs: 'Before sending', fix: 'Read the names again, then tick the box.' },
-    { name: 'Possible repeat', looksFor: 'A similar title, or the same sender with a similar article.', runs: 'After sending', fix: 'The editorial team decides, so there is nothing for the sender to do.' }
+    { name: 'Possible repeat', looksFor: 'A similar title, or the same sender with a similar article.', runs: 'After sending', fix: 'The editor decides.' }
   ];
 
   /* ---------- reference numbers and safe cells ---------- */

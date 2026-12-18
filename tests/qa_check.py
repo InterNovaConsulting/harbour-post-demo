@@ -162,7 +162,7 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     for name,w in [('desktop',1280),('phone',390)]:
         pg=b.new_page(viewport={'width':w,'height':844}); pg.goto(url)
-        check(pg.is_enabled('#send') and 'required unless marked optional' in pg.inner_text('#form'),name+': Send is enabled and required fields are explained')
+        check(pg.is_enabled('#send') and 'required unless marked optional' not in pg.inner_text('#form'),name+': Send is enabled and there is no helper line about required fields')
         check(pg.locator('#form [aria-invalid=true]').count()==0 and pg.is_hidden('#summary'),name+': nothing red before Send')
         pg.fill('#f-name','Ana Silva'); pg.fill('#f-email','ana@'); pg.fill('#f-story','Only a few words here now.')
         pg.click('#send'); pg.wait_for_timeout(200)
@@ -221,7 +221,7 @@ with sync_playwright() as p:
         chips=[x.strip() for x in card.locator('.chip').all_inner_texts()]
         check(len(chips)==1 and chips[0].endswith('Open'),name+': the newsletter card has one stage pill (Open while pages are still to fill) %s'%chips)
         check('Watch' not in card.inner_text() and 'Open for articles' not in card.inner_text(),name+': no Watch pill and no old stage name')
-        check(card.locator('.dates').count()==0 and 'Articles by 18 Dec \u00B7 Approve by 22 Dec \u00B7 Publish 2 Jan' in card.locator('.osmeta').inner_text(),name+': the dates are one facts line, not three separate lines')
+        check(card.locator('.dates').count()==0 and 'Articles by 18 Dec \u00B7 Approve by 22 Dec \u00B7 Publish 2 Jan' in card.locator('.osmeta').first.inner_text(),name+': the dates are one facts line, not three separate lines')
         check('1.5 pages to fill, 6 days left.' in card.locator('.riskline').inner_text(),name+': one risk sentence under the dates')
         check(card.locator('.riskline').count()==1 and 'would use' not in card.inner_text(),name+': the sentence is not repeated')
         pg.close()

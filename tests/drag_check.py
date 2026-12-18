@@ -79,7 +79,7 @@ with sync_playwright() as p:
     pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
     if pg.locator('[data-sendiss]').count()==0 or pg.locator('.grip').count()==0:
         check(pg.locator('.grip').count()==0,'locked: no grips once the newsletter is waiting for approval')
-        check('Order locked while waiting for approval.' in pg.inner_text('#issue-body') and pg.locator('#issue-body .lockline svg').count()==0,'locked: the reason is one short grey line')
+        check('Order locked' not in pg.inner_text('#issue-body') and pg.locator('.grip').count()==0,'locked: no grips and no sentence about the order')
         check(pg.locator('.drow').count()==4,'locked: rows still listed')
     else:
         check(False,'send for approval did not lock %s'%pg.inner_text('#issue-body .issuebox')[:200])
@@ -87,7 +87,7 @@ with sync_playwright() as p:
     # approved and published also lock
     pg=b.new_page(viewport={'width':1280,'height':2200}); pg.goto(url); pg.click('#staff-link'); pg.click('[data-signin="'+('maren.holt@example.com')+'"]')
     pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=pub]'); pg.click('[data-nopen=dec-2026]'); pg.wait_for_timeout(150)
-    check(pg.locator('.grip').count()==0 and 'locked' in pg.inner_text('#issue-body'),'published newsletter: no grips, locked note'); pg.close()
+    check(pg.locator('.grip').count()==0 and 'locked' not in pg.inner_text('#issue-body').lower(),'published newsletter: no grips, no locked sentence'); pg.close()
     # touch drag at 390 wide
     ctx=b.new_context(viewport={'width':390,'height':3200},has_touch=True,is_mobile=True,device_scale_factor=2); pg=ctx.new_page(); open_board(pg)
     cdp=ctx.new_cdp_session(pg)

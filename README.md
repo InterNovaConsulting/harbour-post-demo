@@ -124,10 +124,10 @@ Article photos are file slots in `assets/photos/` (the build copies `assets/` to
 - `lifeboat-open-day-1.jpg` (crew with children at the lifeboat station)
 - `lifeboat-open-day-2.jpg` (the cake stall)
 - `lifeboat-open-day-raffle-1.jpg` (raffle draw)
-- `mill-lane-crossing-1.jpg` (pupil switching on the crossing lights)
+- `mill-lane-crossing-1.jpg` (pupil pressing the crossing button)
 - `allotment-tea-1.jpg` (the long tea table)
 - `allotment-tea-2.jpg` (the bean quiz)
-- `boxing-day-dip-1.jpg` (swimmers on the beach)
+- `charity-swim-1.jpg` (the beach on a calm morning)
 - `harbour-wall-1.jpg` (fenced stretch near the fish stalls)
 - `harbour-wall-update-1.jpg` (workers lifting the first stone)
 
@@ -278,7 +278,7 @@ A flag says what is wrong, and the open article shows the detail and the fix.
 - Under the article text (and in Edit text) a hint box lists up to five things, then "and N more": a sentence starting with a small letter, a lone "i", a word in capitals, no space after a full stop, a space before a comma, double spaces, doubled punctuation, a repeated word, and a missing full stop at the end. Each hint quotes the words, for example "Sentence 3 starts with a small letter: 'the harbour...'". Hints never block Send and never change anything by themselves.
 - "Fix these for me" fixes only the mechanical ones (spacing, doubled punctuation, a lone i, a repeated word) and says what it did, for example "Fixed 4 things: 2 double spaces, 1 space before a comma, 1 'i'". It never changes other capitals, so names and places are left alone.
 - Decimals, times, web addresses, emails, acronyms, "Mr.", "e.g.", "St Ives", ellipses and dialogue are not flagged. The Admin setting "Words allowed in capitals" adds house words such as RNLI.
-- The title is checked for sentence case ("The title is not in sentence case ... Try 'Boxing Day dip: sign up now'"). Words capitalised in the middle of the article, acronyms, the allow list, months and days are kept.
+- The title is checked for sentence case ("The title is not in sentence case ... Try 'Charity swim: sign up now'"). Words capitalised in the middle of the article, acronyms, the allow list, months and days are kept.
 
 ## Admin, filters, tiles and the open article
 
@@ -429,4 +429,14 @@ Rule: everyday UK newsletter words. Where a standard editorial term exists we us
 - Maintain users: every row has one Edit button. The opened row holds Name, Email and Roles (own row: no roles, no Remove; removed user: Restore access). Remove access is inside the opened row.
 - Maintain newsletters and Maintain categories: Edit opens every field (newsletters include the name); Remove for a category is inside the opened row; newsletter sections start collapsed.
 - Admin forms use the standard error summary: "Action needed: N things to fix", each line links to its field.
-- Sample content is season-neutral (no Christmas or holidays) so it stays correct when dates shift; newsletter ids follow the shifted month.
+- Sample content is season-neutral (no seasons, holidays or events tied to a time of year) so it stays correct when dates shift; newsletter ids follow the shifted month.
+
+## QA round 3
+
+- A failed save never resets a form: Add a newsletter, Edit newsletter, category, user, invite and the editor decision panel keep what was typed (shared `snapForm` / `applySnap`), and errors validate the typed value (a blank name gives the name error).
+- One error summary everywhere: white, 2px maroon border, "Action needed: N things to fix", each line links to its field, and the same sentence sits under the field. Photo errors sit under Caption, Photo credit and People, and the photo card opens by itself.
+- Send back to approver puts that article in "Approver to check"; the newsletter stays "Waiting for approval" and the other approvals stay. Accept needs Pages planned ("Enter the pages planned."). The writer's "Change your article" keeps the full header and has a "What you changed" field.
+- An approved newsletter with a future publish date stays under Upcoming until it is published. Newsletters (Upcoming, Past) and Maintain newsletters have From year and To year, and every list page has a summary box. My articles sections start collapsed, with counts only while collapsed.
+- Editor tiles are New, In review and Approver changes (an approver's request); an editor's request is "Changes requested" (filter and pill only). Labels: Request changes, Publish, Withdraw article, Pause, Send for approval.
+- All pills share one width (Published is black 85% on Stardust, New navy on Aurora 15%). Sample content is season-neutral.
+- Tests: `tests/round3_check.py` covers the items above at 1280 and 390.

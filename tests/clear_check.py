@@ -27,7 +27,7 @@ with sync_playwright() as p:
     check(toast_on(pg) and 'Approved' in pg.inner_text('#toast'),'Approve shows a toast')
     pg.locator('#client-list [data-ask]').first.click(); pg.fill('#client-list form textarea','Shorter'); pg.click('#client-list form button[type=submit]'); pg.wait_for_timeout(100)
     check(toast_on(pg) and 'Changes requested' in pg.inner_text('#toast'),'Request changes shows a toast')
-    check(pg.locator('#client-issue button:has-text("Request changes to the newsletter")').count()==1 and pg.locator('#client-list [data-ask]').count()>=1 and pg.locator('#client-list details.crow:not([open]) [data-ask]').count()==0,'the newsletter action is Request changes to the newsletter, only once at the bottom')
+    check(pg.locator('#client-issue [data-iss-ask]').count()==1 and pg.locator('#client-list [data-ask]').count()>=1 and pg.locator('#client-list details.crow:not([open]) [data-ask]').count()==0,'the newsletter action is Request changes, only once at the bottom')
     # no two pills in the editor row
     sign(pg,'E'); check(not toast_on(pg),'a toast clears on role switch'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]')
     check(pg.locator('#issue-body .story-row > summary .chip').evaluate_all("els=>Math.max(...els.map(e=>e.parentElement.querySelectorAll('.chip').length))")==1,'one status pill per row, never Accepted and Approved together')

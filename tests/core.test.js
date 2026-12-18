@@ -242,7 +242,7 @@ t('issue summary: planned, undecided and gap maths', () => {
 t('issue summary: over space reports the excess, gap is zero', () => { const s = HP.issueSummary(ISS, [mkS('a1', 'Accepted', 7)]); assert.strictEqual(s.over, 1); assert.strictEqual(s.gap, 0); });
 t('deadline: far away with pages empty is Watch', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 1)], '2026-11-20'); assert.strictEqual(r.level, 'Watch'); assert.strictEqual(r.daysLeft, 28); });
 t('deadline: pages empty with 6 days left is Watch, in one plain sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2), mkS('a2', 'New', 1)], '2026-12-12'); assert.strictEqual(r.level, 'Watch'); assert.strictEqual(r.daysLeft, 6); assert.strictEqual(r.why, '4 pages to fill, 6 days left.'); });
-t('deadline: under 2 days left with pages empty is At risk, with the sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-17'); assert.strictEqual(r.level, 'At risk'); assert.strictEqual(r.why, 'At risk: 1 page to fill and only 1 day left.'); assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-18').why, 'At risk: 1 page to fill and the deadline is today.'); });
+t('deadline: under 2 days left with pages empty is At risk, with the sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-17'); assert.strictEqual(r.level, 'At risk'); assert.strictEqual(r.why, '1 page to fill and only 1 day left.'); assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-18').why, '1 page to fill and the deadline is today.'); });
 t('deadline: all pages filled is On track', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 6)], '2026-12-12'); assert.strictEqual(r.level, 'On track'); assert.strictEqual(r.why, 'On track: all 6 pages filled.'); });
 t('issue stage: Open, Ready to send, Waiting for approval, Approved, Published', () => { const o = Object.assign({}, ISS); assert.strictEqual(HP.issueStage(o, []), 'Open'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 1, 'i1'), { category: 'Events' })]), 'Open'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 6, 'i1'), { category: 'Events' })]), 'Ready to send'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 6, 'i1'), { category: 'Events', photos: [] })]), 'Ready to send'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Sent for approval' }), []), 'Waiting for approval'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Approved' }), []), 'Approved'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Published' }), []), 'Published'); });
 t('deadline: the arithmetic is shown correctly, whichever side is bigger', () => {
@@ -252,7 +252,7 @@ t('deadline: the arithmetic is shown correctly, whichever side is bigger', () =>
   assert(/\d+ waiting articles? would use 2\.75 pages, 1\.25 more than the pages to fill\./.test(big.sum), big.sum); assert(!/0\.00/.test(big.sum)); assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 3), mkS('a2', 'New', 6)], '2026-12-12').sum, '1 waiting article would use 6 pages, 3 more than the pages to fill.');
 });
 t('pages: no trailing zeros, with page and pages in the right place', () => { assert.strictEqual(HP.pagesText(1), '1 page'); assert.strictEqual(HP.pagesText(2), '2 pages'); assert.strictEqual(HP.pagesText(0.75), '0.75 pages'); assert.strictEqual(HP.pagesText(4.5), '4.5 pages'); assert.strictEqual(HP.fmtPages(6), '6'); });
-t('risk rule is written in words for Watch and At risk', () => { assert(/At risk/.test(HP.RISK_RULE) && /Watch/.test(HP.RISK_RULE) && /2 days/.test(HP.RISK_RULE)); });
+t('risk rule is written in words for Watch and At risk', () => { assert(/Action needed/.test(HP.RISK_RULE) && /Check/.test(HP.RISK_RULE) && !/Watch|At risk/.test(HP.RISK_RULE) && /2 days/.test(HP.RISK_RULE)); });
 t('counts: the Inbox total, waiting and writer counts come from one function and add up', () => {
   const l = [mkS('a1', 'New', 1), mkS('a2', 'In review', 1), mkS('a3', 'Changes requested', 1), mkS('a4', 'Accepted', 1, 'j'), mkS('a5', 'Declined', 1)];
   const c = HP.inboxCounts(l); assert.deepStrictEqual([c.total, c.newCount, c.inReview, c.changes, c.waiting, c.declined], [3, 1, 1, 1, 2, 1]); assert.strictEqual(c.total, HP.inbox(l).length); assert.strictEqual(c.waiting + c.changes, c.total);
@@ -399,7 +399,7 @@ t('approve: only when every article is approved, with the reason in words otherw
   assert.strictEqual(HP.approvalCheck(j, [a, b]).reason, '2 articles still need your answer'); assert(!HP.approvalCheck(j, [a, b]).ok);
   const r = HP.answerIssue(j, 'approved', '', 'J', T, [a, b]); assert(!r.ok && /2 articles still need your answer/.test(r.fix)); assert.strictEqual(j.state, 'Sent for approval');
   HP.setClientAnswer(a, 'approved', '', 'J', T); HP.setClientAnswer(b, 'change', 'Shorten', 'J', T); HP.setClientAnswer(c, 'approved', '', 'J', T);
-  assert(/1 article has changes requested/.test(HP.approvalCheck(j, [a, b, c]).reason)); assert(!HP.answerIssue(j, 'approved', '', 'J', T, [a, b, c]).ok);
+  assert(/1 article with approver changes/.test(HP.approvalCheck(j, [a, b, c]).reason)); assert(!HP.answerIssue(j, 'approved', '', 'J', T, [a, b, c]).ok);
   HP.clearClientAnswer(b, 'J', T); HP.setClientAnswer(b, 'approved', '', 'J', T); assert(HP.answerIssue(j, 'approved', '', 'J', T, [a, b, c]).ok); assert.strictEqual(j.state, 'Approved');
 });
 t('approve: a change request still works with unanswered articles, and an empty issue cannot be approved', () => {
@@ -616,4 +616,32 @@ t('title style: sentence case is kept, title case gets a hint, proper nouns from
   ['fun at Johns party', 'Boxing Day Dip: Sign Up Now', 'Lifeboat Open Day Is Great Again'].forEach(function (x) { var h = HP.titleStyleHint(x, ''), m = h.match(/\u2018([^\u2019]*)\u2019\.$/); assert(!h || (m && m[1] !== x)); });
 });
 
+
+// ---- QA round 3 ----
+t('round 3: accept needs pages planned, with the exact error', () => {
+  const iss = mkIssue('p3', 'Open'), a = mkStory('p1', 'New', { category: 'Events' });
+  const r = HP.acceptStory(a, iss, [a], 'M', T, { category: 'Events', pages: '' });
+  assert(!r.ok); assert.strictEqual(r.fix, 'Enter the pages planned.'); assert.strictEqual(a.status, 'New');
+  assert(HP.acceptStory(a, iss, [a], 'M', T, { category: 'Events', pages: '1.5' }).ok);
+});
+t('round 3: send back to approver sets Approver to check, newsletter and other approvals untouched', () => {
+  const j = mkIssue('p4', 'Sent for approval'), a = mkStory('a', 'Accepted', { issueId: 'p4', category: 'Events' }), b = mkStory('b', 'Accepted', { issueId: 'p4', category: 'Events' });
+  HP.setClientAnswer(a, 'approved', '', 'J', T); HP.setClientAnswer(b, 'change', 'Shorten', 'J', T);
+  assert.strictEqual(HP.effStatus(b), 'Approver changes');
+  assert(!HP.sendBackToApprover(b, 'M', T, '').ok);
+  assert(HP.sendBackToApprover(b, 'M', T, 'Shortened the second paragraph').ok);
+  assert.strictEqual(HP.effStatus(b), 'Approver to check'); assert.strictEqual(HP.statusLabel(b, [j]), 'Approver to check');
+  assert.strictEqual(j.state, 'Sent for approval'); assert.strictEqual(a.clientAnswer.answer, 'approved'); assert(!HP.heldByEditor(b));
+  HP.setClientAnswer(b, 'approved', '', 'J', T); assert.strictEqual(HP.effStatus(b), 'Accepted');
+});
+t('round 3: a blank newsletter name is an error, not the old name', () => {
+  const j = mkIssue('p5', 'Open'); const r = HP.updateIssue(j, { name: '   ', deadline: j.deadline, approvalDue: j.approvalDue, publishDate: j.publishDate, pages: j.pages }, [j], '2020-01-01');
+  assert(!r.ok && r.errors.some(e => e.field === 'name' && e.fix === 'Enter a newsletter name.'));
+});
+t('round 3: one wording for photo rules and change requests', () => {
+  const j = mkIssue('p6', 'Open'), a = mkStory('c', 'New', {});
+  assert.strictEqual(HP.askChanges(a, '', 'M', T).fix, 'Enter the changes needed.');
+  const ph = HP.checkPhoto({ name: 'a.jpg', mime: 'image/jpeg', width: 640, height: 480, sharpness: 500, caption: 'c', credit: 'x', people: 'none' }, {}).filter(i => i.code === 'small')[0];
+  assert(/640 × 480/.test(ph.fix) && /800 × 600/.test(ph.fix), ph.fix);
+});
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
