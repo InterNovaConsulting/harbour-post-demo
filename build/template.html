@@ -541,7 +541,7 @@ body main.wrap #signin-err .errbox{margin:0}body main.wrap #signin-err .errbox p
 #w-story{min-height:calc(8 * 1.55em + 1.5rem);resize:none;overflow:hidden}
 .dates{list-style:none;margin:0;padding:0}.dates li{margin:0}
 .riskline{display:flex;gap:8px;align-items:flex-start;margin:0;padding:8px 12px;border-radius:6px;font-weight:600}
-.riskline.r-Watch{background:#FDF7EA;border:1px solid #F5D698;color:#262626}
+.riskline.r-Check{background:#FDF7EA;border:1px solid #F5D698;color:#262626}
 .riskline.r-Atrisk{background:#FBEFF1;border:1px solid #9B2335;color:#9B2335}
 .riskline.r-Ontrack{background:#E0F9F8;border:1px solid #B7F1EE;color:#007B80}
 .posrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.posrow .pos{font-weight:600}body main.wrap .posrow .btn.sm{width:auto;min-width:5.5rem}
@@ -786,8 +786,8 @@ body main.wrap :is(.notebox.probbox>span:first-child,.riskline.r-Atrisk>span:fir
 body main.wrap :is(.summary:not(.good) :is(p,li,li a,.fixline),.errbox :is(li,span,.linkbtn)){color:var(--det);font-weight:400}
 body main.wrap .errbox{margin:0}
 /* warning: navy bold headline starting Check, icon, gold 20% fill, gold left bar */
-body main.wrap :is(.notebox.flagbox,.riskline.r-Watch,.softhint,.stylebox){background:var(--warn-l)!important;border:0!important;border-left:6px solid var(--gold)!important;border-radius:6px;padding:.6rem .9rem;box-sizing:border-box;color:var(--det);font-weight:400}
-body main.wrap :is(.notebox.flagbox .hl,.riskline.r-Watch,.softhint,.stylebox .hl,.notebox.flagbox>span:first-child){color:var(--navy)!important;font-weight:700}
+body main.wrap :is(.notebox.flagbox,.riskline.r-Check,.softhint,.stylebox){background:var(--warn-l)!important;border:0!important;border-left:6px solid var(--gold)!important;border-radius:6px;padding:.6rem .9rem;box-sizing:border-box;color:var(--det);font-weight:400}
+body main.wrap :is(.notebox.flagbox .hl,.riskline.r-Check,.softhint,.stylebox .hl,.notebox.flagbox>span:first-child){color:var(--navy)!important;font-weight:700}
 
 body main.wrap .det{display:block;color:var(--det);font-weight:400}
 body main.wrap .notebox .hl{display:block}
@@ -825,8 +825,7 @@ body main.wrap .summary:not(.good):not(.info) li a{text-decoration:underline}
 body main.wrap :is(p.err,.fe:not(.hidden):not(:empty)){background:none!important;border:0!important;padding:0!important;color:var(--prob)!important;font-weight:600}
 body main.wrap :is(input,select,textarea)[aria-invalid=true]{border:2px solid var(--prob)!important}
 /* Check */
-body main.wrap :is(.notebox.flagbox,.riskline.r-Watch){background:#FDF7EA!important;border-left-color:var(--gold)!important}body main.wrap :is(.softhint,.stylebox){background:#F2F5FA!important;border-left-color:#4C68B7!important;border-color:#4C68B7}
-body main.wrap .riskline.r-Atrisk>span:last-child::before{content:"Action needed: ";font-weight:800}
+body main.wrap :is(.notebox.flagbox,.riskline.r-Check){background:#FDF7EA!important;border-left-color:var(--gold)!important}body main.wrap :is(.softhint,.stylebox){background:#F2F5FA!important;border-left-color:#4C68B7!important;border-color:#4C68B7}
 body main.wrap .riskline.r-Atrisk,body main.wrap .riskline.r-Atrisk .hlbtn{color:var(--prob)!important}
 body main.wrap .needtiles.three{grid-template-columns:repeat(3,1fr)}
 @media(max-width:640px){body main.wrap .needtiles .tile .lbl{min-height:2.6em;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2}body main.wrap .needtiles .tile{height:100%}body main.wrap .needtiles.three{gap:.5rem}}
@@ -886,6 +885,17 @@ body main.wrap #sec-filters:has(#showing:not(.hidden)){margin-bottom:-16px}
 body main.wrap #sec-filters #showing{margin:0}
 body main.wrap #client-list{gap:16px}
 @media(min-width:641px){body main.wrap #a-body .logt col.c-name{width:14rem}}
+@media(min-width:641px){
+body main.wrap .logt col.c-nar,body main.wrap .logt col.c-pg{width:88px!important}
+body main.wrap .logt col.c-med,body main.wrap .logt col.c-date,body main.wrap .logt col.c-last{width:128px!important}
+body main.wrap .logt col.c-pill,body main.wrap .logt col.c-stat{width:188px!important}
+body main.wrap .logt col.c-act,body main.wrap .logt col.c-actw{width:136px!important}
+body main.wrap #u-body .logt col.c-name{width:120px!important}body main.wrap #u-body .logt col.c-role{width:144px!important}
+body main.wrap .logt col.c-issue,body main.wrap #u-body .logt col.c-email{width:auto!important}
+}
+@media(min-width:641px){body main.wrap .nrow{display:grid;grid-template-columns:minmax(0,1fr) 188px 176px;align-items:center;column-gap:12px}body main.wrap .nrow .meta{text-align:left}}
+body main.wrap #pub-confirm .notebox.flagbox>span:last-child{flex:1 1 auto;min-width:0}body main.wrap #pub-confirm .field,body main.wrap #pub-confirm input{width:100%}
+body main.wrap #pub-confirm .btnrow{margin-top:12px}body main.wrap #pub-confirm.decide{padding:0;border:0;background:transparent}
 </style>
 </head>
 <body data-ic-app="Harbour Post">
@@ -924,7 +934,7 @@ body main.wrap #client-list{gap:16px}
   <div class="sec">
    <h2>Your article</h2>
    <div class="field"><label for="f-title">Article title</label><p class="hint" id="tc" aria-live="polite"></p><p class="hint softhint hidden" id="th"></p><input type="text" id="f-title" data-field="title" lang="en-GB" spellcheck="true" autocapitalize="sentences" aria-describedby="tc th"><div class="fe hidden" id="e-title"></div></div>
-   <div class="field"><label for="f-story">Article text</label><p class="hint" id="wc" aria-live="polite"></p><div class="stylebox hidden" id="sh"><p class="hl">Hints on capitals and punctuation</p><ul class="hintlist" id="shl"></ul><p class="hint" id="shm"></p><div class="btnrow"><button type="button" class="btn alt sm hidden" id="sfix">Fix these for me</button></div><p class="notebox okbox hidden" id="sfxmsg" role="status"></p></div><textarea id="f-story" data-field="story" lang="en-GB" spellcheck="true" aria-describedby="wc"></textarea><div class="fe hidden" id="e-story"></div></div>
+   <div class="field"><label for="f-story">Article text</label><p class="hint" id="wc" aria-live="polite"></p><div class="stylebox hidden" id="sh"><p class="hl">Hints on capitals and punctuation</p><ul class="hintlist" id="shl"></ul><p class="hint" id="shm"></p><div class="btnrow"><button type="button" class="btn alt sm hidden" id="sfix">Fix these for me</button></div></div><textarea id="f-story" data-field="story" lang="en-GB" spellcheck="true" aria-describedby="wc"></textarea><div class="fe hidden" id="e-story"></div></div>
   </div>
   <div class="sec">
    <h2>Photos</h2>
@@ -1037,7 +1047,7 @@ body main.wrap #client-list{gap:16px}
  <div id="a-body"></div>
 </section>
 </main>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="toast" class="toast" data-ic="toast" role="status" aria-live="polite"></div>
 
 <footer><div class="wrap"><div class="footrow"><div class="brandblock"><img class="logo-f" src="assets/internova-logo.png" alt="InterNova"><p class="slogan"><b>Connecting</b> what is. <b>Creating</b> what's next.</p></div>
 <details class="tools" id="demo-tools"><summary>Demo tools</summary><div class="toolpanel">
@@ -1046,9 +1056,7 @@ body main.wrap #client-list{gap:16px}
 <div class="field"><span class="lbl">Sample photos for the form</span><div class="row btnrow">
 <button type="button" class="btn alt" data-test="sharp">Add sharp photo</button>
 <button type="button" class="btn alt" data-test="blur">Add blurred photo</button>
-<button type="button" class="btn alt" data-test="tiny">Add tiny photo</button></div></div>
-
-<div class="field"><button class="btn" id="reset" type="button">Reset data</button></div>
+<button type="button" class="btn alt" data-test="tiny">Add tiny photo</button><button class="btn alt" id="reset" type="button">Reset data</button></div></div>
 </div></details></div></div></footer>
 
 <script>
@@ -1079,7 +1087,7 @@ var LOREM={
 function mk(ref,name,email,title,story,date,status,photos,log){return {ref:ref,token:'seed-'+ref,name:name,email:email,title:title,story:story,submitted:date,status:status,photos:photos,log:log,flags:[],repeats:[]}}
 var IMG_ICON='<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="#007B80" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="#007B80"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="#007B80" stroke-width="1.8" stroke-linejoin="round"/></svg>';
 function thumbHtml(src,alt,w,h){var st='width:'+w+'px;height:'+h+'px';return '<span class="thumbwrap" style="'+st+'"><img class="thumb" src="'+esc(src)+'" alt="'+esc(alt)+'" style="'+st+'" onerror="this.parentNode.classList.add(\'missing\');this.remove()"><span class="ph-icon" aria-hidden="true">'+IMG_ICON+'</span></span>'}
-var PHOTO_FILES={'Crew members with children at the lifeboat station':'lifeboat-open-day-1.jpg','The cake stall just before it sold out':'lifeboat-open-day-2.jpg','Raffle draw at the open day':'lifeboat-open-day-raffle-1.jpg','Pupil pressing the new crossing button':'mill-lane-crossing-1.jpg','Fenced stretch near the fish stalls':'harbour-wall-1.jpg','Workers lifting the first stone':'harbour-wall-update-1.jpg'};
+var PHOTO_FILES={'Crew members with children at the lifeboat station':'lifeboat-open-day-1.jpg','The cake stall just before it sold out':'lifeboat-open-day-2.jpg','Raffle draw at the open day':'lifeboat-open-day-raffle-1.jpg','Fenced stretch near the fish stalls':'harbour-wall-1.jpg','Workers lifting the first stone':'harbour-wall-update-1.jpg'};
 function slotFor(cap){return 'assets/photos/'+(PHOTO_FILES[cap]||'missing.jpg')}
 function seed(){
  var pn=0,P=function(c,n,sc,conf){var none=/^no people$/i.test(n);return {thumb:slotFor(c),name:'photo.jpg',mime:'image/jpeg',width:2000,height:1333,sharpness:240,caption:c,names:n,people:none?'none':'agreed',consent:!none}};
@@ -1087,14 +1095,14 @@ function seed(){
  var sys=function(d){return {when:d,who:'System',from:'',to:'New'}};
  var acc=function(d,iss,from){return {when:d,who:'Maren Holt',from:from||'In review',to:'Accepted',note:'Accepted for '+iss}};
  var s=[
- mk('HP-202612-0001','Aoife Bell','aoife.bell@example.com','Lifeboat open day raises record funds',LOREM.lifeboat,'2026-12-01T09:12:00Z','Accepted',[P('Crew members with children at the lifeboat station','Aoife Bell, Hamish Orr, Tess Orr'),P('The cake stall just before it sold out','Priya Nair')],[sys('2026-12-01T09:12:00Z'),L('2026-12-03T14:30:00Z','New','In review'),acc('2026-12-05T10:05:00Z','January 2027 newsletter')]),
- mk('HP-202612-0002','Callum Reid','callum.reid@example.com','Open day at the lifeboat station raises record funds',LOREM.lifeboat.replace('on Saturday 28 November','at the weekend'),'2026-12-02T18:40:00Z','New',[P('Raffle draw at the open day','Callum Reid, Jo Fennimore')],[sys('2026-12-02T18:40:00Z')]),
- mk('HP-202612-0003','Jo Fennimore','jo.fennimore@example.com','A safe crossing for Mill Lane',LOREM.crossing,'2026-12-03T08:20:00Z','In review',[P('Pupil pressing the new crossing button','Isla Brandt, Mrs Tilda Marsh',30,true)],[sys('2026-12-03T08:20:00Z'),L('2026-12-06T11:15:00Z','New','In review')]),
+ mk('HP-202612-0001','Aoife Bell','aoife.bell@example.com','Lifeboat open day raises record funds',LOREM.lifeboat,'2026-12-01T09:12:00Z','Accepted',[P('Crew members with children at the lifeboat station','Six people (all agreed)'),P('The cake stall just before it sold out','Three people (all agreed)')],[sys('2026-12-01T09:12:00Z'),L('2026-12-03T14:30:00Z','New','In review'),acc('2026-12-05T10:05:00Z','January 2027 newsletter')]),
+ mk('HP-202612-0002','Callum Reid','callum.reid@example.com','Open day at the lifeboat station raises record funds',LOREM.lifeboat.replace('on Saturday 28 November','at the weekend'),'2026-12-02T18:40:00Z','New',[P('Raffle draw at the open day','Four people (all agreed)')],[sys('2026-12-02T18:40:00Z')]),
+ mk('HP-202612-0003','Jo Fennimore','jo.fennimore@example.com','A safe crossing for Mill Lane',LOREM.crossing,'2026-12-03T08:20:00Z','In review',[],[sys('2026-12-03T08:20:00Z'),L('2026-12-06T11:15:00Z','New','In review')]),
  mk('HP-202612-0004','Dev Okafor','dev.okafor@example.com','Tea morning at the allotments',LOREM.tea,'2026-12-07T08:10:00Z','Accepted',[],[sys('2026-12-07T08:10:00Z'),acc('2026-12-07T09:45:00Z','January 2027 newsletter','New')]),
  mk('HP-202612-0005','Isla Brandt','isla.brandt@example.com','Harbour Singers want new voices',LOREM.choir,'2026-12-05T12:30:00Z','Declined',[],[sys('2026-12-05T12:30:00Z'),{when:'2026-12-08T15:20:00Z',who:'Maren Holt',from:'New',to:'Declined',note:'Declined: We ran an article on the choir last month. Send us news after the next concert.'}]),
  mk('HP-202612-0006','Tomasz Wren','tomasz.wren@example.com','Charity swim: sign up now',LOREM.swim,'2026-12-07T19:10:00Z','New',[],[sys('2026-12-07T19:10:00Z')]),
- mk('HP-202612-0007','Hamish Orr','hamish.orr@example.com','Harbour wall repairs',LOREM.wall,'2026-12-08T07:55:00Z','In review',[P('Fenced stretch near the fish stalls','Hamish Orr',240)],[sys('2026-12-08T07:55:00Z'),L('2026-12-09T13:00:00Z','New','In review')]),
- mk('HP-202612-0008','Hamish Orr','hamish.orr@example.com','Update on harbour wall repairs',LOREM.wall.replace('started this week','is now under way'),'2026-12-10T08:30:00Z','New',[P('Workers lifting the first stone','No people',22,true)],[sys('2026-12-10T08:30:00Z')]),
+ mk('HP-202612-0007','Hamish Orr','hamish.orr@example.com','Harbour wall repairs',LOREM.wall,'2026-12-08T07:55:00Z','In review',[P('Fenced stretch near the fish stalls','One worker and passers-by (all agreed)',240)],[sys('2026-12-08T07:55:00Z'),L('2026-12-09T13:00:00Z','New','In review')]),
+ mk('HP-202612-0008','Hamish Orr','hamish.orr@example.com','Update on harbour wall repairs',LOREM.wall.replace('started this week','is now under way'),'2026-12-10T08:30:00Z','New',[P('Workers lifting the first stone','Four workers (all agreed)',22,true)],[sys('2026-12-10T08:30:00Z')]),
  mk('HP-202612-0009','Gwen Hale','gwen.hale@example.com','Plant swap at the church hall',LOREM.plant,'2026-12-09T10:00:00Z','Accepted',[],[sys('2026-12-09T10:00:00Z'),acc('2026-12-10T09:00:00Z','February 2027 newsletter','New')]),
  mk('HP-202611-0010','Ana Silva','ana.silva@example.com','Quiz night at the sailing club',LOREM.quiz,'2026-11-09T08:00:00Z','Accepted',[],[sys('2026-11-09T08:00:00Z'),acc('2026-11-10T09:00:00Z','December 2026 newsletter','New')]),
  mk('HP-202611-0011','Peter Vance','peter.vance@example.com','Late night at the quayside stalls',LOREM.late,'2026-11-16T10:00:00Z','Accepted',[],[sys('2026-11-16T10:00:00Z'),acc('2026-11-18T09:00:00Z','December 2026 newsletter','New')]),
@@ -1144,7 +1152,7 @@ function init(){
  var rl=new Date(),realIso=rl.getFullYear()+'-'+String(rl.getMonth()+1).padStart(2,'0')+'-'+String(rl.getDate()).padStart(2,'0'),qp=todayOv||(location.search.match(/[?&]today=(\d{4}-\d{2}-\d{2})/)||[])[1],tIso=qp||realIso,off=Math.round((Date.parse(tIso)-Date.parse(D.today))/86400000);
  if(tIso!==D.today){
   var MN=['January','February','March','April','May','June','July','August','September','October','November','December'],WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
-   po=new Date(Date.parse(tIso)+21*86400000),M=(po.getUTCFullYear()*12+po.getUTCMonth())-(2027*12),dd=0,
+   i1t=(function(){var q=new Date(Date.parse(tIso)+13*86400000);return q.getUTCFullYear()*12+q.getUTCMonth()+(q.getUTCDate()>2?1:0)})(),M=i1t-(2027*12),dd=0,
    monthShift=function(y,m,d){var t=y*12+m+M,ny=Math.floor(t/12),nm=((t%12)+12)%12,last=new Date(Date.UTC(ny,nm+1,0)).getUTCDate();return Date.UTC(ny,nm,Math.min(d,last))},
    shiftIso=function(s,noDay){var ms=monthShift(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))+(noDay?0:dd*86400000);return new Date(ms).toISOString().slice(0,10)+s.slice(10)},
    isIso=function(v){return /^\d{4}-\d{2}-\d{2}(T|$)/.test(v)&&v.length<=24},
@@ -1154,9 +1162,9 @@ function init(){
   var idmap={},pubs=D.issues.map(function(i){return [i.publishDate,i.publishedOn]});
   var origSubs={};subs.forEach(function(x){origSubs[x.ref]=x.submitted});walk(D);walk(subs);
   var addD=function(iso,n){return new Date(Date.parse(iso)+n*86400000).toISOString().slice(0,10)},I0=D.issues[0],I1=D.issues[1],I2=D.issues[2];
-  var td=new Date(Date.parse(tIso)),bm=td.getUTCFullYear()*12+td.getUTCMonth()-(td.getUTCDate()<3?1:0),p2=function(k){var t=bm+k;return new Date(Date.UTC(Math.floor(t/12),t%12,2)).toISOString().slice(0,10)};
-  I0.publishDate=p2(0);I0.publishedOn=I0.publishDate;I0.deadline=addD(I0.publishDate,-12);I0.approvalDue=workDayBefore(addD(I0.publishDate,-8));I0.approvedOn=workDayBefore(addD(I0.approvalDue,-1));
-  I1.publishDate=p2(1);var ap=addD(tIso,10);if(ap>=addD(I1.publishDate,-1))ap=addD(I1.publishDate,-1);I1.approvalDue=workDayBefore(ap);var dl=addD(tIso,6);if(dl>=I1.approvalDue)dl=addD(I1.approvalDue,-1);I1.deadline=dl;
+  var td=new Date(Date.parse(tIso)),bm=i1t-1,p2=function(k){var t=bm+k;return new Date(Date.UTC(Math.floor(t/12),t%12,2)).toISOString().slice(0,10)};
+  I0.publishDate=p2(0);I0.publishedOn=I0.publishDate;I0.deadline=addD(I0.publishDate,-12);I0.approvalDue=workDayBefore(addD(I0.publishDate,-8));I0.approvedOn=workDayBefore(addD(I0.approvalDue,-1));if(I0.publishDate>tIso){I0.state='Approved';delete I0.publishedOn;var tw=isWorkingDay(tIso)?tIso:workDayBefore(tIso);I0.approvedOn=(tw>I0.approvalDue?I0.approvalDue:tw<I0.deadline?I0.deadline:tw)}
+  I1.publishDate=p2(1);var ap=addD(tIso,10);if(ap>=addD(I1.publishDate,-1))ap=addD(I1.publishDate,-1);I1.approvalDue=workDayBefore(ap);var dl=addD(tIso,6);if(dl>=I1.approvalDue)dl=addD(I1.approvalDue,-1);I1.deadline=dl;if(I0.state==='Approved'){I1.state='Planned';I1.deadline=addD(I1.publishDate,-18);I1.approvalDue=workDayBefore(addD(I1.publishDate,-14))}
   I2.publishDate=p2(2);I2.deadline=addD(I2.publishDate,-18);I2.approvalDue=workDayBefore(addD(I2.publishDate,-14));
   var origDl={'dec-2026':'2026-11-20','jan-2027':'2026-12-18','feb-2027':'2027-01-15'},newDl={'dec-2026':I0.deadline,'jan-2027':I1.deadline,'feb-2027':I2.deadline},dayN=function(iso){return Math.round(Date.parse(iso.slice(0,10))/86400000)};
   subs.forEach(function(x){var oi=x.issueId||'jan-2027',offs=dayN(origSubs[x.ref])-dayN(origDl[oi]),want=addD(newDl[oi],offs);if(want>tIso)want=tIso;var cur=x.submitted.slice(0,10),dl2=dayN(want)-dayN(cur);if(!dl2)return;
@@ -1344,7 +1352,7 @@ function paintStyle(p,rep,msg){var box=$('#'+p.box);if(!box)return;var has=rep.t
  var b=$('#'+p.btn);if(b)b.classList.toggle('hidden',!rep.fixable);
  var m=$('#'+p.msg);if(m){m.textContent=msg||'';m.classList.toggle('hidden',!msg)}
  box.classList.toggle('hidden',!has&&!msg)}
-$('#sfix').addEventListener('click',function(){var r=HP.autoFix($('#f-story').value,S);$('#f-story').value=r.text;fixedText=r.text;fixMsg=r.message;updateAll()});
+$('#sfix').addEventListener('click',function(){var r=HP.autoFix($('#f-story').value,S);$('#f-story').value=r.text;fixedText=r.text;fixMsg=r.message;toast(r.message);updateAll()});
 function updateAll(){
  if($('#view-form').classList.contains('hidden'))return;
  var model=formModel(),r=HP.checkForm(model,S);
@@ -1420,15 +1428,16 @@ function renderMine(){
  if(mineMsg){toast(mineMsg);mineMsg=''}
  var l=HP.storiesOf(subs,CONTRIB.email),prog=l.filter(function(x){return HP.writerStatus(x,D.issues).group==='progress'}),fin=l.filter(function(x){return HP.writerStatus(x,D.issues).group==='finished'});
  function sec(title,list,empty){var key=title.toLowerCase(),op=grpOpenNow('mine',key,false)||list.some(function(x){return x.ref===mineOpen});return '<details class="igroup" data-grp="mine:'+key+'"'+(op?' open':'')+'><summary>'+title+' <span class="cnt">('+list.length+')</span></summary>'+(list.length?'<div class="listhead" aria-hidden="true"><span>Article and date sent</span><span>Status</span></div><div class="rowlist">'+list.map(mineRow).join('')+'</div>':'<p class="card">None.</p>')+'</details>'}
- $('#mine-body').innerHTML=(mineMsg?'<div class="sec"><p class="notebox okbox" role="status"><span aria-hidden="true">\u2713</span><span>'+esc(mineMsg)+'</span></p></div>':'')+
-  (l.length?'<div class="card needs"><p class="big">'+l.length+' '+(l.length===1?'article':'articles')+': '+prog.length+' current, '+fin.length+' past.</p></div>'+sec('Current',prog)+sec('Past',fin):'<div class="sec card"><p>You have not sent an article yet.</p><div class="nextrow"><button type="button" class="btn" data-view="form">Send an article</button></div></div>')}
+ $('#mine-body').innerHTML=''+
+  (l.length?'<div class="card needs"><p class="big">'+l.length+' '+(l.length===1?'article':'articles')+': '+prog.length+' current, '+fin.length+' past.'+(function(){var ch=l.filter(function(x){return x.status==='Changes requested'});return ch.length?' <button type="button" class="linkbtn hlbtn" data-mine-go="'+ch[0].ref+'">'+ch.length+' '+(ch.length===1?'article needs':'articles need')+' your changes.</button>':''})()+'</p></div>'+sec('Current',prog)+sec('Past',fin):'<div class="sec card"><p>You have not sent an article yet.</p><div class="nextrow"><button type="button" class="btn" data-view="form">Send an article</button></div></div>')}
 $('#view-mine').addEventListener('toggle',function(e){var d=e.target;if(!d.classList||!d.classList.contains('story-row'))return;if(d.open){mineOpen=d.dataset.ref;$$('#view-mine .story-row').forEach(function(o){if(o!==d)o.open=false})}else if(mineOpen===d.dataset.ref)mineOpen=null},true);
 $('#view-mine').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+ if(t.dataset.mineGo){mineOpen=t.dataset.mineGo;grpOpen['mine:current']=true;renderMine();var rw=document.querySelector('#view-mine .story-row[data-ref="'+mineOpen+'"]');if(rw){rw.scrollIntoView({block:'center'});var sm=rw.querySelector('summary');if(sm)sm.focus()}return}
  if(t.dataset.mineEdit){writerRef=t.dataset.mineEdit;writerDone=false;writerConfirm=false;wErr=null;show('writer');return}
  if(t.dataset.mineAgain){var s2=find(t.dataset.mineAgain),r2=HP.sendAgain(s2,s2.name,nowIso());mineOpen=null;mineMsg=r2.ok?'Sent again: \u201C'+s2.title+'\u201D.':'';recompute();renderMine();window.scrollTo(0,0);return}
  if(t.dataset.mineWithdraw){mineConfirm=t.dataset.mineWithdraw;mineOpen=mineConfirm;renderMine();return}
  if(t.dataset.mineNo){mineConfirm=null;renderMine();return}
- if(t.dataset.mineYes){var s=find(t.dataset.mineYes),r=HP.withdrawStory(s,s.name,nowIso());mineConfirm=null;mineOpen=null;mineMsg=r.ok?'Withdrawn from '+((s.issueId&&issById(s.issueId))||openIssue()).label+': \u201C'+s.title+'\u201D.':'';recompute();renderMine();window.scrollTo(0,0)}});
+ if(t.dataset.mineYes){grpOpen['mine:current']=undefined;grpOpen['mine:past']=undefined;var s=find(t.dataset.mineYes),r=HP.withdrawStory(s,s.name,nowIso());mineConfirm=null;mineOpen=null;mineMsg=r.ok?'Withdrawn from '+((s.issueId&&issById(s.issueId))||openIssue()).label+': \u201C'+s.title+'\u201D.':'';recompute();renderMine();window.scrollTo(0,0)}});
 
 /* ---------- team ---------- */
 function fmt(iso){var d=new Date(iso);return d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC'}
@@ -1456,7 +1465,7 @@ function pg(x){return HP.fmtPages(x)}
 var ICON={'New':'●','In review':'○','Changes requested':'✎','Approver changes':'✎','Approver to check':'○','Accepted':'✓','Declined':'✕','Withdrawn':'✕','Planned':'◇','Open':'●','Waiting for approval':'➜','Approved':'✓','Published':'✓','Waiting':'○'};
 var CLS={'New':'st-New','In review':'st-In','Changes requested':'st-Changes','Approver changes':'st-Changes','Approver to check':'st-In','Accepted':'st-Accepted','Declined':'st-Declined','Withdrawn':'st-Declined','Planned':'st-Info','Open':'st-New','Waiting for approval':'st-In','Approved':'st-Accepted','Published':'st-Published','Waiting':'st-In','Changes requested':'st-Changes'};
 function chip(kind,label){if(kind==='In review'&&!label)label='In review';return '<span class="chip pillgap '+(CLS[kind]||'st-Info')+'" data-ic="pill"><span aria-hidden="true">'+(ICON[kind]||'●')+'</span><span>'+esc(label||kind)+'</span></span>'}
-function storyChip(s){var l=HP.statusLabel(s,D.issues);if(l==='Accepted'&&s.clientAnswer&&s.clientAnswer.answer==='approved')l='Approved';if(l==='Published')return chip('Published','Published');return chip((l==='Changes requested'||l==='Approver changes'||l==='Approver to check')?l:s.status,l)}
+function storyChip(s){var l=HP.statusLabel(s,D.issues);if(l==='Accepted'&&s.clientAnswer&&s.clientAnswer.answer==='approved')l='Approved';if(l==='Accepted'){var is_=issById(s.issueId);if(is_&&is_.state==='Waiting for approval')return chip('Waiting for approval','Waiting for approval');if(is_&&is_.state==='Approved')return chip('Approved','Approved')}if(l==='Published')return chip('Published','Published');return chip((l==='Changes requested'||l==='Approver changes'||l==='Approver to check')?l:s.status,l)}
 function active(s){return s.status==='New'||s.status==='In review'}
 function inInbox(s){return active(s)||s.status==='Changes requested'||HP.heldByEditor(s)}
 var RANK={'Approver changes':0,'New':1,'In review':1,'Changes requested':2};
@@ -1466,7 +1475,7 @@ function storyForm(s){
  var iss=issById(s.issueId),d=decide[s.ref]=decide[s.ref]||{};
  if(HP.heldByEditor(s))return '';
  if(!HP.issueEditable(iss)){
-  return '<div class="decide storyform"><h3>Article details</h3><p class="meta">'+(iss?chip(iss.state,HP.issueStateLabel(iss)):'')+' '+esc(iss?iss.name:'')+' &middot; '+esc(s.category||'No category yet')+' &middot; '+HP.pagesText(HP.estimatePages(s))+'</p></div>'}
+  return '<div class="decide storyform"><h3>Article details</h3><p class="meta">'+esc(iss?iss.name:'')+' &middot; '+esc(s.category||'No category yet')+' &middot; '+HP.pagesText(HP.estimatePages(s))+'</p></div>'}
  var f=d.form||{issue:s.issueId,cat:s.category||'',pages:HP.fmtPages(HP.estimatePages(s))};
  var opts=editable();
  return '<div class="decide storyform" id="sd-'+s.ref+'"><h3>Article details</h3>'+
@@ -1482,7 +1491,7 @@ function noteForm(s,d){var m=d.mode,nf=NOTE[m];
 function decisionHtml(s){
  var d=decide[s.ref]||(decide[s.ref]={}),h='';
  if(HP.heldByEditor(s)){
-  h='<div class="decide"><h3>Your decision</h3><div class="btnrow"><button type="button" class="btn alt" data-ic-opens data-edittext="'+s.ref+'">Edit article</button><button type="button" class="btn" data-ic-opens data-sendback="'+s.ref+'">Send back to approver</button><button type="button" class="btn alt" data-ic-opens data-mode="pull-changes" data-ref="'+s.ref+'">Request changes</button></div>'+(d.mode&&d.mode!=='notrep'?noteForm(s,d):'')+'</div>';
+  h='<div class="decide"><h3>Your decision</h3><div class="btnrow"><button type="button" class="btn alt" data-ic-opens data-edittext="'+s.ref+'">Edit article</button><button type="button" class="btn alt" data-ic-opens data-sendback="'+s.ref+'">Send back to approver</button><button type="button" class="btn alt" data-ic-opens data-mode="pull-changes" data-ref="'+s.ref+'">Request changes</button></div>'+(d.mode&&d.mode!=='notrep'?noteForm(s,d):'')+'</div>';
  }else if(active(s)){
   var eds=editable(),cur=d.issue&&issById(d.issue)&&HP.issueEditable(issById(d.issue))?d.issue:(eds.filter(function(x){return x.state==='Open'})[0]||eds[0]||{}).id,is=issById(cur);
   h='<div class="decide"><h3>Your decision</h3>'+
@@ -1523,7 +1532,7 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  if(open){p.classList.remove('hidden');b.setAttribute('aria-pressed','true')}});
 function editCounts(title,story){var tl=HP.clean(title).length,w=HP.countWords(story),th=[HP.titleHint(title),HP.titleStyleHint(title,story,S)].filter(Boolean).join(' ');
  return {t:tl+' of '+HP.TITLE_MAX+' characters'+(tl>HP.TITLE_MAX?'. That is '+(tl-HP.TITLE_MAX)+' too many.':''),w:w+' words ('+S.minStoryWords+' to '+S.maxStoryWords+')'+(w>S.maxStoryWords?'. That is '+(w-S.maxStoryWords)+' too many.':w&&w<S.minStoryWords?'. Add '+(S.minStoryWords-w)+' more.':''),h:th?'Hint: '+th:''}}
-function styleBox(r,rp,msg){return '<div class="stylebox'+(rp.total||msg?'':' hidden')+'" id="esb-'+r+'"><p class="hint">Hints on capitals and punctuation</p><ul class="hintlist" id="esl-'+r+'">'+rp.hints.map(function(h){return '<li>'+esc(h)+'</li>'}).join('')+'</ul><p class="hint" id="esm-'+r+'">'+(rp.more?'and '+rp.more+' more':'')+'</p><div class="btnrow"><button type="button" class="btn alt sm'+(rp.fixable?'':' hidden')+'" id="esf-'+r+'" data-sfix="'+r+'">Fix these for me</button></div><p class="notebox okbox'+(msg?'':' hidden')+'" id="esx-'+r+'" role="status">'+esc(msg||'')+'</p></div>'}
+function styleBox(r,rp,msg){return '<div class="stylebox'+(rp.total||msg?'':' hidden')+'" id="esb-'+r+'"><p class="hint">Hints on capitals and punctuation</p><ul class="hintlist" id="esl-'+r+'">'+rp.hints.map(function(h){return '<li>'+esc(h)+'</li>'}).join('')+'</ul><p class="hint" id="esm-'+r+'">'+(rp.more?'and '+rp.more+' more':'')+'</p><div class="btnrow"><button type="button" class="btn alt sm'+(rp.fixable?'':' hidden')+'" id="esf-'+r+'" data-sfix="'+r+'">Fix these for me</button></div></div>'}
 function editForm(s,e){var r=s.ref,c=editCounts(e.title,e.story),rp=HP.styleReport(e.story,S);
  return '<form class="decide editform" data-editform="'+r+'" novalidate><h3>Edit article</h3><div class="field"><label for="et-t-'+r+'">Title</label><p class="hint" id="etc-'+r+'" aria-live="polite">'+c.t+'</p><p class="hint softhint'+(c.h?'':' hidden')+'" id="eth-'+r+'">'+esc(c.h)+'</p><input type="text" id="et-t-'+r+'" data-nochange="1" lang="en-GB" spellcheck="true" value="'+esc(e.title)+'"></div>'+
   '<div class="field"><label for="et-s-'+r+'">Article text</label><p class="hint" id="etw-'+r+'" aria-live="polite">'+c.w+'</p>'+styleBox(r,rp,e.fixMsg)+'<textarea id="et-s-'+r+'" lang="en-GB" spellcheck="true">'+esc(e.story)+'</textarea></div>'+
@@ -1537,12 +1546,12 @@ function rowHtml(s){
   var edit=s.status==='Accepted'&&HP.issueEditable(issById(s.issueId));
   return '<details class="story-row" data-ref="'+s.ref+'"'+(openRef===s.ref?' open':'')+'><summary><span class="t" title="'+esc(s.title)+'">'+esc(s.title)+'</span><span class="by">'+esc(s.name)+' &middot; '+(s.status==='Declined'||s.status==='Withdrawn'?s.status+' '+lastLogDate(s):'Sent '+short(s.submitted))+(s.status==='In review'&&s.reviewer?' &middot; Reviewer: '+esc(s.reviewer.name):'')+'</span>'+storyChip(s)+flag+'</summary><div class="inner">'+
   '<div class="oshead"><h3>'+esc(s.title)+'</h3></div><p class="meta osmeta"><span class="nw">'+s.ref+'</span> &middot; '+esc(s.category||'No category yet')+' &middot; sent '+short(s.submitted)+' &middot; <span title="'+esc(s.email)+'">'+esc(s.name)+'</span>'+(s.status==='In review'&&s.reviewer?' &middot; In review by '+(s.reviewer.name===me().name?'you':esc(s.reviewer.name)):'')+'</p>'+
-  (s.clientAnswer&&s.clientAnswer.answer==='change'?checkBox('Approver changes',esc(s.clientAnswer.who||'The approver')+' asked on '+short(s.clientAnswer.when)+': \u201C'+esc(s.clientAnswer.comment||'')+'\u201D'):'')+
+  (s.clientAnswer&&s.clientAnswer.answer==='change'?checkBox('Approver changes',esc(s.clientAnswer.who||'The approver')+' asked on '+short(s.clientAnswer.when)+': <span data-ic-content>\u201C'+esc(s.clientAnswer.comment||'')+'\u201D</span>',HP.heldByEditor(s)?'<span class="row" style="margin-top:12px"><button type="button" class="btn alt sm" data-ic-opens data-edittext="'+s.ref+'">Edit article</button></span>':''):'')+
   (s.repeats.length&&inInbox(s)?repeatBlock(s):'')+
   readerHtml(s,HP.hasRole(me().role,'Editor'))+photosHtml(s)+decisionHtml(s)+
   storyForm(s)+
   '<details class="logbox"><summary>History log</summary><table class="logt"><colgroup><col class="c-when"><col class="c-who"><col></colgroup><thead><tr><th scope="col">When (UTC)</th><th scope="col">Who</th><th scope="col">What happened</th></tr></thead><tbody>'+s.log.map(function(l){return '<tr><td data-l="When">'+fmts(l.when)+'</td><td data-l="Who">'+esc(l.who)+'</td><td data-l="What happened">'+(l.note?esc(l.note):l.from?l.from+' to '+l.to:'Received as '+l.to)+'</td></tr>'}).join('')+'</tbody></table></details></div></details>'}
-function mastDate(is){return is.state==='Published'?'Published '+dmy(is.publishedOn):'Publish '+dmy(is.publishDate)}
+function mastDate(is){return is.state==='Published'?'Published '+dmy(is.publishedOn):'Publishing '+dmy(is.publishDate)}
 function newsHtml(is){
  var l=HP.orderStories(subs,is.id,D.categories),h='<article class="np" data-ic="document" aria-label="Newsletter preview"><div class="np-mast"><p class="np-brand">The Harbour Post</p><h2 class="np-issue">'+esc(is.label||is.name)+'</h2><p class="np-date">'+mastDate(is)+'</p></div>';
  if(!l.length)return h+'<p class="np-empty">No articles yet.</p></article>';
@@ -1568,10 +1577,11 @@ function scopeCounts(l){var n={'New':0,'In review':0,'Approver changes':0};l.for
 function teamSummary(){var n=scopeCounts(inboxScope(true)),op=openIssue(),t=n['New']+n['In review']+n['Approver changes'],parts=[[n['New'],'new'],[n['In review'],'in review'],[n['Approver changes'],'with approver changes']].filter(function(x){return x[0]}).map(function(x){return x[0]+' '+x[1]});return t?t+' '+(t===1?'article':'articles')+' in the inbox for '+(op?op.label:'the next newsletter')+': '+parts.join(', ')+'.':'The inbox is empty for '+(op?op.label:'the next newsletter')+'.'}
 function teamSummaryHtml(){var t=teamSummary();return t.replace(/^(\d+)/,'<span data-ic-total>$1</span>')}
 function contribLine(){var n=HP.inboxCounts(subs).changes;return n?n+' '+(n===1?'article':'articles')+' with the contributor.':''}
-function pageLine(){var cur=D.issues.filter(function(i){return i.state==='Open'})[0]||D.issues.filter(function(i){return i.state!=='Published'})[0];if(!cur)return '';var sm=HP.issueSummary(cur,subs),nm=(cur.label||cur.name).replace(/ newsletter$/,''),gp=Math.max(0,sm.gap);return sm.acceptedCount+' '+(sm.acceptedCount===1?'article':'articles')+' accepted for '+esc(nm)+': '+fig('pages-planned-'+cur.id,HP.fmtPages(sm.planned))+' of '+HP.fmtPages(cur.pages)+' pages planned, '+fig('pages-to-fill-'+cur.id,HP.fmtPages(gp))+' '+(Math.max(0,sm.gap)===1?'page':'pages')+' to fill.'}
+function pageLine(){var cur=openIssue();if(!cur)return '';var sm=HP.issueSummary(cur,subs),nm=(cur.label||cur.name).replace(/ newsletter$/,''),gp=Math.max(0,sm.gap);return fig('articles-accepted-'+cur.id,String(sm.acceptedCount))+' '+(sm.acceptedCount===1?'article':'articles')+' accepted for '+esc(nm)+': '+fig('pages-planned-'+cur.id,HP.fmtPages(sm.planned))+' of '+HP.fmtPages(cur.pages)+' pages planned, '+fig('pages-to-fill-'+cur.id,HP.fmtPages(gp))+' '+(Math.max(0,sm.gap)===1?'page':'pages')+' to fill.'}
 function needsHtml(){
  var c0=scopeCounts(inboxScope(false)),c={newCount:c0['New'],inReview:c0['In review'],approverChanges:c0['Approver changes']},qv=$('#q').value,rp=$('#frep').checked,only=(qv?1:0)+(rp?1:0)+(fsv!=='all'?1:0)===1&&tabT==='inbox'&&curView==='team',sN=only&&fsv==='New',sO=only&&fsv==='In review',sC=only&&fsv==='Changes requested',sA=only&&fsv==='Approver changes';
- return '<div class="needtiles three">'+tileHtml(c.newCount,'New','','data-go="inbox-new"',c.newCount>0,sN)+tileHtml(c.inReview,'In review','','data-go="inbox-open"',c.inReview>0,sO)+tileHtml(c.approverChanges,'Approver changes','','data-go="inbox-appr"',c.approverChanges>0,sA)+'</div>'}
+ var fk=function(k,v){return v};
+ return '<div class="needtiles three">'+tileHtml(fk('inbox-new-',c.newCount),'New','','data-go="inbox-new"',c.newCount>0,sN)+tileHtml(fk('inbox-review-',c.inReview),'In review','','data-go="inbox-open"',c.inReview>0,sO)+tileHtml(c.approverChanges,'Approver changes','','data-go="inbox-appr"',c.approverChanges>0,sA)+'</div>'}
 function newsHtmlBlock(is){return '<div class="sec newsblock">'+newsActions(is)+newsHtml(is)+'</div>'}
 var GRIPSVG='<svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true" focusable="false"><g fill="#111D36"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="4" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="18" r="2"/></g></svg>';
 function peersOf(s,list){return list.filter(function(x){return (x.category||'')===(s.category||'')})}
@@ -1584,7 +1594,7 @@ function gripHtml(s,list){var o=menu&&menu.ref===s.ref,pe=peersOf(s,list),i=pe.i
  return h}
 var grpOpen={};
 function issYear(i){return String(i.publishDate||i.deadline).slice(0,4)}
-function issueGroups(){var cur=[],up=[],pub=[];D.issues.forEach(function(i){if(i.state==='Published')pub.push(i);else if(i.state==='Planned'||(i.state==='Approved'&&i.publishDate>D.today))up.push(i);else cur.push(i)});
+function issueGroups(){var cur=[],up=[],pub=[];D.issues.forEach(function(i){if(i.state==='Published')pub.push(i);else if(i.state==='Planned')up.push(i);else cur.push(i)});
  up.sort(function(a,b){return a.deadline<b.deadline?-1:a.deadline>b.deadline?1:0});pub.sort(function(a,b){var x=a.publishedOn||'',y=b.publishedOn||'';return x<y?1:x>y?-1:0});return {cur:cur,up:up,pub:pub}}
 function defIssue(){var g=issueGroups();return (g.cur[0]||g.up[0]||g.pub[0]||D.issues[0]).id}
 function grpOpenNow(scope,key,def){var k=scope+':'+key;return grpOpen[k]===undefined?def:grpOpen[k]}
@@ -1595,7 +1605,7 @@ document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.dataset&&d
 var nTab='cur',nOpen=null,nPubAll=false;
 var yf={nl:{a:'',b:''},adm:{a:'',b:''},dec:{a:'',b:''}};
 function itYear(x){return x.submitted?x.submitted.slice(0,4):issYear(x)}
-function allYears(sc){var y={};if(sc==='dec')subs.forEach(function(x){if(x.status==='Declined'||x.status==='Withdrawn')y[itYear(x)]=1});else D.issues.forEach(function(i){y[issYear(i)]=1});y[D.today.slice(0,4)]=1;return Object.keys(y).sort()}
+function allYears(sc){var y={};D.issues.forEach(function(i){y[issYear(i)]=1});if(sc==='dec')subs.forEach(function(x){if(x.status==='Declined'||x.status==='Withdrawn')y[itYear(x)]=1});y[D.today.slice(0,4)]=1;return Object.keys(y).sort()}
 function yfText(sc){var r=yfRange(sc);return r.a===r.b?String(r.a):r.a+' to '+r.b}
 function yfRange(sc){var yl=allYears(sc),f=yf[sc];return {a:f.a&&yl.indexOf(f.a)>=0?f.a:yl[0],b:f.b&&yl.indexOf(f.b)>=0?f.b:yl[yl.length-1]}}
 function yfFilter(sc,list){var r=yfRange(sc);return r.b<r.a?[]:list.filter(function(i){return itYear(i)>=r.a&&itYear(i)<=r.b})}
@@ -1603,7 +1613,7 @@ function yfHtml(sc){var yl=allYears(sc),r=yfRange(sc),o=function(v){return yl.ma
  return '<div class="sec"><div class="row filterrow"><div class="field"><label for="yfa-'+sc+'">From year</label><select id="yfa-'+sc+'" data-yf="a:'+sc+'">'+o(r.a)+'</select></div><div class="field"><label for="yfb-'+sc+'">To year</label><select id="yfb-'+sc+'" data-yf="b:'+sc+'" '+(r.b<r.a?'aria-invalid="true" ':'')+'>'+o(r.b)+'</select>'+(r.b<r.a?'<p class="err">The To year must be the same as or after the From year.</p>':'')+'</div></div></div>'}
 document.addEventListener('change',function(e){var d=e.target.dataset&&e.target.dataset.yf;if(!d)return;var q=d.split(':');yf[q[1]][q[0]]=e.target.value;nPubAll=false;if(q[1]==='adm')renderAdmin();else renderTeam()});
 function gotoIssue(id){issTab=id;var g=issueGroups();if(g.cur.some(function(i){return i.id===id})){nTab='cur';nOpen=null}else if(g.up.some(function(i){return i.id===id})){nTab='up';nOpen=id}else{nTab='pub';nOpen=id}}
-function dmShort(d){return dmy(d).replace(/ \d{4}$/,'')}
+function dmShort(d){return dmy(d)}
 function nlRows(list,pubs){return '<div class="nlist">'+list.map(function(i){return '<a href="#" class="nrow" data-nopen="'+i.id+'"><span class="nname"><strong>'+esc(i.name)+'</strong></span>'+chip(i.state,HP.issueStateLabel(i))+'<span class="meta">'+(pubs?'Published '+dmy(i.publishedOn):'Publish '+dmy(i.publishDate))+'</span></a>'}).join('')+'</div>'}
 function renderIssue(){
  if(copyMsg){toast(copyMsg);copyMsg=''}if(issOk){toast(issOk);issOk=''}if(ordMsg){toast(ordMsg);ordMsg=''}
@@ -1619,22 +1629,22 @@ function renderIssue(){
  if(nTab!=='cur'&&!(nTab==='up'&&is.state==='Published'))h+='<div class="sec"><button type="button" class="linkbtn" data-nback="1">Back to '+(nTab==='up'?'Upcoming':'Past')+'</button></div>';
  if(issErr&&issErr.blockers){var nb=HP.issueBlockers(is,subs);if(nb.length)issErr.blockers=nb;else issErr=''}
  var pub=is.state==='Published',err=issErr;
- var sm0=HP.issueSummary(is,subs),dts='Articles by '+dmShort(is.deadline)+' · Approve by '+dmShort(is.approvalDue)+' · '+(pub?'Published '+dmy(is.publishedOn):'Publish '+dmShort(is.publishDate)),facts=sm0.acceptedCount+' '+(sm0.acceptedCount===1?'article':'articles')+' '+(pub?'published':'accepted')+' · '+HP.pagesText(sm0.planned).replace(/ pages?$/,'')+' of '+HP.pagesText(is.pages);
- h+='<div class="sec"><div class="card issuebox"><div class="oshead"><h2>'+esc(is.name)+'</h2>'+chip(is.state,HP.issueStage(is,subs))+'</div><p class="osmeta">'+esc(dts)+'</p><p class="osmeta">'+esc(facts)+'</p>'+
-  ((is.state==='Open'||is.state==='Planned')&&dr.level!=='On track'?riskLine(dr):'')+(is.state==='Approved'&&pubConfirm!==is.id&&is.publishDate<=D.today?checkBox('Publish '+(is.label||is.name),'','<span class="row" style="margin-top:12px"><button type="button" class="btn sm" data-ic-opens data-publish="'+is.id+'">Publish</button></span>'):'')+(issOk?'<p class="notebox okbox" role="status"><span aria-hidden="true">\u2713</span><span>'+esc(issOk)+'</span></p>':'')+
-  (is.issueAnswer&&is.state==='Open'&&is.issueAnswer.answer==='change'?''+checkBox('Approver changes',esc(is.issueAnswer.who||'The approver')+' asked on '+short(is.issueAnswer.when)+': “'+esc(is.issueAnswer.comment)+'”')+'':'')+
+ var sm0=HP.issueSummary(is,subs),dts='Articles by '+dmShort(is.deadline)+' · Approve by '+dmShort(is.approvalDue)+' · '+(pub?'Published '+dmy(is.publishedOn):'Publish '+dmShort(is.publishDate)),facts=fig('articles-accepted-'+is.id,String(sm0.acceptedCount))+' '+(sm0.acceptedCount===1?'article':'articles')+' '+(pub?'published':'accepted')+' · '+fig('pages-planned-'+is.id,HP.fmtPages(sm0.planned))+' of '+HP.pagesText(is.pages);
+ h+='<div class="sec"><div class="card issuebox"><div class="oshead"><h2>'+esc(is.name)+'</h2>'+chip(is.state,HP.issueStage(is,subs))+'</div><p class="osmeta">'+esc(dts)+'</p><p class="osmeta">'+facts+'</p>'+
+  ((is.state==='Open'||is.state==='Planned')&&dr.level!=='On track'?riskLine(dr):'')+(is.state==='Approved'&&pubConfirm!==is.id?checkBox('Publish '+(is.label||is.name),is.publishDate>D.today?'Approved, publish '+dmy(is.publishDate)+'.':'Approved.','<span class="row" style="margin-top:12px"><button type="button" class="btn sm" data-ic-opens data-publish="'+is.id+'">Publish</button></span>'):'')+
+  (is.issueAnswer&&is.state==='Open'&&is.issueAnswer.answer==='change'?''+checkBox('Approver changes',esc(is.issueAnswer.who||'The approver')+' asked on '+short(is.issueAnswer.when)+': <span data-ic-content>“'+esc(is.issueAnswer.comment)+'”</span>','<span class="row" style="margin-top:12px"><button type="button" class="btn alt sm" data-ic-opens data-prev="'+is.id+'">'+(showPrev[is.id]?'Hide preview':'Preview newsletter')+'</button></span>')+'':'')+
   (is.state==='Waiting for approval'?(tbOpen===is.id?'<form class="askform" id="f-takeback" novalidate><div class="field"><label for="tb-reason">Why are you taking it back?</label><textarea id="tb-reason">'+esc(tbText)+'</textarea></div>'+(tbErr?fieldErr(tbErr,'tb-reason'):'')+'<div class="btnrow"><button type="submit" class="btn">Withdraw from approval</button><button type="button" class="btn alt" data-tb-cancel="1">Cancel</button></div></form>':'<div class="btnrow"><button type="button" class="btn alt" data-ic-opens data-tb="'+is.id+'">Withdraw from approval</button></div>'):'')+
   (is.takenBack&&is.state==='Open'?'<p class="notebox"><span aria-hidden="true">\u21A9</span><span>Withdrawn from approval by '+esc(is.takenBack.who)+' on '+short(is.takenBack.when)+': \u201C'+esc(is.takenBack.reason)+'\u201D</span></p>':'')+  '<div class="btnrow"><button type="button" class="btn alt" data-ic-opens data-prev="'+is.id+'" aria-expanded="'+(!!showPrev[is.id])+'">'+(showPrev[is.id]?'Hide preview':'Preview newsletter')+'</button>'+
   (is.state==='Open'?'<button type="button" class="btn" data-sendiss="'+is.id+'"'+(list.length?'':' disabled')+'>Send for approval</button>':'')+
-  (is.state==='Approved'&&pubConfirm!==is.id&&is.publishDate>D.today?'<button type="button" class="btn" data-ic-opens data-publish="'+is.id+'">Publish</button>':'')+'</div>'+
+  '</div>'+
   (is.state==='Open'&&!list.length?'<p class="hint">No accepted articles yet.</p>':'')+
   (err&&err.blockers?'<div class="errbox" role="alert"><p>'+esc(err.fix||err.message)+'</p><ul class="blockers">'+err.blockers.map(function(b){return '<li><span>“'+esc(b.title)+'”: '+esc(b.reason)+'</span> <button type="button" class="linkbtn" data-goto="'+b.ref+'">Open this article</button></li>'}).join('')+'</ul></div>':err?'<p class="err" role="alert">'+esc(err.fix||err.message)+'</p>':'')+
-  (pubConfirm===is.id&&is.state==='Approved'?'<div class="decide" id="pub-confirm" role="dialog" aria-label="Publish">'+checkBox('Publish '+(is.label||is.name))+'<div class="field"><label for="pub-date">Publish</label><input id="pub-date" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off" value="'+(pubText!==null?esc(pubText):toDmy(is.scheduled&&is.scheduled>=D.today?is.scheduled:D.today))+'"></div>'+(pubErr?fieldErr(pubErr,'pub-date'):'')+'<div class="btnrow"><button type="button" class="btn" data-pubgo="'+is.id+'">'+'Publish'+'</button><button type="button" class="btn alt" data-pubcancel="1">Cancel</button></div></div>':'')+
+  (pubConfirm===is.id&&is.state==='Approved'?'<div class="decide" id="pub-confirm" role="dialog" aria-label="Publish">'+checkBox('Publish '+(is.label||is.name),'','<div class="field"><label for="pub-date">Publish</label><input id="pub-date" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off" value="'+(pubText!==null?esc(pubText):toDmy(is.publishDate))+'"></div>'+(pubErr?fieldErr(pubErr,'pub-date'):'')+'<div class="btnrow"><button type="button" class="btn" data-pubgo="'+is.id+'">Publish</button><button type="button" class="btn alt" data-pubcancel="1">Cancel</button></div>')+'</div>':'')+
   '</div></div>';
  if(showPrev[is.id])h+=newsHtmlBlock(is);
  h+='<div class="sec"><h2>Articles by category</h2>';
  if(!list.length)h+='<p class="card">No articles accepted yet.</p>';
- else{var lockedO=!HP.issueEditable(is);  h+=ordMsg?'<p class="notebox okbox" role="status"><span aria-hidden="true">\u2713</span><span>'+esc(ordMsg)+'</span></p>':'<p class="sr" role="status"></p>';
+ else{var lockedO=!HP.issueEditable(is);  h+='<p class="sr" role="status"></p>';
   h+='<div class="listhead'+(lockedO?'':' hasgrip')+'" aria-hidden="true"><span>Article and byline</span><span>Status</span><span>Flag</span></div><div id="list-iss">';var last=null;
   list.forEach(function(s){var c=s.category||'No category yet';if(c!==last){h+='<h3 class="secname" data-cat="'+esc(s.category||'')+'">'+esc(c)+'</h3>';last=c}h+='<div class="drow" data-ref="'+s.ref+'">'+(lockedO?'':gripHtml(s,list))+'<div class="drow-main">'+rowHtml(s)+'</div></div>'});h+='</div>'}
  $('#issue-body').innerHTML=h+'</div>'}
@@ -1657,7 +1667,8 @@ function renderTeam(){
   $('#list').innerHTML=list.length?list.map(rowHtml).join(''):'<p class="card">None.</p>';
  }else if(tabT==='issues')renderIssue();
  else{var dec=yfFilter('dec',dec),wd=yfFilter('dec',subs.filter(function(x){return x.status==='Withdrawn'})),lh='<div class="listhead" aria-hidden="true"><span>Article and byline</span><span>Status</span><span>Flag</span></div>';
-  $('#declined-list').innerHTML=yfHtml('dec')+'<div class="card needs"><p class="big">'+dec.length+' '+(dec.length===1?'article':'articles')+' declined in '+yfText('dec')+(wd.length?', '+wd.length+' withdrawn':'')+'.'+(wd.length?' A withdrawn article can be sent again by its contributor.':'')+'</p></div>'+(dec.length?'<h2>Declined</h2>'+lh+'<div class="rowlist">'+dec.map(rowHtml).join('')+'</div>':'<p class="card">None.</p>')+(wd.length?'<h2>Withdrawn by the contributor</h2>'+lh+'<div class="rowlist">'+wd.map(rowHtml).join('')+'</div>':'')}
+  $('#declined-list').innerHTML=yfHtml('dec')+'<div class="card needs"><p class="big">'+dec.length+' '+(dec.length===1?'article':'articles')+' declined in '+yfText('dec')+(wd.length?', '+wd.length+' withdrawn':'')+'.'+'</p></div>'+(dec.length?'<h2>Declined</h2>'+lh+'<div class="rowlist">'+dec.map(rowHtml).join('')+'</div>':'<p class="card">None.</p>')+(wd.length?'<h2>Withdrawn by the contributor</h2>'+lh+'<div class="rowlist">'+wd.map(rowHtml).join('')+'</div>':'')}
+ if(tabT!=='inbox')$('#list').innerHTML='';if(tabT!=='declined')$('#declined-list').innerHTML='';
  applyFE();
 }
 $('#view-team').addEventListener('toggle',function(e){var d=e.target;if(!d.classList||!d.classList.contains('story-row')||!d.open)return;var s=find(d.dataset.ref),r=me().role;if(!s||!HP.hasRole(r,'Editor'))return;var res=HP.openForReview(s,me().name,nowIso());if(res.ok&&res.changed){openRef=s.ref;setTimeout(function(){recompute();renderTeam()},0)}},true);
@@ -1705,7 +1716,7 @@ $('#view-team').addEventListener('keydown',function(e){var g=e.target.closest&&e
 document.addEventListener('click',function(e){if(menu&&!e.target.closest('.gmenu,.grip')){menu=null;renderTeam()}});
 $('#view-team').addEventListener('click',function(e){var t=e.target.closest('button,a.nrow,a.hlbtn');if(!t||t.disabled)return;if(t.matches('a'))e.preventDefault();var me_=me().name,s;
  if(t.dataset.edittext){s=find(t.dataset.edittext);var d0=decide[s.ref]=decide[s.ref]||{};if(d0.edit){d0.edit=null;openRef=s.ref;renderTeam();return}d0.edit={title:s.title,story:s.story};d0.mode=null;d0.err=null;openRef=s.ref;renderTeam();var f0=$('#et-t-'+s.ref);if(f0)f0.focus();return}
- if(t.dataset.sfix){var rr=t.dataset.sfix,de0=(decide[rr]||{}).edit;if(de0){var fx=HP.autoFix(de0.story,S);de0.story=fx.text;de0.fixMsg=fx.message;$('#et-s-'+rr).value=fx.text;var c0=editCounts(de0.title,de0.story);$('#etw-'+rr).textContent=c0.w;paintStyle({box:'esb-'+rr,list:'esl-'+rr,more:'esm-'+rr,btn:'esf-'+rr,msg:'esx-'+rr},HP.styleReport(de0.story,S),de0.fixMsg)}return}
+ if(t.dataset.sfix){var rr=t.dataset.sfix,de0=(decide[rr]||{}).edit;if(de0){var fx=HP.autoFix(de0.story,S);de0.story=fx.text;de0.fixMsg=fx.message;toast(fx.message);$('#et-s-'+rr).value=fx.text;var c0=editCounts(de0.title,de0.story);$('#etw-'+rr).textContent=c0.w;paintStyle({box:'esb-'+rr,list:'esl-'+rr,more:'esm-'+rr,btn:'esf-'+rr,msg:'esx-'+rr},HP.styleReport(de0.story,S),de0.fixMsg)}return}
  if(t.dataset.editcancel){var d1=decide[t.dataset.editcancel];if(d1)d1.edit=null;openRef=t.dataset.editcancel;renderTeam();return}
  if(t.id==='fclear'||t.id==='fclear2'){fsv='all';$('#q').value='';$('#frep').checked=false;moved='';renderTeam();return}
  if(t.dataset.go){var g=t.dataset.go;moved='';if(g==='inbox-all'){tabT='inbox';fsv='all';$('#q').value='';$('#frep').checked=false;show('team');return}if(g.indexOf('news:')===0){gotoIssue(g.slice(5));show('newsletters')}else{tabT='inbox';fsv=g==='inbox-new'?'New':g==='inbox-open'?'In review':g==='inbox-chg'?'Changes requested':g==='inbox-appr'?'Approver changes':'all';$('#q').value='';$('#frep').checked=(g==='inbox-rep');show('team')}return}
@@ -1743,17 +1754,17 @@ if(t.dataset.grip){if(noClick)return;menu=menu&&menu.ref===t.dataset.grip?null:{
  if(t.dataset.tb){tbOpen=t.dataset.tb;tbText='';tbErr=null;renderTeam();var tr=$('#tb-reason');if(tr)tr.focus();return}
  if(t.dataset.tbCancel){tbOpen=null;tbErr=null;renderTeam();return}
  if(t.dataset.prev){showPrev[t.dataset.prev]=!showPrev[t.dataset.prev];copyMsg='';renderTeam();return}
- if(t.dataset.sendiss){var r3=HP.sendIssueForApproval(issById(t.dataset.sendiss),subs,me_,nowIso());issErr=r3.ok?'':r3;if(r3.ok)issOk='Waiting for approval: '+issById(t.dataset.sendiss).label+'.';renderTeam();return}
+ if(t.dataset.sendiss){var r3=HP.sendIssueForApproval(issById(t.dataset.sendiss),subs,me_,nowIso());issErr=r3.ok?'':r3;if(r3.ok)issOk='Sent for approval: '+issById(t.dataset.sendiss).label+'.';renderTeam();return}
  if(t.dataset.publish){pubConfirm=t.dataset.publish;pubErr=null;pubWarn=null;pubDate=null;pubText=null;renderTeam();var pd=$('#pub-date');if(pd)pd.focus();return}
  if(t.dataset.pubcancel){pubConfirm=null;pubErr=null;pubWarn=null;renderTeam();return}
- if(t.dataset.pubgo){pubText=$('#pub-date').value;var iso=parseDmy(pubText);pubDate=iso||null;if(iso&&iso>D.today){var fi=issById(t.dataset.pubgo);fi.publishDate=iso;fi.scheduled=iso;pubConfirm=null;pubErr=null;pubWarn=null;issOk='Publish set to '+dmy(iso)+'.';renderTeam();return}var r4=iso?HP.publishIssue(issById(t.dataset.pubgo),iso+'T12:00:00Z'):{ok:false,message:'The publish date is not a valid date.',fix:'Enter the publish date as a date.'};
-  if(r4.ok){var nx=HP.openNextIssue(D.issues);pubConfirm=null;pubErr=null;pubWarn=null;showPrev[t.dataset.pubgo]=true;issErr='';issOk='Published on '+dmy(iso)+'.'}else pubErr=r4;renderTeam();return}
+ var fi0;if(t.dataset.pubgo){pubText=$('#pub-date').value;var iso=parseDmy(pubText);pubDate=iso||null;if(iso&&iso>D.today){var fi=issById(t.dataset.pubgo);fi.publishDate=iso;fi.scheduled=iso;pubConfirm=null;pubErr=null;pubWarn=null;issOk='Publish date set: '+dmy(iso)+'.';renderTeam();return}var r4=iso?HP.publishIssue(issById(t.dataset.pubgo),iso+'T12:00:00Z'):{ok:false,message:'The publish date is not a valid date.',fix:'Enter the publish date as a date.'};
+  if(r4.ok){var nx=HP.openNextIssue(D.issues);pubConfirm=null;pubErr=null;pubWarn=null;showPrev[t.dataset.pubgo]=true;issErr='';issOk='Published: '+((fi0=issById(t.dataset.pubgo))&&(fi0.label||fi0.name).replace(/ newsletter$/,''))+'.'}else pubErr=r4;renderTeam();return}
  if(t.dataset.pdf){showPrev[t.dataset.pdf]=true;renderTeam();document.body.classList.add('printing-np');try{window.print()}catch(x){}setTimeout(function(){document.body.classList.remove('printing-np')},300);return}
  if(t.dataset.copyhtml){var html=emailHtml(issById(t.dataset.copyhtml));var done=function(){copyMsg='Copied.';renderTeam()},fail=function(){var ta2=document.createElement('textarea');ta2.value=html;document.body.appendChild(ta2);ta2.select();try{document.execCommand('copy');copyMsg='Copied.'}catch(x){copyMsg='Copy failed. Select the text and copy it manually.'}ta2.remove();renderTeam()};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(html).then(done,fail);else fail();return}
  if(t.dataset.writer){writerRef=t.dataset.writer;writerDone=false;writerConfirm=false;wErr=null;show('writer')}
 });
-$('#view-team').addEventListener('submit',function(e){e.preventDefault();if(e.target.dataset.editform){var rf=e.target.dataset.editform,s0=find(rf),dd=decide[rf],ed=dd.edit,re=HP.editStory(s0,issById(s0.issueId),{title:ed.title,story:ed.story},me().role,me().name,stampNow(),short(stampNow()),S);openRef=rf;if(re.ok){dd.edit=null;recompute()}else ed.err=re;renderTeam();if(re.ok)toast(re.message);if(!re.ok){var fe=$('#et-s-'+rf);if(fe)fe.focus()}return}if(e.target.id==='f-takeback'){var is2=issById(tbOpen),rb=HP.takeBackFromClient(is2,$('#tb-reason').value,me().name,nowIso());tbText=$('#tb-reason')?$('#tb-reason').value:'';if(rb.ok){tbOpen=null;tbErr=null;tbText='';issOk='Withdrawn from approval.'}else tbErr=rb;renderTeam();return}var ref=e.target.dataset.noteform;if(!ref)return;var s=find(ref),d=decide[ref],md=d.mode,pi=s.issueId;if(md==='notrep'){var oo=find(d.repRef),rn=HP.markNotRepeat(s,oo,d.text,me().name,nowIso());if(rn.ok)after(s,'\u201C'+s.title+'\u201D and \u201C'+(oo?oo.title:'')+'\u201D are not repeats.');else{d.nerr=rn;renderTeam()}return}
+$('#view-team').addEventListener('submit',function(e){e.preventDefault();if(e.target.dataset.editform){var rf=e.target.dataset.editform,s0=find(rf),dd=decide[rf],ed=dd.edit,re=HP.editStory(s0,issById(s0.issueId),{title:ed.title,story:ed.story},me().role,me().name,stampNow(),short(stampNow()),S);openRef=rf;if(re.ok){dd.edit=null;recompute()}else ed.err=re;renderTeam();if(re.ok)toast(re.message);if(!re.ok){var fe=$('#et-s-'+rf);if(fe)fe.focus()}return}if(e.target.id==='f-takeback'){var is2=issById(tbOpen),rb=HP.takeBackFromClient(is2,$('#tb-reason').value,me().name,nowIso());tbText=$('#tb-reason')?$('#tb-reason').value:'';if(rb.ok){tbOpen=null;tbErr=null;tbText='';issOk='Withdrawn from approval: '+(is2.label||is2.name).replace(/ newsletter$/,'')+'.'}else tbErr=rb;renderTeam();return}var ref=e.target.dataset.noteform;if(!ref)return;var s=find(ref),d=decide[ref],md=d.mode,pi=s.issueId;if(md==='notrep'){var oo=find(d.repRef),rn=HP.markNotRepeat(s,oo,d.text,me().name,nowIso());if(rn.ok)after(s,'\u201C'+s.title+'\u201D and \u201C'+(oo?oo.title:'')+'\u201D are not repeats.');else{d.nerr=rn;renderTeam()}return}
 if(md==='sendback'){var rs_=HP.sendBackToApprover(s,me().name,nowIso(),d.text);if(rs_.ok)after(s,'Sent back to the approver: \u201C'+s.title+'\u201D.');else{d.nerr=rs_;openRef=ref;renderTeam()}return}
  var r=md==='changes'?HP.askChanges(s,d.text,me().name,nowIso()):md==='decline'?HP.declineStory(s,d.text,me().name,nowIso()):HP.pullFromIssue(s,issById(s.issueId),md==='pull-inbox'?'inbox':'changes',d.text,me().name,nowIso());
  if(r.ok){var tq=': \u201C'+s.title+'\u201D.',pm=md==='changes'?'Changes requested'+tq:md==='decline'?'Declined'+tq:md==='pull-inbox'?'Removed from '+issName(pi)+tq:'Removed from '+issName(pi)+', changes requested'+tq;if(md.indexOf('pull')===0)issOk=pm;after(s,pm)}else{d.nerr=r;openRef=ref;renderTeam();var ta=$('#nt-'+ref);if(ta)ta.focus()}});
@@ -1805,13 +1816,13 @@ function tbl(cols,rows,cap){
  (rows.length?rows.map(tr).join(''):'<tr><td colspan="'+cols.length+'" data-nolabel="1">None.</td></tr>')+'</tbody></table>';
 }
 function plain(title,text){return '<div class="sec"><div class="card needs">'+(title?'<h2>'+title+'</h2>':'')+'<p class="big">'+text+'</p></div></div>'}
-function kpi(n,l,sub,attn){return '<div class="kpi" data-ic="tile"><div class="blk'+(attn?' attn':'')+'" data-ic-num>'+(attn?'<svg class="ico warn" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="#111D36" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="#111D36" stroke-width="2" stroke-linecap="round"/></svg>':'')+n+'</div><div class="lbl" data-ic-label>'+l+'</div>'+(sub?'<div class="ksub">'+sub+'</div>':'')+'</div>'}
+function kpi(n,l,sub,attn){return '<div class="kpi" data-ic="kpi"><div class="blk'+(attn?' attn':'')+'" data-ic-num>'+(attn?'<svg class="ico warn" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 3 2 21h20L12 3Z" fill="none" stroke="#111D36" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="#111D36" stroke-width="2" stroke-linecap="round"/></svg>':'')+n+'</div><div class="lbl" data-ic-label>'+l+'</div>'+(sub?'<div class="ksub">'+sub+'</div>':'')+'</div>'}
 function kpis(a){return '<div class="sec"><div class="kpis">'+a.join('')+'</div></div>'}
 function pill(st,label){return chip(st,label)}
 function n2(x){return HP.fmtPages(x)}
 function fig(k,t){return '<span data-ic-figure="'+k+'">'+t+'</span>'}
-function riskLine(dr){var ic=dr.level==='At risk'?'\u26A0':dr.level==='Watch'?'\u2691':'\u2713',canAct=HP.hasRole(me().role,'Editor'),w=esc(dr.why);return '<p class="riskline r-'+dr.level.replace(' ','')+'"><span aria-hidden="true">'+ic+'</span><span>'+(dr.level==='Watch'?'Check: ':dr.level==='At risk'?'Action needed: ':'')+(dr.level==='On track'?w:canAct?'<a href="#" class="linkbtn hlbtn" data-go="inbox-all">'+w+'</a>':w+' <span class="det">An editor can change this.</span>')+'</span></p>'}
-function riskPill(l){var ic=l==='At risk'?'⚠':l==='Watch'?'●':'✓';return '<span class="chip pillgap '+(l==='On track'?'st-Accepted':'st-In')+'" data-ic="pill"><span aria-hidden="true">'+ic+'</span><span>'+l+'</span></span>'}
+function riskLine(dr){var ic=dr.level==='At risk'?'\u26A0':dr.level==='Check'?'\u2691':'\u2713',canAct=HP.hasRole(me().role,'Editor'),w=esc(dr.why);return '<p class="riskline r-'+(dr.level==='At risk'?'Atrisk':dr.level==='On track'?'Ontrack':'Check')+'" data-ic="'+(dr.level==='At risk'?'action-needed':dr.level==='On track'?'info':'check')+'"><span aria-hidden="true">'+ic+'</span><span>'+(dr.level==='Check'?'Check: ':dr.level==='At risk'?'Action needed: ':'')+(dr.level==='On track'?w:canAct?'<a href="#" class="linkbtn hlbtn" data-go="inbox-all">'+w+'</a>':w+' <span class="det">An editor can change this.</span>')+'</span></p>'}
+function riskPill(l){var ic=l==='At risk'?'⚠':l==='Check'?'●':'✓';return '<span class="chip pillgap '+(l==='On track'?'st-Accepted':'st-In')+'" data-ic="pill"><span aria-hidden="true">'+ic+'</span><span>'+l+'</span></span>'}
 
 /* ---------- client ---------- */
 var askRef=null,askErr='',askText='';
@@ -1821,24 +1832,24 @@ var pubOpen=null;
 function renderClient(){
  FEQ=[];var is=clientIssue(),l=HP.clientView(subs,is.id,D.categories),can=HP.canAnswerClient(me().role),pr=HP.clientProgress(subs,is.id),st=is.state,live=st==='Open'||st==='Waiting for approval',sent=st==='Waiting for approval',ac=HP.approvalCheck(is,subs);
  $('#client-preview').innerHTML=can?'':'<div class="sec"><p class="previewbar" role="status"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3" fill="none" stroke="#111D36" stroke-width="2"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" fill="none" stroke="#111D36" stroke-width="2"/></svg> <strong>Previewing the approver view</strong></p></div>';
-var msg;
- if(st==='Waiting for approval')msg=esc(is.label)+': approve by '+dmy(is.approvalDue)+'.';
- else if(st==='Approved')msg=esc(is.label)+': approved'+(is.issueAnswer?' by '+esc(is.issueAnswer.who)+' on '+short(is.issueAnswer.when):'')+'. Publish '+dmy(is.publishDate)+'.';
- else if(st==='Published')msg=esc(is.label)+': published '+dmy(is.publishedOn)+'.';
+var msg,nT='<span data-ic-total>'+(pr.waiting+pr.change+pr.approved)+'</span> '+((pr.waiting+pr.change+pr.approved)===1?'article':'articles');
+ if(st==='Waiting for approval')msg=esc(is.label)+': '+nT+', approve by '+dmy(is.approvalDue)+'.';
+ else if(st==='Approved')msg=esc(is.label)+': '+nT+' approved'+(is.issueAnswer?' by '+esc(is.issueAnswer.who)+' on '+short(is.issueAnswer.when):'')+'. Publish '+dmy(is.publishDate)+'.';
+ else if(st==='Published')msg=esc(is.label)+': '+nT+' published '+dmy(is.publishedOn)+'.';
  else msg='None waiting for approval.'+(is.issueAnswer&&is.issueAnswer.answer==='change'?' Your changes went to the editor: \u201C'+esc(is.issueAnswer.comment)+'\u201D':'');
  $('#client-intro').innerHTML=plain(null,msg)+(sent?'<div class="sec"><div class="needtiles three">'+tileHtml(pr.waiting,'To approve','','data-cgo="waiting"',pr.waiting>0)+tileHtml(pr.change,'Approver changes','','data-cgo="change"',pr.change>0)+tileHtml(pr.approved,'Approved','','data-cgo="approved"',false)+'</div></div>':'');
  var ih='',cnt=l.length+' '+(l.length===1?'article':'articles');
  if(sent){
   var reason=!can?'Only the approver can approve.':ac.ok?'':(ac.reason?ac.reason.charAt(0).toUpperCase()+ac.reason.slice(1)+'.':'There are no articles yet.');
-  ih='<div class="sec approvebar">'+(askIssue&&can?'<form class="askform" id="f-issue-ask" novalidate><div class="field"><label for="ia-text">What should change in the whole newsletter?</label><textarea id="ia-text">'+esc(issueText)+'</textarea>'+'</div>'+(issueErr?fieldErr(issueErr,'ia-text'):'')+'<div class="btnrow"><button type="submit" class="btn">Request changes</button><button type="button" class="btn alt" data-iss-cancel="1">Cancel</button></div></form>':'<div class="btnrow"><button type="button" class="btn" data-iss-ok="1"'+(can&&ac.ok?'':' disabled')+'>Approve newsletter</button><button type="button" class="btn alt" data-ic-opens data-iss-ask="1"'+(can?'':' disabled')+'>Request changes</button>'+'</div>'+(reason?'<p class="notebox flagbox reason"><span aria-hidden="true">\u2691</span><span><b class="hl">'+(can&&ac.ok===false&&pr.waiting?'<button type="button" class="linkbtn hlbtn" data-cfirst="1">'+esc(reason)+'</button>':esc(reason))+'</b></span></p>':''))+'</div>';
+  ih='<div class="sec approvebar">'+(askIssue&&can?'<form class="askform" id="f-issue-ask" novalidate><div class="field"><label for="ia-text">What should change in the whole newsletter?</label><textarea id="ia-text">'+esc(issueText)+'</textarea>'+'</div>'+(issueErr?fieldErr(issueErr,'ia-text'):'')+'<div class="btnrow"><button type="submit" class="btn">Request changes</button><button type="button" class="btn alt" data-iss-cancel="1">Cancel</button></div></form>':'<div class="btnrow"><button type="button" class="btn" data-iss-ok="1"'+(can&&ac.ok?'':' disabled')+'>Approve newsletter</button><button type="button" class="btn alt" data-ic-opens data-iss-ask="1"'+(can?'':' disabled')+'>Request changes</button>'+'</div>'+(reason?'<p class="notebox flagbox reason"><span aria-hidden="true">\u2691</span><span><b class="hl">Check: '+(can&&ac.ok===false&&pr.waiting?'<button type="button" class="linkbtn hlbtn" data-cfirst="1">'+esc(reason)+'</button>':esc(reason))+'</b></span></p>':''))+'</div>';
  }
- if(!can||sent||st==='Approved'||st==='Published')ih+='<div class="sec"><details class="calm plainlink" id="np-details"'+(npOpen?' open':'')+'><summary>'+(st==='Open'||st==='Planned'?'Preview newsletter':'Preview newsletter')+'</summary>'+newsHtml(is)+'</details>'+(st==='Approved'||st==='Published'?'<p class="dlrow"><button type="button" class="linkbtn" data-cpdf="1">Download PDF</button></p>':'')+'</div>';
+ if(!can||sent||st==='Approved'||st==='Published')ih+='<div class="sec" id="np-details"><div class="btnrow"><button type="button" class="btn alt" data-ic-opens data-cprev="1" aria-expanded="'+(!!npOpen)+'">'+(npOpen?'Hide preview':'Preview newsletter')+'</button>'+(npOpen&&(st==='Approved'||st==='Published')?'<button type="button" class="btn alt" data-cpdf="1">Download PDF</button>':'')+'</div>'+(npOpen?newsHtml(is):'')+'</div>';
  var pubs=issueGroups().pub;
  ih+=pubs.length?'<div class="sec"><details class="igroup" id="pub-list"'+(pubOpen?' open':'')+'><summary>Past <span class="cnt">('+pubs.length+')</span></summary><div class="pubrows">'+pubs.map(function(i){return '<div class="pubrow"><span><strong>'+esc(i.name)+'</strong><br><span class="meta">Published on '+dmy(i.publishedOn)+'</span></span><button type="button" class="btn alt" data-ic-opens data-openpub="'+i.id+'" aria-expanded="'+(pubView===i.id)+'">'+(pubView===i.id?'Close':'Open')+'</button></div>'+(pubView===i.id?newsHtml(i):'')}).join('')+'</div></details></div>':'';
  $('#client-issue').innerHTML=ih;
  $('#client-list').innerHTML=sent?l.map(function(s){
   var ans=s.clientAnswer,foot,state=ans?ans.answer==='approved'?'approved':'change':'waiting';
-  if(ans){foot=(ans.answer==='change'?checkBox('Approver changes',esc(ans.who||'You')+' asked on '+short(ans.when)+': \u201C'+esc(ans.comment||'')+'\u201D'):'')+'<div class="btnrow"><button type="button" class="btn alt" data-undo="'+s.ref+'"'+(can?'':' disabled')+'>Change my answer</button></div>'+(can?'':'<p class="hint">Only the approver can change an answer.</p>')}
+  if(ans){foot=(ans.answer==='change'?checkBox('Approver changes',esc(ans.who||'You')+' asked on '+short(ans.when)+': <span data-ic-content>\u201C'+esc(ans.comment||'')+'\u201D</span>'):'')+'<div class="btnrow"><button type="button" class="btn alt" data-undo="'+s.ref+'"'+(can?'':' disabled')+'>Change my answer</button></div>'+(can?'':'<p class="hint">Only the approver can change an answer.</p>')}
   else if(askRef===s.ref&&can){foot='<form class="askform" data-askform="'+s.ref+'" novalidate><div class="field"><label for="ask-'+s.ref+'">What should change?</label><textarea id="ask-'+s.ref+'">'+esc(askText)+'</textarea>'+'</div>'+(askErr?fieldErr(askErr,'ask-'+s.ref):'')+'<div class="btnrow"><button type="submit" class="btn">Request changes</button><button type="button" class="btn alt" data-cancel="1">Cancel</button></div></form>'}
   else foot='<div class="btnrow"><button type="button" class="btn" data-ok="'+s.ref+'"'+(can?'':' disabled')+'>Approve</button><button type="button" class="btn alt" data-ask="'+s.ref+'"'+(can?'':' disabled')+'>Request changes</button>'+(can?'':'<span class="hint reason">Only the approver can approve.</span>')+'</div>';
   return '<details class="card crow" data-ans="'+state+'" data-cref="'+s.ref+'"'+(cRow[s.ref]||askRef===s.ref?' open':'')+'><summary><span class="crt"><strong>'+esc(s.title)+'</strong><span class="meta">'+esc(s.category||'No category')+'</span></span>'+(ans?ansPill(ans.answer):chip('In review','To approve'))+'</summary><div class="crbody"><p class="meta">By '+esc(s.name)+'</p><p class="story">'+esc(s.story)+'</p>'+(s.sentBack?'<p class="notebox" data-ic="info"><span aria-hidden="true">\u270E</span><span>'+esc(s.sentBack.who)+' changed this article'+(s.sentBack.note?': \u201C'+esc(s.sentBack.note)+'\u201D':'.')+'</span></p>':'')+(s.edited?'<p class="hint">Edited by the editor'+(s.editedOn?' on '+short(s.editedOn):'')+'.</p>':'')+'<div class="cphotos">'+s.photos.map(function(p){return '<figure class="cphoto"><span class="cimg"><img src="'+esc(p.thumb||'')+'" alt="'+esc(p.caption)+'" onerror="this.parentNode.classList.add(\'missing\');this.remove()"><span class="ph-icon" aria-hidden="true">'+IMG_ICON+'</span></span><figcaption><strong>'+esc(p.caption)+'</strong><span class="meta">Photo credit: '+esc(p.credit||'none given')+'</span><span class="meta">People: '+esc(p.names)+'</span></figcaption></figure>'}).join('')+'</div>'+foot+'</div></details>'}).join(''):'';
@@ -1848,10 +1859,11 @@ var cRow={};
 var npOpen=false,pubView=null;
 function clientAct(ref,fn){var x=subs.filter(function(q){return q.ref===ref})[0];if(!x||!HP.canAnswerClient(me().role))return;fn(x);cRow[ref]=false;renderClient()}
 $('#view-client').addEventListener('click',function(e){var sm=e.target.closest('details.crow>summary');if(!sm)return;var d=sm.parentNode;if(!d.open)$$('#client-list details.crow').forEach(function(o){if(o!==d&&o.open){o.open=false;cRow[o.dataset.cref]=false}})},true);
-$('#view-client').addEventListener('toggle',function(e){if(e.target.dataset&&e.target.dataset.cref)cRow[e.target.dataset.cref]=e.target.open;if(e.target.id==='np-details')npOpen=e.target.open;if(e.target.id==='pub-list')pubOpen=e.target.open},true);
+$('#view-client').addEventListener('toggle',function(e){if(e.target.dataset&&e.target.dataset.cref)cRow[e.target.dataset.cref]=e.target.open;if(e.target.id==='pub-list')pubOpen=e.target.open},true);
 $('#view-client').addEventListener('click',function(e){var t=e.target.closest('button');if(!t||t.disabled)return;var now=D.today+'T12:00:00Z',is=clientIssue();
  if(t.dataset.cfirst){var fr=$('#client-list details.crow[data-ans="waiting"]')||$('#client-list details.crow[data-ans="change"]');if(fr){fr.open=true;cRow[fr.dataset.cref]=true;fr.scrollIntoView({block:'start'})}return}
  if(t.dataset.issOk){if(HP.canAnswerClient(me().role)){var ra=HP.answerIssue(is,'approved','',me().name,now,subs);askIssue=false;renderClient();if(ra.ok)toast('Approved: '+is.label+'.')}return}
+ if(t.dataset.cprev){npOpen=!npOpen;renderClient();return}
  if(t.dataset.cpdf){npOpen=true;renderClient();document.body.classList.add('printnp');setTimeout(function(){window.print();document.body.classList.remove('printnp')},50);return}
  if(t.dataset.openpub){pubView=pubView===t.dataset.openpub?null:t.dataset.openpub;pubOpen=true;renderClient();return}
  if(t.dataset.issAsk){askIssue=true;issueErr=null;issueText='';renderClient();var ia=$('#ia-text');if(ia)ia.focus();return}
@@ -1875,11 +1887,11 @@ function curIssue(){return D.issues.filter(function(i){return i.id===rIssue})[0]
 function reportSubs(is){if(is.state==='Published')return subs.filter(function(x){return x.issueId===is.id});var op=openIssue();return subs.filter(function(x){return x.issueId===is.id||(!x.issueId&&op&&op.id===is.id)})}
 function peopleHtml(){
  var all=rIssue==='all',is=all?null:curIssue(),inP=all?(function(){var seen={},o=[];D.issues.filter(function(i){return issYear(i)>=rY1&&issYear(i)<=rY2}).forEach(function(i){reportSubs(i).forEach(function(x){if(!seen[x.ref]){seen[x.ref]=1;o.push(x)}})});return o})():reportSubs(is),m={},what=all?selName().replace('All newsletters, ','all newsletters, '):'the '+is.name;
- if(!inP.length)return plain(null,'No articles were submitted for '+what+'.');
+ if(!inP.length)return plain(null,'No articles were sent for '+what+'.');
  inP.forEach(function(x){var k=(x.email||x.name).toLowerCase(),r=m[k]||(m[k]={name:x.name,n:0,acc:0,dec:0,last:''});r.n++;if(x.status==='Accepted')r.acc++;if(x.status==='Declined')r.dec++;if(x.submitted>r.last)r.last=x.submitted});
  var wr=Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return b.acc-a.acc||b.n-a.n||(a.name<b.name?-1:1)}),t=wr[0];
- var tops=wr.filter(function(r){return r.acc===t.acc}),line=t.acc&&tops.length>1?'Most accepted: '+tops.length+' contributors with '+t.acc+' each.':t.acc?esc(t.name)+' had the most articles accepted for '+what+': '+t.acc+' of '+t.n+' submitted.':inP.length+' '+(inP.length===1?'article was':'articles were')+' submitted for '+what+'. None is accepted yet.';
- return plain(null,line)+'<div class="sec"><h2>Contributors</h2>'+tbl([{h:'Contributor'},{h:'Submitted',w:'c-nar',num:'c'},{h:'Accepted',w:'c-nar',num:'c'},{h:'Declined',w:'c-nar',num:'c'},{h:'Waiting',w:'c-nar',num:'c'},{h:'Last submitted',w:'c-med',num:'c'}],wr.map(function(r){return [esc(r.name),String(r.n),String(r.acc),String(r.dec),String(r.n-r.acc-r.dec),short(r.last)]}),'Contributors, most accepted first')+'</div>'}
+ var tops=wr.filter(function(r){return r.acc===t.acc}),line=t.acc&&tops.length>1?'Most accepted for '+what+': '+tops.length+' contributors with '+t.acc+' each.':t.acc?esc(t.name)+' had the most articles accepted for '+what+': '+t.acc+' of '+t.n+' sent.':inP.length+' '+(inP.length===1?'article was':'articles were')+' sent for '+what+'. None is accepted yet.';
+ return plain(null,line)+'<div class="sec"><h2>Contributors</h2>'+tbl([{h:'Contributor'},{h:'Sent',w:'c-nar',num:'c'},{h:'Accepted',w:'c-nar',num:'c'},{h:'Declined',w:'c-nar',num:'c'},{h:'Waiting',w:'c-nar',num:'c'},{h:'Last sent',w:'c-med',num:'c'}],wr.map(function(r){return [esc(r.name),String(r.n),String(r.acc),String(r.dec),String(r.n-r.acc-r.dec),short(r.last)]}),'Contributors, most accepted first')+'</div>'}
 function allHtml(list){
  var cols,rows,cap;
  var info=list.map(function(i){var rs=reportSubs(i),sm=HP.issueSummary(i,rs);return {i:i,rs:rs,sm:sm}});
@@ -1902,11 +1914,11 @@ function renderReports(){
  var mine=rs.filter(function(x){return x.issueId===is.id&&x.status==='Accepted'});
  if(rTab==='planning'){
   var sel=HP.orderStories(rs,is.id,D.categories);
-  h=plain(null,pubd&&!sm.gap&&!sm.over?'All '+HP.pagesText(is.pages)+' filled by '+sm.acceptedCount+' published '+(sm.acceptedCount===1?'article':'articles')+'.':sm.acceptedCount+' '+(pubd?'published':'accepted')+' '+(sm.acceptedCount===1?'article fills':'articles fill')+' '+HP.pagesText(sm.planned)+' of '+HP.pagesText(is.pages)+'. '+(sm.over?HP.pagesText(sm.over)+' over.':HP.pagesText(sm.gap)+(pubd?' to fill.':' to fill.')))+
-  kpis([kpi(fig('pages-planned-'+is.id,n2(sm.planned)),(pubd?'Pages planned':'Pages planned'),sm.acceptedCount+' '+(pubd?'published':'accepted')+' '+(sm.acceptedCount===1?'article':'articles')),kpi(n2(is.pages),'Pages in the newsletter',esc(is.name)),kpi(sm.over?n2(sm.over):fig('pages-to-fill-'+is.id,n2(Math.max(0,sm.gap))),sm.over?'Pages over':(pubd?'Pages to fill':'Pages to fill'),sm.over?'Over the space':(pubd?'In the published newsletter':'Not yet planned'),HP.deadlineRisk(is,rs,D.today).level==='At risk')])+'<div class="sec">'+tbl([{h:'Article'},{h:'Category',w:'c-med'},{h:'Pages',w:'c-nar',num:1}],sel.map(function(x){return [esc(x.title),esc(x.category||'Select a category'),n2(HP.estimatePages(x))]}).concat([['<strong>Total</strong>','','<strong>'+n2(sm.planned)+'</strong>']]),(pubd?'Published articles and pages used':'Accepted articles and planned pages'))+'</div>';
+  h=plain(null,esc(is.label||is.name)+': '+(pubd&&!sm.gap&&!sm.over?'All '+HP.pagesText(is.pages)+' filled by '+sm.acceptedCount+' published '+(sm.acceptedCount===1?'article':'articles')+'.':fig('articles-accepted-'+is.id,String(sm.acceptedCount))+' '+(pubd?'published':'accepted')+' '+(sm.acceptedCount===1?'article fills':'articles fill')+' '+HP.pagesText(sm.planned)+' of '+HP.pagesText(is.pages)+'. '+(sm.over?HP.pagesText(sm.over)+' over.':HP.pagesText(sm.gap)+(pubd?' to fill.':' to fill.'))))+
+  kpis([kpi(fig('pages-planned-'+is.id,n2(sm.planned)),(pubd?'Pages planned':'Pages planned'),sm.acceptedCount+' '+(pubd?'published':'accepted')+' '+(sm.acceptedCount===1?'article':'articles')),kpi(fig('pages-total-'+is.id,n2(is.pages)),'Pages in the newsletter',esc(is.name)),kpi(sm.over?fig('pages-over-'+is.id,n2(sm.over)):fig('pages-to-fill-'+is.id,n2(Math.max(0,sm.gap))),sm.over?'Pages over':(pubd?'Pages to fill':'Pages to fill'),sm.over?'Over the space':(pubd?'In the published newsletter':'Not yet planned'),HP.deadlineRisk(is,rs,D.today).level==='At risk')])+'<div class="sec">'+tbl([{h:'Article'},{h:'Category',w:'c-med'},{h:'Pages',w:'c-nar',num:1}],sel.map(function(x){return [esc(x.title),esc(x.category||'Select a category'),n2(HP.estimatePages(x))]}).concat([['<strong>Total</strong>','','<strong>'+n2(sm.planned)+'</strong>']]),(pubd?'Published articles and pages used':'Accepted articles and planned pages'))+'</div>';
  }else if(rTab==='status'){
   var ic=HP.inboxCounts(rs);
-  h=plain(null,pubd?mine.length+' published '+(mine.length===1?'article':'articles')+(rs.length>mine.length?' and '+(rs.length-mine.length)+' declined':'')+'.':statusLine(rs))+
+  h=plain(null,esc(is.label||is.name)+': '+(pubd?mine.length+' published '+(mine.length===1?'article':'articles')+(rs.length>mine.length?' and '+(rs.length-mine.length)+' declined':'')+'.':statusLine(rs)))+
   (mine.length?'<div class="sec"><h2>'+(pubd?'Published':'Accepted')+' articles by category</h2>'+tbl([{h:'Category'},{h:'Articles',w:'c-nar',num:'c'},{h:'Pages',w:'c-nar',num:'c'}],D.categories.map(function(c){var m=mine.filter(function(x){return x.category===c});return m.length?[esc(c),String(m.length),n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]:null}).filter(Boolean),'Articles by category')+'</div>':'')+
   '<div class="sec"><h2>Articles by status</h2>'+tbl([{h:'Status'},{h:'Articles',w:'c-nar',num:'c'},{h:pubd?'Pages planned':'Pages planned',w:'c-med',num:1}],['New','In review','Changes requested','Approver changes','Approver to check','Accepted','Declined','Withdrawn'].map(function(st){var m=rs.filter(function(x){return HP.effStatus(x)===st});return m.length?[pill(st==='Accepted'&&pubd?'Published':st,st==='Accepted'&&pubd?'Published':st),String(m.length),st==='Declined'?'-':n2(m.reduce(function(a,x){return a+HP.estimatePages(x)},0))]:null}).filter(Boolean),'Articles by status')+'</div>'+
   (function(){if(['Waiting for approval','Approved','Published'].indexOf(is.state)<0)return '';var pr=HP.clientProgress(rs,is.id);if(pubd){pr={approved:sm.acceptedCount,change:0,waiting:0}}var rr=[[pill('Approved','Approved'),pr.approved],[pill('Approver changes','Approver changes'),pr.change],[pill('Waiting','Waiting for approval'),pr.waiting]].filter(function(r){return r[1]>0}).map(function(r){return [r[0],String(r[1])]});return '<div class="sec"><h2>Approver answers on '+(pubd?'published':'accepted')+' articles</h2>'+tbl([{h:'Answer'},{h:'Articles',w:'c-nar',num:'c'}],rr,'Approver answers')+'</div>'})();
@@ -1914,7 +1926,7 @@ function renderReports(){
   if(is.state==='Published'||is.state==='Approved'){var apd=String((is.issueAnswer&&is.issueAnswer.when)||is.approvedOn||'').slice(0,10);h=plain(null,'Approved'+(apd?' on '+dmy(apd):'')+(pubd?' and published on '+dmy(is.publishedOn||is.publishDate):'')+'. No deadline risk.')}else{var dr=HP.deadlineRisk(is,rs,D.today),ad=Math.round((Date.parse(is.approvalDue)-Date.parse(D.today))/86400000),und=HP.inbox(rs).sort(function(a,b){return a.submitted<b.submitted?-1:1});
   h=plain(null,esc(is.name)+(dr.daysLeft>=0?' closes on '+dmy(is.deadline)+'. '+(dr.daysLeft===1?'1 day left.':dr.daysLeft+' days left.'):(ad>=0?' closed on '+dmy(is.deadline)+'. Approval is due on '+dmy(is.approvalDue)+', '+(ad===1?'1 day left.':ad+' days left.'):' approval was due on '+dmy(is.approvalDue)+'. Overdue by '+(-ad)+(ad===-1?' day.':' days.'))))+
   kpis([(dr.daysLeft>=0?kpi(String(dr.daysLeft),'Days left','Closes '+dmy(is.deadline)):(ad>=0?kpi(String(ad),'Days to approval','Due '+dmy(is.approvalDue)):kpi(String(-ad),'Days overdue','Approval was due '+dmy(is.approvalDue),true))),kpi(n2(sm.maybe),'Pages in waiting articles',statusLine(und).replace(/\.$/,'')),kpi(n2(sm.gap),'Pages to fill','Before any decision',dr.level==='At risk')])+
-  '<div class="sec"><h2>Articles still open</h2>'+tbl([{h:'Article'},{h:'Status',w:'c-pill'},{h:'Submitted',w:'c-med'}],und.map(function(x){return [esc(x.title),esc(HP.effStatus(x)),short(x.submitted)]}),'Articles still open, oldest first')+'</div>'}
+  '<div class="sec"><h2>Articles still open</h2>'+tbl([{h:'Article'},{h:'Status',w:'c-pill'},{h:'Sent',w:'c-med'}],und.map(function(x){return [esc(x.title),esc(HP.effStatus(x)),short(x.submitted)]}),'Articles still open, oldest first')+'</div>'}
  }
  return h}
  var er=$('#e-ryear');$('#r-y2').setAttribute('aria-invalid',rErr?'true':'false');
@@ -1945,7 +1957,7 @@ function snapForm(f){var m={};if(!f)return m;[].forEach.call(f.querySelectorAll(
 function applySnap(root,m){if(!root)return;Object.keys(m).forEach(function(k){var x=document.getElementById(k);if(!x){var i=k.indexOf('=');if(i>0){var nm=k.slice(0,i),v=k.slice(i+1);[].forEach.call(root.querySelectorAll('[name="'+nm+'"]'),function(y){if(y.value===v)y.checked=m[k]})}return}if(!root.contains(x))return;if(x.type==='checkbox'||x.type==='radio')x.checked=m[k];else x.value=m[k]})}
 function keepRender(root,fn){var sn=snapForm(root);fn();return sn}
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-errgo]');if(!a)return;e.preventDefault();var f=document.getElementById(a.dataset.errgo);if(f){var d=f.closest('details');if(d&&!d.open)d.open=true;f.scrollIntoView({block:'center'});f.focus()}});
-function okBox(msg){return msg?'<div class="sec"><p class="notebox okbox" role="status"><span aria-hidden="true">✓</span><span>'+esc(msg)+'</span></p></div>':''}
+function okBox(msg){return ''}
 function addBar(hint,label,key,open){return '<div class="sec adminbar"><div class="hint">'+(hint.charAt(0)==='<'?hint:esc(hint))+'</div><button type="button" class="btn'+(open?' alt':'')+'" data-add="'+key+'" aria-expanded="'+(open?'true':'false')+'">'+esc(label)+'</button></div>'}
 function dateField(id,label,v){return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" class="dateic" type="text" lang="en-GB" inputmode="numeric" autocomplete="off"'+(v?' value="'+v+'"':'')+'></div>'}
 function issueFields(p,i){return '<div class="editgrid">'+'<div class="field"><label for="'+p+'-name">Newsletter name</label><input id="'+p+'-name" type="text"'+(i?' value="'+esc(i.name)+'"':'')+'></div>'+dateField(p+'-dl','Articles by',i?toDmy(i.deadline):'')+dateField(p+'-ap','Approve by',i?toDmy(i.approvalDue):'')+dateField(p+'-pd','Publish',i?toDmy(i.publishDate):'')+'<div class="field"><label for="'+p+'-pg">Pages</label><input id="'+p+'-pg" type="number" min="1" max="100" step="1"'+(i?' value="'+i.pages+'"':'')+'></div></div>'}
@@ -1975,7 +1987,7 @@ function checkEditForm(k){
 function checksHtml(){
  var on=S.submissionsOpen,h='<div class="sec card swrow"><p class="swtxt"><strong>Accepting new articles: '+(on?'On':'Off')+'</strong></p>';
  if(!on)h+='<button type="button" class="btn" data-chkresume="1">Resume</button>';
- else if(cPause)h+='<span class="confirmrow"><span class="meta">Pause new articles</span><button type="button" class="btn sm nowrapbtn" data-chkpause-yes="1">Pause</button><button type="button" class="btn alt sm nowrapbtn" data-chkpause-no="1">Cancel</button></span>';
+ else if(cPause)h+='<div class="notebox flagbox" role="dialog" aria-label="Confirm"><span aria-hidden="true">\u2691</span><span><b class="hl">Check: Pause new articles</b><span class="row" style="margin-top:12px"><button type="button" class="btn sm" data-chkpause-yes="1">Pause</button><button type="button" class="btn alt sm" data-chkpause-no="1">Cancel</button></span></span></div>';
  else h+='<button type="button" class="btn alt" data-chkpause="1">Pause</button>';
  h+='</div><div class="sec">'+tbl([{h:'Check',w:'c-name'},{h:'Setting'},{h:'Actions',w:'c-act',nl:1}],checkRows().map(function(r){var op=cEdit===r.name,c=[esc(r.name),esc(r.set),'<button type="button" class="btn alt sm" data-chkedit="'+esc(r.name)+'" aria-expanded="'+op+'">Edit<span class="sr"> '+esc(r.name)+'</span></button>'];return op?{c:c,open:1,panel:checkEditForm(r.name)}:c}),'Checks')+'</div>';
  return h}
@@ -1993,7 +2005,7 @@ function renderAdmin(){
  if(aTab==='issues'){
   var mkRows=function(list){return list.map(function(i){var ed=HP.issueEditable(i),open=aOpen&&aOpen.tab==='issues'&&aOpen.id===i.id;
    var act=ed?'<button type="button" class="btn alt sm" data-edit="issues:'+i.id+'" aria-expanded="'+(open?'true':'false')+'">Edit<span class="sr"> '+esc(i.name)+'</span></button>':'';
-   var dm=function(d){return dmy(d).replace(/ \d{4}$/,'')},c=[esc(i.name)+'<span class="nldates">Articles by '+dm(i.deadline)+' \u00B7 Approve by '+dm(i.approvalDue)+' \u00B7 '+(i.state==='Published'?'Published '+dm(i.publishedOn):'Publish '+dm(i.publishDate))+' \u00B7 '+i.pages+' pages</span>',dmy(i.deadline),dmy(i.approvalDue),(i.state==='Published'?'Published '+dmy(i.publishedOn):'Publish '+dmy(i.publishDate)),String(i.pages),chip(i.state,HP.issueStateLabel(i)),act];
+   var dm=function(d){return dmy(d)},c=[esc(i.name)+'<span class="nldates">Articles by '+dm(i.deadline)+' \u00B7 Approve by '+dm(i.approvalDue)+' \u00B7 '+(i.state==='Published'?'Published '+dm(i.publishedOn):'Publish '+dm(i.publishDate))+' \u00B7 '+i.pages+' pages</span>',dmy(i.deadline),dmy(i.approvalDue),(i.state==='Published'?'Published '+dmy(i.publishedOn):'Publish '+dmy(i.publishDate)),String(i.pages),chip(i.state,HP.issueStateLabel(i)),act];
    return open?{c:c,open:1,panel:'<form class="editpanel" id="f-edit" novalidate><h3>Edit '+esc(i.name)+'</h3>'+errBox(aErr.edit||[],'ei')+issueFields('ei',i)+'<div class="btnrow"><button class="btn" type="submit">Save changes</button><button type="button" class="btn alt" data-editcancel="1">Cancel</button></div></form>'}:c})};
   h=okBox(aOk)+addBar('','Add a newsletter','issues',aAddOpen==='issues')+
   (aAddOpen==='issues'?'<form class="sec card addform" id="f-issue" novalidate><h2>Add a newsletter</h2>'+errBox(e,'i')+issueFields('i',null)+'<div class="btnrow"><button class="btn" type="submit">Add</button><button type="button" class="btn alt" data-addcancel="1">Cancel</button></div></form>':'')+
@@ -2069,7 +2081,7 @@ function renderUsers(){
  });
  var conf='';
  var roleHelp='<div class="sec"><details class="rolehelp"><summary><svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>What each role can do</summary><ul class="rolelist">'+HP.ROLE_TABLE.map(function(r){return '<li><strong>'+esc(r.role)+'</strong><span>'+esc(r.does)+'</span></li>'}).join('')+'</ul></details></div>';
- $('#u-body').innerHTML=roleHelp+plain(null,D.users.filter(function(u){return u.status!=='Removed'}).length+' people have access.')+(uMsg?'<div class="sec"><p class="notebox okbox" role="status"><span aria-hidden="true">✓</span><span>'+esc(uMsg)+'</span></p></div>':'')+(uTblErr&&!uEdit?'<div class="sec">'+errBox([uTblErr])+'</div>':'')+conf+
+ $('#u-body').innerHTML=roleHelp+plain(null,D.users.filter(function(u){return u.status!=='Removed'}).length+' people have access.')+(uTblErr&&!uEdit?'<div class="sec">'+errBox([uTblErr])+'</div>':'')+conf+
  addBar('','Add a user','invite',uAddOpen)+
  (uAddOpen?'<form class="sec card addform" id="f-invite" novalidate><h2>Add a user</h2>'+errBox(uErr,'u')+'<div class="editgrid"><div class="field"><label for="u-name">Name</label><input id="u-name" type="text"></div><div class="field"><label for="u-email">Email</label><input id="u-email" type="email"></div></div><fieldset class="field rolesf"><legend class="lbl">Roles</legend><div class="roles" id="u-roles" tabindex="-1">'+HP.ROLES.filter(function(r){return r!=='Contributor'}).map(function(r){return '<label class="chk"><input type="checkbox" name="irole" value="'+r+'"'+(uRoles.indexOf(r)>=0?' checked':'')+'> '+r+'</label>'}).join('')+'</div></fieldset><div class="btnrow"><button class="btn" type="submit">Send invite</button><button type="button" class="btn alt" data-uadd-cancel="1">Cancel</button></div></form>':'')+
  '<div class="sec">'+tbl([{h:'Name',w:'c-name'},{h:'Email',w:'c-email'},{h:'Roles',w:'c-role'},{h:'Status',w:'c-pill'},{h:'Last active',w:'c-last'},{h:'Actions',w:'c-act',nl:1}],rows,'Users')+'</div>';
@@ -2122,17 +2134,18 @@ new MutationObserver(function(){expRows()}).observe(document.body,{childList:tru
 /* markup for the shared rules check (MARKUP.md): says what each thing is, changes nothing on screen */
 function icSet(sel,v,root){[].forEach.call((root||document).querySelectorAll(sel),function(e){if(!e.getAttribute('data-ic'))e.setAttribute('data-ic',v)})}
 function icMark(){
+ icSet('.nrow','row');
  icSet('header nav [data-view],nav.main [data-view]','tab');
  icSet('#tabs .tab,.ntabs .tab,#r-tabs .tab,[data-rt],[data-ntab],[data-at],[data-usersub]','subtab');
  icSet('#teamsum,.card.needs','summary');
  [].forEach.call(document.querySelectorAll('.tile'),function(t){t.setAttribute('data-ic','tile');var b=t.querySelector('.blk'),l=t.querySelector('.lbl');if(b)b.setAttribute('data-ic-num','');if(l)l.setAttribute('data-ic-label','')});
  [].forEach.call(document.querySelectorAll('details.igroup'),function(d){d.setAttribute('data-ic','section');var c=d.querySelector(':scope>summary .cnt'),m=c&&c.textContent.match(/\d+/);if(m)d.setAttribute('data-count',m[0]);else if(!d.hasAttribute('data-count'))d.setAttribute('data-count',d.querySelectorAll('[data-ic="row"],[data-ic="item"]').length)});
  icSet('details.story-row,details.crow','row');
- icSet('.nrow,.pubrow,.crow:not(details),.issuebox,tbody tr:not(.panelrow)','item');
+ icSet('.pubrow,.crow:not(details),.issuebox,tbody tr:not(.panelrow)','item');
  icSet('.rowlist,#list,.nlist,.pubrows,.logt tbody','list');
- [].forEach.call(document.querySelectorAll('.notebox.flagbox,.riskline.r-Watch'),function(e){e.setAttribute('data-ic','check')});
- [].forEach.call(document.querySelectorAll('.riskline.r-AtRisk,.notebox.probbox'),function(e){e.setAttribute('data-ic','action-needed')});
- [].forEach.call(document.querySelectorAll('.notebox:not(.flagbox):not(.probbox),.riskline.r-OnTrack'),function(e){if(!e.getAttribute('data-ic'))e.setAttribute('data-ic','info')});
+ [].forEach.call(document.querySelectorAll('.notebox.flagbox,.riskline.r-Check'),function(e){e.setAttribute('data-ic','check')});
+ [].forEach.call(document.querySelectorAll('.riskline.r-Atrisk,.notebox.probbox'),function(e){e.setAttribute('data-ic','action-needed')});
+ [].forEach.call(document.querySelectorAll('.notebox:not(.flagbox):not(.probbox),.riskline.r-Ontrack'),function(e){if(!e.getAttribute('data-ic'))e.setAttribute('data-ic','info')});
  icSet('.chip','pill');
  icSet('form,.decide,.editpanel,.addform,.askform','form');
  [].forEach.call(document.querySelectorAll('[data-ic="form"] [data-ic="form"]'),function(f){var o=f.parentNode.closest('[data-ic="form"]');if(o&&o.tagName!=='FORM')o.removeAttribute('data-ic');else f.removeAttribute('data-ic')});
@@ -2141,7 +2154,7 @@ function icMark(){
  [].forEach.call(document.querySelectorAll('p.err[data-for]'),function(m){m.setAttribute('data-ic','field-error');m.setAttribute('data-ic-for',m.getAttribute('data-for'))});
  [].forEach.call(document.querySelectorAll('.btn:not(.alt),button[type=submit].btn'),function(b){if(!b.closest('.summary,.tools,#demo-tools'))b.setAttribute('data-ic','primary')});
  [].forEach.call(document.querySelectorAll('[data-add],[data-edit],[data-chkedit],[data-uedit],[data-edittext],[data-mode],[data-ask],[data-sendback]'),function(b){b.setAttribute('data-ic-opens','')});
- [].forEach.call(document.querySelectorAll('.story,.reader .story,.crbody .story,.np,#np-details,.t,.by,figcaption,textarea,.cphoto,.phlist .ph,.logt .note,.noteq,.crbody .meta'),function(e){e.setAttribute('data-ic-content','')});
+ [].forEach.call(document.querySelectorAll('.story,.reader .story,.crbody .story,.np,.t,.by,figcaption,textarea,.cphoto,.phlist .ph,.logt .note,.noteq,.crbody .meta'),function(e){e.setAttribute('data-ic-content','')});
 }
 new MutationObserver(function(){icMark()}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('toggle',function(){icMark()},true);

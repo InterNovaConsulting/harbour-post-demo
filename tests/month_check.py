@@ -53,7 +53,7 @@ def run(b,tag,vw,vh,touch):
     check('Sent again' in txt('#h-writer') and pg.locator('#writer-body [data-view=mine]').count()==1 and pg.locator('#writer-body [data-view=form]').count()==1,tag+': resend confirms and offers next actions'); shot('04-changes-sent')
     tap('#writer-body [data-view=mine]'); check('Received' in txt('#mine-body'),tag+': the resent article is now Received')
     # withdraw the story just sent
-    tap('#view-mine .story-row summary',0); tap('[data-mine-withdraw]'); check('Withdraw this article' in txt('#mine-body'),tag+': withdraw asks first'); shot('05-withdraw-confirm')
+    tap('#view-mine .story-row:has-text("Winter walk") summary'); tap('[data-mine-withdraw]'); check('Withdraw this article' in txt('#mine-body'),tag+': withdraw asks first'); shot('05-withdraw-confirm')
     tap('[data-mine-yes]'); check('Withdrawn from' in txt('#toast') and ' '.join(pg.locator('#mine-body details.igroup > summary').nth(1).text_content().split())=='Past (3)',tag+': withdrawn article moves to Past and the page says so')
     check(pg.locator('#view-mine .story-row[data-ref="HP-202612-0001"] [data-mine-withdraw]').count()==0,tag+': an accepted article cannot be withdrawn by the writer')
     # send the one that will go in the issue
@@ -61,7 +61,7 @@ def run(b,tag,vw,vh,touch):
     newref=txt('#thanks-ref')
     # --- editor
     sign('E'); tap('nav [data-view=team]'); check(pg.locator('nav [data-view=form]').is_hidden(),tag+': editor has no Send an article')
-    check(pg.locator('#list .story-row[data-ref="%s"]'%newref).count()==1 and pg.locator('#list .story-row:has-text("Knit and natter")').count()==0,tag+': Inbox holds the new article, and not the withdrawn one')
+    check(pg.locator('#list .story-row[data-ref="%s"]'%newref).count()==1 and pg.locator('#list .story-row:has-text("Winter walk")').count()==1 and pg.locator('#list .story-row:has-text("Knit and natter")').count()==1,tag+': Inbox holds the new article and the resent one, and not the withdrawn one')
     tap('#list .story-row[data-ref="%s"] summary'%newref); check('In review' in txt('#list .story-row[data-ref="%s"]'%newref),tag+': opening it marks it In review with no extra click')
     pg.select_option('#ds-%s'%newref,'Events'); pg.fill('#dp-%s'%newref,'1.5'); shot('06-accept-panel')
     tap('[data-accept="%s"]'%newref); check('Accepted for January 2027' in txt('#toast'),tag+': accept confirms in the Inbox')
@@ -105,12 +105,13 @@ def run(b,tag,vw,vh,touch):
     pg.evaluate("document.querySelectorAll('#client-list details.crow').forEach(d=>d.open=true)"); pg.wait_for_timeout(60)
     n=pg.locator('#client-list [data-ok]').count()
     for _ in range(n): tap('#client-list [data-ok]')
-    check(pg.locator('#client-intro .tile .blk').first.inner_text().strip()=='0' and pg.locator('[data-iss-ok]').is_enabled(),tag+': approver approves every article and Approve newsletter turns on'); tap('[data-iss-ok]'); check(': approved by' in txt('#client-intro') and pg.locator('#client-list details').count()==0 and 'Download PDF' in txt('#client-issue'),tag+': approver approves the newsletter and it locks'); shot('13-approved')
-    sign('E'); tap('nav [data-view=team]'); tap('nav [data-view=newsletters]'); tap('[data-ntab=up]'); tap('[data-nopen=jan-2027]'); tap('[data-publish]'); tap('[data-pubgo]'); pg.wait_for_timeout(150)
-    check('Published on 12 Dec 2026' in txt('#toast'),tag+': published'); shot('14-published')
+    check(pg.locator('#client-intro .tile .blk').first.inner_text().strip()=='0' and pg.locator('[data-iss-ok]').is_enabled(),tag+': approver approves every article and Approve newsletter turns on'); tap('[data-iss-ok]'); check(' approved by' in txt('#client-intro') and pg.locator('#client-list details').count()==0 and 'Preview newsletter' in txt('#client-issue'),tag+': approver approves the newsletter and it locks'); shot('13-approved')
+    sign('E'); tap('nav [data-view=team]'); tap('nav [data-view=newsletters]'); tap('[data-ntab=cur]'); tap('[data-publish]'); pg.fill('#pub-date','12 Dec 2026'); tap('[data-pubgo]'); pg.wait_for_timeout(150)
+    check('Published: January 2027.' in txt('#toast'),tag+': published'); shot('14-published')
     tap('[data-ntab=cur]'); check('February 2027 newsletter' in txt('#issue-body') and 'Open' in txt('#issue-body'),tag+': February now takes articles')
     # --- contributor sees it finish
     sign('C'); tap('nav [data-view=mine]'); mt=' '.join(pg.locator('#mine-body').text_content().split()); check('Published' in mt and 'Current (1)' in mt and 'Past (5)' in mt,tag+': the writer sees the article as Published, under Past'); shot('15-mine-end')
+    pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)"); pg.wait_for_timeout(60)
     tap('#mine-body .story-row[data-ref="HP-202612-0001"] summary'); check('Edited by Maren Holt' in txt('#mine-body .story-row[open]') and pg.locator('#mine-body .story-row[open] [data-chg=show]').count()==1,tag+': the writer sees the edited article and Show changes in My articles'); tap('#mine-body .story-row[open] [data-chg=show]'); check(pg.locator('#mine-body .story-row[open] .chgpanel:not(.hidden) ins').count()>=1,tag+': the writer can read what changed'); shot('14-my-stories-edited')
     # --- access by role
     sign('A'); check(pg.locator('nav [data-view]:visible').evaluate_all('e=>e.map(x=>x.dataset.view)')==['admin'],tag+': admin sees the Admin tab only, Maintain users is in the band')

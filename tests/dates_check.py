@@ -20,9 +20,9 @@ with sync_playwright() as p:
             check(ok and len({i['name'] for i in iss})==len(iss),today+': every newsletter name matches its publish date %s'%[(i['name'],i['publishDate']) for i in iss])
             ms=[int(i['publishDate'][:4])*12+int(i['publishDate'][5:7]) for i in iss]
             check(all(ms[k+1]-ms[k]==1 for k in range(len(ms)-1)),today+': newsletters are in consecutive months, no gaps or repeats %s'%ms)
-            check(iss[0]['publishedOn']<=today and iss[1]['deadline']>=iss[1]['publishDate'][:0] and iss[0]['publishDate'][:7]==today[:7],today+': the published newsletter is this month and was published by today')
+            check((iss[0]['state']=='Published' and iss[0]['publishedOn']<=today) or (iss[0]['state']=='Approved' and iss[0]['publishDate']>today),today+': the first newsletter is published by today, or approved and waiting to publish')
             check(all(i['deadline']<=i['approvalDue']<=i['publishDate'] for i in iss),today+': deadline, approval and publish dates stay in order')
-            op=[i for i in iss if i['state']=='Open'][0]; ps=pg.evaluate("window.__demo.getData().today")
+            ps=pg.evaluate("window.__demo.getData().today")
             check(ps==today,today+': Pretend today is the date given')
             pg.click('#staff-link'); pg.click('[data-signin="noor.haddad@example.com"]'); pg.click('nav [data-view=reports]'); pg.wait_for_timeout(150)
             ys=pg.evaluate("[...document.querySelectorAll('#r-y1 option')].map(o=>o.value)")

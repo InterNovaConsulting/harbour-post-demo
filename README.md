@@ -37,12 +37,12 @@ Sample people: Aoife Bell (Contributor), Maren Holt (Editor), Jonas Pike (Approv
 3. **Changes requested.** The contributor sees a Check box on My articles and chooses **Edit and send again**, or **Withdraw article**. A withdrawn article can be sent again by its contributor (**Send again**). It returns to the Inbox as New.
 4. **Newsletters, Current.** The editor puts accepted articles in order, checks the pages and chooses **Send for approval**. The Check line shows pages to fill and days left.
 5. **For approval.** The approver answers each article with **Approve** or **Request changes**, then chooses **Approve newsletter** or **Request changes** for the whole newsletter. When it is sent back, the editor sees a Check box saying who asked and why. When the editor sends one article back to the approver, it returns to the approver as To approve with the editor's note, and the other approved articles stay approved. Sending the newsletter for approval again never resets approved articles.
-6. **Publish.** An approved newsletter shows "Check: Publish January 2027" on Current. **Publish** asks for the publish date. The panel keeps what was typed after an error. A date in the future keeps the newsletter Approved under Upcoming until that date. Publishing moves it to Past.
+6. **Publish.** An approved newsletter shows "Check: Publish January 2027" on Current. **Publish** asks for the publish date. The panel keeps what was typed after an error. The panel starts with the planned publish date. An approved newsletter with a future publish date stays on Current as "Approved, publish 2 Jan 2027" with the Check until it is published; Upcoming holds only Planned newsletters. Publishing moves it to Past.
 7. **Download PDF** prints the newsletter only. **Copy as HTML** copies it with full image addresses and shows "Copied." as a toast.
 
-Article statuses: New, In review, Changes requested, Accepted, Declined, Withdrawn. The editor also sees Approver changes and Approver to check. Newsletter states: Planned, Open, Waiting for approval, Approved, Published.
+Article statuses: New, In review, Changes requested, Accepted, Declined, Withdrawn. The editor also sees Approver changes and Approver to check. The contributor sees Received, Changes requested, Accepted, Declined, Withdrawn and Published. The approver sees To approve, Approver changes and Approved. Newsletter states: Planned, Open, Waiting for approval, Approved, Published.
 
-Each newsletter has dates in this order: **Articles by**, **Approve by**, **Publish**, and a page budget. The sample newsletters are December 2026 (published), January 2027 (Open) and February 2027 (Planned). The sample dates follow today's date, and names follow the publish month.
+Each newsletter has dates in this order: **Articles by**, **Approve by**, **Publish**, and a page budget. The sample newsletters are December 2026 (published), January 2027 (Open) and February 2027 (Planned). The sample dates follow today's date, and names follow the publish month: when the next publish date is less than 13 days away, that newsletter is Approved and waiting to publish, and the one after it is Planned.
 
 ## Screens and labels
 
@@ -69,10 +69,9 @@ Maintain checks lists 10 checks: Required fields, Article length, File type, Pho
 
 ## Photo files
 
-Sample photos are in `assets/photos/` (the build copies `assets/` to `docs/assets/`). Every sample photo is at least 1600 x 1067 pixels and none shows a season or people who do not match the caption. Two sample articles have no photo. If a file is missing the page shows a neutral block.
+Sample photos are in `assets/photos/` (the build copies `assets/` to `docs/assets/`). Every sample photo is at least 1600 x 1067 pixels and none shows a season or people who do not match the caption. Some sample articles have no photo. If a file is missing the page shows a neutral block.
 
 - `lifeboat-open-day-1.jpg`, `lifeboat-open-day-2.jpg`, `lifeboat-open-day-raffle-1.jpg`
-- `mill-lane-crossing-1.jpg`
 - `harbour-wall-1.jpg`, `harbour-wall-update-1.jpg`
 
 ## The Apps Script version (`src/`)

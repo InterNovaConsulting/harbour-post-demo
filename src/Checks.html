@@ -702,14 +702,14 @@
   }
   function restoreUser(users, email) {
     var u = findUser(users, email); if (!u || u.status !== 'Removed') return { ok: false, message: 'No such user.', fix: '' };
-    u.status = 'Invited'; return { ok: true };
+    u.status = u.prevStatus || 'Active'; delete u.prevStatus; return { ok: true };
   }
   function removeUser(users, email, actorEmail) {
     var u = findUser(users, email);
     if (!u || u.status === 'Removed') return { ok: false, message: 'No such user.', fix: '' };
     if (clean(actorEmail).toLowerCase() === clean(email).toLowerCase()) return { ok: false, message: 'You cannot remove yourself.', fix: 'Ask another admin to remove you.' };
     var last = lastOfRole(users, u, []); if (last) return last;
-    u.status = 'Removed'; return { ok: true };
+    u.prevStatus = u.status; u.status = 'Removed'; return { ok: true };
   }
   // Signing in: only Active or Invited users. An invited user becomes Active.
   function signIn(users, email, nowIso) {
@@ -777,7 +777,7 @@
       declined: subs.filter(function (s) { return s.status === 'Declined'; }).length };
   }
   var RISK_RULE = 'On track: every page is filled. Check: some pages are still to fill, or the accepted articles are over the space. Action needed: fewer than 2 days are left, or the deadline has passed, and pages are still to fill.';
-  // One plain sentence about the deadline. level is On track, Watch or At risk.
+  // One plain sentence about the deadline. level is On track, Check or At risk.
   function deadlineRisk(issue, subs, todayIso) {
     var sm = issueSummary(issue, subs), days = daysBetween(todayIso, issue.deadline), level = 'On track', why;
     var one = Math.abs(sm.gap - 1) < 1e-9, empty = pagesText(sm.gap);
@@ -785,9 +785,9 @@
       level = 'At risk';
       why = empty + ' to fill and ' + (days < 0 ? 'the deadline has passed.' : days === 0 ? 'the deadline is today.' : 'only 1 day left.');
     } else if (sm.gap > 0) {
-      level = 'Watch'; why = empty + ' to fill, ' + days + ' days left.';
+      level = 'Check'; why = empty + ' to fill, ' + days + ' days left.';
     } else if (sm.over > 0) {
-      level = 'Watch'; why = 'Accepted articles are ' + pagesText(sm.over) + ' over the space.';
+      level = 'Check'; why = 'Accepted articles are ' + pagesText(sm.over) + ' over the space.';
     } else why = 'On track: all ' + fmtPages(sm.needed) + ' pages filled.';
     var same = Math.abs(sm.maybe - sm.gap) < 1e-9;
     var wn = sm.undecidedCount + ' waiting ' + (sm.undecidedCount === 1 ? 'article' : 'articles') + ' would use ' + pagesText(sm.maybe);

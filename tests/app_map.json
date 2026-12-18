@@ -1,1 +1,331 @@
-{"app": "Harbour Post", "locale": "en-GB", "page_query": "?today=2026-12-12", "roles": ["Contributor", "Editor", "Approver", "Admin", "Admin and Editor"], "before_signin": [{"click": "#staff-link"}], "after_signin": [], "ignore_requests": ["fonts\\.(googleapis|gstatic)\\.com"], "figures": ["pages-planned-jan-2027", "pages-to-fill-jan-2027"], "documents": ["Newsletters", "For approval"]}
+{
+ "app": "Harbour Post",
+ "locale": "en-GB",
+ "page_query": "?today=2026-12-12",
+ "roles": [
+  "Contributor",
+  "Editor",
+  "Approver",
+  "Admin",
+  "Admin and Editor"
+ ],
+ "before_signin": [
+  {
+   "click": "#staff-link"
+  }
+ ],
+ "after_signin": [],
+ "ignore_requests": [
+  "fonts\\.(googleapis|gstatic)\\.com"
+ ],
+ "figures": [
+  "pages-planned-jan-2027",
+  "pages-to-fill-jan-2027",
+  "articles-accepted-jan-2027"
+ ],
+ "documents": [
+  "Newsletters",
+  "For approval"
+ ],
+ "switch_role": [
+  {
+   "click": "#switch-role"
+  }
+ ],
+ "variants": [
+  "?today=2026-12-31",
+  "?today=2027-01-01",
+  "?today=2027-03-01",
+  "?today=2027-06-15"
+ ],
+ "flows": [
+  {
+   "name": "sent for approval",
+   "steps": [
+    {
+     "role": "Editor"
+    },
+    {
+     "tab": "Newsletters"
+    },
+    {
+     "click": "[data-sendiss]"
+    }
+   ],
+   "screens": [
+    "Newsletters"
+   ]
+  },
+  {
+   "name": "sent for approval, approver",
+   "steps": [
+    {
+     "role": "Editor"
+    },
+    {
+     "tab": "Newsletters"
+    },
+    {
+     "click": "[data-sendiss]"
+    },
+    {
+     "role": "Approver"
+    }
+   ],
+   "screens": [
+    "For approval"
+   ]
+  },
+  {
+   "name": "approver changes",
+   "steps": [
+    {
+     "role": "Editor"
+    },
+    {
+     "tab": "Newsletters"
+    },
+    {
+     "click": "[data-sendiss]"
+    },
+    {
+     "role": "Approver"
+    },
+    {
+     "tab": "For approval"
+    },
+    {
+     "click": "#client-list details.crow >> nth=0 >> summary"
+    },
+    {
+     "click": "#client-list details.crow[open] [data-ask]"
+    },
+    {
+     "fill": "#client-list details.crow[open] textarea",
+     "value": "Please change the date to Saturday."
+    },
+    {
+     "click": "#client-list details.crow[open] form button[type=submit]"
+    },
+    {
+     "role": "Editor"
+    }
+   ],
+   "screens": [
+    "Articles",
+    "Newsletters"
+   ]
+  },
+  {
+   "name": "send back to approver",
+   "steps": [
+    {
+     "role": "Editor"
+    },
+    {
+     "tab": "Newsletters"
+    },
+    {
+     "click": "[data-sendiss]"
+    },
+    {
+     "role": "Approver"
+    },
+    {
+     "tab": "For approval"
+    },
+    {
+     "click": "#client-list details.crow >> nth=0 >> summary"
+    },
+    {
+     "click": "#client-list details.crow[open] [data-ask]"
+    },
+    {
+     "fill": "#client-list details.crow[open] textarea",
+     "value": "Please change the date to Saturday."
+    },
+    {
+     "click": "#client-list details.crow[open] form button[type=submit]"
+    },
+    {
+     "role": "Editor"
+    },
+    {
+     "tab": "Articles"
+    },
+    {
+     "click": "#list .story-row >> nth=0 >> summary"
+    },
+    {
+     "click": ".story-row[open] [data-sendback]"
+    },
+    {
+     "fill": ".story-row[open] textarea",
+     "value": "Moved the date to Saturday 9 January."
+    },
+    {
+     "click": ".story-row[open] form.askform button[type=submit]"
+    },
+    {
+     "role": "Approver"
+    }
+   ],
+   "screens": [
+    "For approval"
+   ]
+  },
+  {
+   "name": "approved, future publish",
+   "steps": [
+    {
+     "role": "Editor"
+    },
+    {
+     "tab": "Newsletters"
+    },
+    {
+     "click": "[data-sendiss]"
+    },
+    {
+     "role": "Approver"
+    },
+    {
+     "tab": "For approval"
+    },
+    {
+     "eval": "for(let i=0;i<8;i++){const b=document.querySelector('#client-list [data-ok]:not([disabled])');if(!b)break;b.click()}"
+    },
+    {
+     "click": "[data-iss-ok]"
+    },
+    {
+     "role": "Editor"
+    },
+    {
+     "tab": "Newsletters"
+    }
+   ],
+   "screens": [
+    "Newsletters"
+   ]
+  },
+  {
+   "name": "published",
+   "steps": [
+    {
+     "role": "Editor"
+    },
+    {
+     "tab": "Newsletters"
+    },
+    {
+     "click": "[data-sendiss]"
+    },
+    {
+     "role": "Approver"
+    },
+    {
+     "tab": "For approval"
+    },
+    {
+     "eval": "for(let i=0;i<8;i++){const b=document.querySelector('#client-list [data-ok]:not([disabled])');if(!b)break;b.click()}"
+    },
+    {
+     "click": "[data-iss-ok]"
+    },
+    {
+     "role": "Editor"
+    },
+    {
+     "tab": "Newsletters"
+    },
+    {
+     "click": "[data-publish]"
+    },
+    {
+     "fill": "#pub-date",
+     "value": "12 Dec 2026"
+    },
+    {
+     "click": "[data-pubgo]"
+    }
+   ],
+   "screens": [
+    "Newsletters",
+    "Reports"
+   ]
+  },
+  {
+   "name": "withdrawn",
+   "steps": [
+    {
+     "role": "Contributor"
+    },
+    {
+     "tab": "My articles"
+    },
+    {
+     "eval": "document.querySelectorAll('#mine-body details').forEach(d=>d.open=true)"
+    },
+    {
+     "click": "[data-mine-withdraw] >> nth=0"
+    },
+    {
+     "click": "[data-mine-yes]"
+    }
+   ],
+   "screens": [
+    "My articles"
+   ]
+  },
+  {
+   "name": "paused",
+   "steps": [
+    {
+     "role": "Admin"
+    },
+    {
+     "tab": "Admin"
+    },
+    {
+     "subtab": "Maintain checks"
+    },
+    {
+     "click": "[data-chkpause]"
+    },
+    {
+     "click": "[data-chkpause-yes]"
+    }
+   ],
+   "screens": [
+    "Admin > Maintain checks"
+   ]
+  },
+  {
+   "name": "paused, form",
+   "steps": [
+    {
+     "role": "Admin"
+    },
+    {
+     "tab": "Admin"
+    },
+    {
+     "subtab": "Maintain checks"
+    },
+    {
+     "click": "[data-chkpause]"
+    },
+    {
+     "click": "[data-chkpause-yes]"
+    },
+    {
+     "role": "Contributor"
+    }
+   ],
+   "screens": [
+    "Send an article"
+   ]
+  }
+ ]
+}

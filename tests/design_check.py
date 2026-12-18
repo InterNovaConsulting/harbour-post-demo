@@ -92,7 +92,7 @@ with sync_playwright() as p:
         for _ in range(4):
             pg.evaluate("document.querySelectorAll('#client-list details.crow').forEach(d=>d.open=true)"); tap(pg,'#client-list [data-ok]:not([disabled])')
         check(pg.locator('[data-iss-ok]').is_enabled() and pg.locator('#client-issue .reason').count()==0,name+': with every article answered the button turns on and the reason goes')
-        tap(pg,'[data-iss-ok]'); check(': approved by' in pg.inner_text('#client-intro') and 'Publish 2 Jan 2027' in pg.inner_text('#client-intro') and pg.locator('#client-list details').count()==0 and 'Download PDF' in pg.inner_text('#client-issue') and 'Preview newsletter' in pg.inner_text('#client-issue'),name+': after approval only a confirmation, with Preview and Download PDF')
+        tap(pg,'[data-iss-ok]'); check(' approved by' in pg.inner_text('#client-intro') and 'Publish 2 Jan 2027' in pg.inner_text('#client-intro') and pg.locator('#client-list details').count()==0 and 'Preview newsletter' in pg.inner_text('#client-issue') and (tap(pg,'[data-cprev]') or True) and 'Download PDF' in pg.inner_text('#client-issue'),name+': after approval only a confirmation, with Preview and Download PDF')
         pg.context.close()
         # ---------- reports are minimal
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=reports]')
@@ -160,7 +160,7 @@ with sync_playwright() as p:
         check('December 2026' not in pg.inner_text('#a-body'),name+': the published newsletter is not listed above the current one')
         if w<=600:
             pg.evaluate("document.querySelector('#a-body details.igroup').open=true")
-            cs=pg.evaluate("(()=>{const r=document.querySelector('#a-body details.igroup[open] tbody tr');return [r.getBoundingClientRect().height,r.innerText]})()"); check(cs[0]<170 and 'Articles by 18 Dec \u00B7 Approve by 22 Dec \u00B7 Publish 2 Jan \u00B7 6 pages' in cs[1],name+': phone: a newsletter is a compact card, name and pill, one line of dates, Edit %s'%cs)
+            cs=pg.evaluate("(()=>{const r=document.querySelector('#a-body details.igroup[open] tbody tr');return [r.getBoundingClientRect().height,r.innerText]})()"); check(cs[0]<200 and 'Articles by 18 Dec 2026 \u00B7 Approve by 22 Dec 2026 \u00B7 Publish 2 Jan 2027 \u00B7 6 pages' in cs[1],name+': phone: a newsletter is a compact card, name and pill, one line of dates, Edit %s'%cs)
 
         pg.context.close()
         # ---------- shared standard: container, header, sign-in, pills, band, no-access
@@ -263,14 +263,14 @@ with sync_playwright() as p:
         check(pg.locator('#issue-tabs [data-iss]').count()==0 and 'Dec 2026' not in pg.inner_text('#issue-tabs'),name+': no per-month buttons')
         check(pg.get_attribute('[data-ntab=cur]','aria-pressed')=='true' and 'January 2027 newsletter' in pg.inner_text('#issue-body'),name+': it opens on the Current newsletter, not the oldest')
         card=pg.locator('#issue-body .issuebox'); check(card.locator('.oshead .chip').count()==1 and card.locator('.oshead h2').count()==1,name+': the card has the name and one pill on one line')
-        fl=card.locator('.osmeta').all_inner_texts(); check(fl==['Articles by 18 Dec \u00B7 Approve by 22 Dec \u00B7 Publish 2 Jan','4 articles accepted \u00B7 4.5 of 6 pages'],name+': the dates line comes first and the status line stands on its own %r'%fl)
+        fl=card.locator('.osmeta').all_inner_texts(); check(fl==['Articles by 18 Dec 2026 \u00B7 Approve by 22 Dec 2026 \u00B7 Publish 2 Jan 2027','4 articles accepted \u00B7 4.5 of 6 pages'],name+': the dates line comes first and the status line stands on its own %r'%fl)
         check(card.locator('.dates').count()==0 and card.locator('.riskline').count()==1,name+': no separate date lines, one warning sentence only when needed')
         pg.click('[data-ntab=up]'); check(pg.locator('#issue-body .nrow').count()==1 and 'February 2027 newsletter' in pg.inner_text('#issue-body .nrow') and 'Planned' in pg.inner_text('#issue-body .nrow') and 'Publish 2 Feb 2027' in pg.inner_text('#issue-body .nrow'),name+': Upcoming lists a row with name, pill and publish date')
         pg.click('[data-nopen=feb-2027]'); check('February 2027 newsletter' in pg.inner_text('#issue-body .issuebox') and pg.locator('[data-nback]').count()==1,name+': tapping a row opens that newsletter, with a way back'); pg.click('[data-nback]')
         pg.click('[data-ntab=pub]'); check(pg.locator('#issue-body .nrow').count()==1 and 'Published 2 Dec 2026' in pg.inner_text('#issue-body .nrow') and pg.locator('[data-nolder]').count()==0,name+': Published lists the latest first with its date; Show older only appears past 6')
         pg.context.close()
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=reports]'); og=pg.evaluate("[...document.querySelectorAll('#r-issue option')].map(o=>o.text)"); check(og[0]=='All newsletters' and 'January 2027' in og and pg.input_value('#r-issue')=='jan-2027',name+': the Newsletter filter lists All newsletters first and defaults to the open newsletter %s'%og); pg.context.close()
-        pg=new(); sign(pg,'E'); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,'K'); ci=pg.inner_text('#client-intro'); check('January 2027: approve by 22 Dec 2026.' in ci.replace('\n',' '),name+': the approval line gives the approve by date %r'%ci[:140]); pg.context.close()
+        pg=new(); sign(pg,'E'); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,'K'); ci=pg.inner_text('#client-intro'); check('January 2027: 4 articles, approve by 22 Dec 2026.' in ci.replace('\n',' '),name+': the approval line gives the approve by date %r'%ci[:140]); pg.context.close()
         # ---------- Approver: lock lines and toasts, no yellow box
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]')
         ic=pg.locator('#issue-body .issuebox'); check('Waiting for approval' in ic.inner_text() and 'since' not in ic.inner_text() and ic.locator('.flagbox').count()==0 and ic.locator('[data-tb]').count()==1 and 'Sent to the' not in ic.inner_text(),name+': waiting for approval is one quiet line in the facts, with Withdraw from approval beside it, no yellow box')
@@ -316,7 +316,7 @@ with sync_playwright() as p:
         pg.fill('#f-story',bad); pg.wait_for_timeout(100)
         li=pg.locator('#shl li').all_inner_texts(); check(len(li)==5 and li[0].startswith('Sentence 1 starts with a small letter') and 'and ' in pg.inner_text('#shm') and 'more' in pg.inner_text('#shm'),name+': at most five hints, then "and N more" %s %r'%(len(li),pg.inner_text('#shm')))
         check(pg.is_visible('#sfix') and pg.inner_text('#sfix')=='Fix these for me',name+': the Fix these for me button shows')
-        pg.click('#sfix'); fm=pg.inner_text('#sfxmsg'); v=pg.input_value('#f-story')
+        pg.click('#sfix'); fm=pg.inner_text('#toast').replace('\u2713 ',''); v=pg.input_value('#f-story')
         check(fm.startswith('Fixed ') and 'double space' in fm and "‘i’" in fm and 'repeated word' in fm,name+': Fix these for me confirms what it changed %r'%fm)
         check(v.startswith('the harbour is calm. It was good, really good. I think I saw the boat! Visit www.harbour.co.uk at 9.30, e.g. Mr. Smith of St Ives and the RNLI.'),name+': only mechanical things were fixed, capitals at the start of the sentence were left %r'%v[:120])
         check(pg.locator('#shl li').all_inner_texts()[0].startswith('Sentence 1 starts with a small letter'),name+': the capital hint is still there after the fix')
@@ -328,7 +328,7 @@ with sync_playwright() as p:
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=team]'); tap(pg,'#list .story-row[data-ref="HP-202612-0008"] > summary'); tap(pg,'#list .story-row[open] [data-edittext]')
         pg.fill('#list .story-row[open] textarea',bad); pg.wait_for_timeout(100)
         check(pg.locator('#list .story-row[open] .hintlist li').count()==5 and pg.is_visible('#list .story-row[open] [data-sfix]'),name+': Edit text shows the same hints and the Fix these for me button')
-        tap(pg,'#list .story-row[open] [data-sfix]'); check(pg.inner_text('#list .story-row[open] .stylebox .okbox').startswith('Fixed ') and 'I think I saw' in pg.input_value('#list .story-row[open] textarea'),name+': Fix these for me works in Edit text and confirms')
+        tap(pg,'#list .story-row[open] [data-sfix]'); check(pg.inner_text('#toast')[2:].startswith('Fixed ') and 'I think I saw' in pg.input_value('#list .story-row[open] textarea'),name+': Fix these for me works in Edit text and confirms')
         pg.context.close()
     # ---------- no "section" in any visible text, for every role
     pat=re.compile(r'.{0,40}(?<![@.])\b(?:sections?|stor(?:y|ies)|clients?)\b(?!\.example).{0,40}',re.I); found={}

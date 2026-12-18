@@ -97,7 +97,7 @@ def test_approval_flow(b):
     pg = open_page(b)
     sign(pg, 'Editor'); nav(pg, 'newsletters')
     pg.click('[data-sendiss]'); pg.wait_for_timeout(200)
-    check('Waiting for approval' in toast(pg), 'Send for approval shows a toast %r' % toast(pg))
+    check('Sent for approval: January 2027.' in toast(pg), 'Send for approval shows a toast %r' % toast(pg))
     sign(pg, 'Approver'); pg.wait_for_timeout(200)
     refs = pg.evaluate("[...document.querySelectorAll('#client-list details.crow')].map(e=>e.dataset.cref)")
     check(len(refs) == 4, 'the approver sees the four articles')
@@ -146,28 +146,64 @@ def approved_jan(pg):
 def test_publish(b):
     pg = open_page(b); approved_jan(pg)
     sign(pg, 'Editor'); nav(pg, 'newsletters')
-    pg.click('#view-team .tabs .tab:has-text("Upcoming")'); pg.click('text=January 2027 newsletter'); pg.click('[data-publish]')
-    check('Check: Publish January 2027' in pg.inner_text('#pub-confirm') and 'future' not in pg.inner_text('#pub-confirm'), 'the Publish panel has its one Check and no unrelated Check')
+    check('Check: Publish January 2027' in pg.inner_text('#issue-body') and 'Approved, publish 2 Jan 2027.' in pg.inner_text('#issue-body'), 'an approved newsletter stays on Current with the Check: Publish box')
+    pg.click('[data-publish]')
+    check(pg.input_value('#pub-date') == '2 Jan 2027', 'the Publish panel defaults to the planned publish date')
+    check('Check: Publish January 2027' in pg.inner_text('#pub-confirm'), 'the Publish panel has its one Check')
     pg.fill('#pub-date', 'next week'); pg.click('[data-pubgo]'); pg.wait_for_timeout(150)
     check(pg.input_value('#pub-date') == 'next week' and pg.locator('#pub-confirm [data-ic="error-summary"]').count() + pg.locator('#pub-confirm .summary').count() > 0, 'the Publish panel keeps what was typed after an error')
     for typed in ['5 Jan 2027', '5/1/2027', '2027-01-05']:
         pg.fill('#pub-date', typed); pg.click('[data-pubgo]'); pg.wait_for_timeout(150)
-        check('Publish set to 5 Jan 2027' in toast(pg), 'the date %s is accepted %r' % (typed, toast(pg)))
+        check('Publish date set: 5 Jan 2027.' in toast(pg), 'the date %s is accepted %r' % (typed, toast(pg)))
         pg.click('[data-publish]')
     check(pg.input_value('#pub-date') == '5 Jan 2027', 'reopening Publish shows the chosen date')
     check(data(pg)['d']['issues'][1]['state'] == 'Approved', 'a future publish date keeps the newsletter Approved')
     pg.click('[data-pubcancel]')
-    pg.click('[data-nback]') if pg.locator('[data-nback]').count() else None
-    check('January 2027' in pg.inner_text('main'), 'the newsletter stays under Upcoming')
+    check('January 2027' in pg.inner_text('#issue-body') and 'Check: Publish' in pg.inner_text('#issue-body'), 'it stays on Current until published')
+    pg.click('[data-ntab=up]'); pg.wait_for_timeout(100)
+    check('January 2027' not in pg.inner_text('#issue-body'), 'Upcoming holds only Planned newsletters')
+    pg.click('[data-ntab=cur]'); pg.click('[data-publish]'); pg.fill('#pub-date', '12 Dec 2026'); pg.click('[data-pubgo]'); pg.wait_for_timeout(200)
+    check('Published: January 2027.' in toast(pg), 'Publish names the newsletter %r' % toast(pg))
     pg.close()
-    pg = open_page(b); approved_jan(pg)
-    sign(pg, 'Editor'); nav(pg, 'newsletters')
-    pg.evaluate("document.querySelector('#today') && 0")
+
+
+def test_states_and_figures(b):
+    for today in ['2026-12-12', '2026-12-31', '2027-01-01', '2027-03-01', '2027-06-15']:
+        pg = open_page(b, today)
+        d = data(pg)['d']; pg.close()
+        bad = []
+        for i in d['issues']:
+            if i['state'] == 'Open' and not (i['deadline'] > d['today'] and i['approvalDue'] >= d['today']): bad.append(i['id'] + ' open too late')
+            if i['state'] in ('Open', 'Planned') and i['approvalDue'] < d['today'] and i['state'] == 'Open': bad.append(i['id'])
+            if i['state'] == 'Published' and i['publishDate'] > d['today']: bad.append(i['id'] + ' published early')
+            if i['state'] == 'Approved' and i['publishDate'] <= d['today']: bad.append(i['id'] + ' approved but past publish')
+        check(not bad, '%s: newsletter states follow the dates %s' % (today, bad))
+    pg = open_page(b, '2027-01-01'); sign(pg, 'Editor'); nav(pg, 'newsletters')
+    t = pg.inner_text('#issue-body')
+    check('Check: Publish January 2027' in t and 'Approved, publish 2 Jan 2027.' in t, '1 Jan 2027: the approved January newsletter is on Current with its Publish Check')
+    check('Action needed: Action needed' not in t, 'no doubled Action needed')
+    css = pg.evaluate("[...document.querySelectorAll('style')].filter(e=>/content:\\s*[\"']Action needed/.test(e.textContent)).length")
+    check(css == 0, 'no CSS content prefix says Action needed')
+    pg.click('[data-ntab=up]'); pg.wait_for_timeout(100)
+    check('February 2027' in pg.inner_text('#issue-body') and 'January 2027' not in pg.inner_text('#issue-body'), 'Upcoming shows only Planned newsletters')
+    check(pg.locator('#issue-body [data-ic="row"]').count() >= 1, 'newsletter rows that open a detail are rows')
     pg.close()
-    # publish today
-    pg = open_page(b, '2027-01-03')
-    sign(pg, 'Editor'); nav(pg, 'newsletters')
-    d = data(pg)['d']
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters')
+    r = pg.evaluate("(()=>{const k={};document.querySelectorAll('[data-ic-figure]').forEach(e=>{const a=e.dataset.icFigure;(k[a]=k[a]||new Set()).add(e.innerText.trim())});return Object.fromEntries(Object.entries(k).map(([a,v])=>[a,[...v]]))})()")
+    check(all(len(v) == 1 for v in r.values()) and 'articles-accepted-jan-2027' in r, 'repeated figures are marked and agree %s' % r)
+    nav(pg, 'reports'); pg.click('[data-rt=planning]') if pg.locator('[data-rt=planning]').count() else None
+    check('January 2027:' in pg.inner_text('#r-body'), 'the Pages planned summary names its newsletter')
+    pg.click('[data-rt=people]'); pg.wait_for_timeout(100)
+    check('Sent' in pg.inner_text('#r-body') and 'Submitted' not in pg.inner_text('#r-body') and 'Last sent' in pg.inner_text('#r-body'), 'one word: Sent, not Submitted')
+    pg.close()
+    pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'mine')
+    check('1 article needs your changes.' in pg.inner_text('#mine-body'), 'the contributor landing summary says what needs changes')
+    pg.click('[data-mine-go]'); pg.wait_for_timeout(200)
+    check(pg.locator('#mine-body .story-row[open]').count() == 1, 'the link opens the row')
+    pg.close()
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters'); pg.click('[data-sendiss]'); sign(pg, 'Approver'); pg.wait_for_timeout(150)
+    check(pg.locator('[data-cprev]').count() == 1 and pg.locator('#np-details .np').count() == 0, 'the approver has a Preview button')
+    pg.click('[data-cprev]'); check(pg.locator('#np-details [data-ic="document"]').count() == 1, 'Preview shows the document')
     pg.close()
 
 
@@ -194,7 +230,7 @@ def test_contributor(b):
     pg.locator('#mine-body .story-row:has-text("Lifeboat") summary').first.click(); pg.locator('#mine-body [data-mine-withdraw]').first.click(); pg.wait_for_timeout(150)
     pg.click('[data-mine-yes]'); pg.wait_for_timeout(200)
     check('Withdrawn from' in toast(pg) and 'January 2027' in toast(pg), 'withdraw names the newsletter %r' % toast(pg))
-    check('Withdrawn' in pg.inner_text('#mine-body'), 'the article shows as Withdrawn')
+    check(any(x['status'] == 'Withdrawn' for x in data(pg)['s']), 'the article is Withdrawn')
     pg.close()
     pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'mine'); pg.click('[data-expall]'); pg.wait_for_timeout(150)
     pg.locator('#mine-body .story-row:has-text("Knit and natter") summary').first.click(); pg.click('#mine-body .story-row:has-text("Knit and natter") [data-mine-edit]'); pg.wait_for_timeout(200)
@@ -257,7 +293,7 @@ def test_access(b):
 
 # ---------- pause ----------
 def test_pause(b):
-    pg = open_page(b); sign(pg, 'Admin'); nav(pg, 'admin'); pg.click('[data-at=checks]'); pg.click('[data-chkpause]'); pg.click('[data-chkpause-yes]')
+    pg = open_page(b); sign(pg, 'Admin'); nav(pg, 'admin'); pg.click('[data-at=checks]'); pg.click('[data-chkpause]'); check(pg.locator('[role=dialog] [data-chkpause-yes]').count() == 1 and 'Check: Pause new articles' in pg.inner_text('[role=dialog]'), 'Pause asks in a Check dialog'); pg.click('[data-chkpause-yes]')
     check('New articles paused.' in toast(pg), 'Pause confirms with a toast')
     pg.click('#switch-role'); pg.click('[data-signin="aoife.bell@example.com"]'); nav(pg, 'form'); pg.wait_for_timeout(200)
     check(pg.is_visible('#closed') and not pg.is_visible('#form') and pg.inner_text('#closed').strip().endswith('New articles are paused.'), 'while paused the form shows only the Info box "New articles are paused."')
@@ -284,6 +320,22 @@ def test_inbox(b):
     pg.close()
 
 
+def test_inbox_withdrawn(b):
+    pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'mine')
+    pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)")
+    row = pg.locator('#view-mine .story-row:has-text("Knit and natter")')
+    row.locator('summary').click(); pg.click('[data-mine-edit]'); pg.fill('#w-story', ' '.join(['knit'] * 60)); pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(150)
+    nav(pg, 'form'); pg.fill('#f-title', 'Winter walk'); pg.fill('#f-story', ' '.join(['harbour'] * 45)); pg.click('#send'); pg.wait_for_selector('#thanks-ref', state='visible'); pg.wait_for_timeout(1100)
+    nav(pg, 'mine'); pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)"); pg.locator('#view-mine .story-row:has-text("Winter walk") summary').click(); pg.click('[data-mine-withdraw]'); pg.click('[data-mine-yes]')
+    nav(pg, 'form'); pg.fill('#f-title', 'Winter walk on the quay'); pg.fill('#f-story', ' '.join(['harbour'] * 45)); pg.click('#send'); pg.wait_for_selector('#thanks-ref', state='visible')
+    newref = pg.inner_text('#thanks-ref')
+    sign(pg, 'Editor'); nav(pg, 'team')
+    check(pg.locator('#list .story-row[data-ref="%s"]' % newref).count() == 1, 'Inbox holds the new article')
+    check(pg.locator('#list .story-row:has-text("Knit and natter")').count() == 1, 'Inbox holds the resent article')
+    check(pg.locator('#list .story-row:has-text("Winter walk")').count() == 1, 'Inbox does not hold the withdrawn article')
+    pg.close()
+
+
 def test_reports(b):
     pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'reports')
     pg.select_option('#r-y1', '2027'); pg.select_option('#r-y2', '2027'); pg.select_option('#r-issue', 'all'); pg.click('[data-rt=people]'); pg.wait_for_timeout(150)
@@ -294,7 +346,7 @@ def test_reports(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for t in [test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_reports]:
+    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_reports]:
         try:
             t(b)
         except Exception as e:

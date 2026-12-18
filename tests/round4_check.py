@@ -23,8 +23,8 @@ with sync_playwright() as p:
         pg.evaluate("(()=>{const D=window.__demo.getData();const i=D.issues.find(x=>x.id==='jan-2027');i.state='Approved';i.approvedOn='2026-12-11T10:00:00Z';i.publishDate='2026-12-12'})()")
         sign(pg,'E'); pg.click('nav [data-view=newsletters]'); pg.wait_for_timeout(100)
         pg.click('[data-publish]'); pg.fill('#pub-date','2 Jan 2027'); pg.click('[data-pubgo]'); pg.wait_for_timeout(120)
-        pg.click('[data-ntab=up]'); pg.wait_for_timeout(100); t=pg.inner_text('#issue-body')
-        check('January 2027' in t and 'Approved' in t and 'Publish 2 Jan 2027' in t,'%s: a future publish date keeps the newsletter under Upcoming as Approved %r'%(name,t[:200]))
+        pg.click('[data-ntab=cur]'); pg.wait_for_timeout(100); t=pg.inner_text('#issue-body')
+        check('January 2027' in t and 'Approved' in t and 'Publish 2 Jan 2027' in t,'%s: a future publish date keeps the newsletter on Current as Approved %r'%(name,t[:200]))
         pg.click('[data-ntab=pub]'); pg.wait_for_timeout(100)
         check('January 2027' not in pg.inner_text('#issue-body'),'%s: it is not under Past'%name)
         # 3 checks: longest above the shortest

@@ -83,7 +83,7 @@ with sync_playwright() as p:
         pg=team(); lock_jan(pg); pg.click('[data-publish]'); pg.click('[data-pubgo]'); pg.wait_for_timeout(250); snap(pg,tag+'-issue-published.png')
         pg=team(); lock_jan(pg); pg.click('[data-publish]'); pg.click('[data-pubgo]'); sign(pg,C); pg.click('#pub-list summary'); pg.locator('#pub-list [data-openpub]').first.click(); pg.wait_for_timeout(250); snap(pg,tag+'-client-published-list.png')
         pg=fresh(b,vw,vh,C); pg.wait_for_timeout(300); snap(pg,tag+'-client.png')
-        pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,C); pg.click('#np-details summary'); pg.wait_for_timeout(300); snap(pg,tag+'-client-issue-approval.png')
+        pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,C); pg.click('[data-cprev]'); pg.wait_for_timeout(300); snap(pg,tag+'-client-issue-approval.png')
         pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,C); pg.click('[data-iss-ask]'); pg.click('#f-issue-ask button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-client-issue-change-error.png')
         pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,C); approve_all(pg); pg.click('[data-iss-ok]'); pg.wait_for_timeout(300); snap(pg,tag+'-client-issue-approved.png')
         pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,C); approve_all(pg); pg.click('[data-iss-ok]'); sign(pg,E); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.wait_for_timeout(300); snap(pg,tag+'-issue-locked.png')

@@ -221,7 +221,7 @@ with sync_playwright() as p:
         chips=[x.strip() for x in card.locator('.chip').all_inner_texts()]
         check(len(chips)==1 and chips[0].endswith('Open'),name+': the newsletter card has one stage pill (Open while pages are still to fill) %s'%chips)
         check('Watch' not in card.inner_text() and 'Open for articles' not in card.inner_text(),name+': no Watch pill and no old stage name')
-        check(card.locator('.dates').count()==0 and 'Articles by 18 Dec \u00B7 Approve by 22 Dec \u00B7 Publish 2 Jan' in card.locator('.osmeta').first.inner_text(),name+': the dates are one facts line, not three separate lines')
+        check(card.locator('.dates').count()==0 and 'Articles by 18 Dec 2026 \u00B7 Approve by 22 Dec 2026 \u00B7 Publish 2 Jan 2027' in card.locator('.osmeta').first.inner_text(),name+': the dates are one facts line, not three separate lines')
         check('1.5 pages to fill, 6 days left.' in card.locator('.riskline').inner_text(),name+': one risk sentence under the dates')
         check(card.locator('.riskline').count()==1 and 'would use' not in card.inner_text(),name+': the sentence is not repeated')
         pg.close()
