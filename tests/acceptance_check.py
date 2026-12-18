@@ -431,9 +431,9 @@ def test_alignment(b):
         pg = open_page(b, width=width); sign(pg, 'Editor'); nav(pg, 'reports'); w = {}
         for rt in ['planning', 'status']:
             pg.click('[data-rt=%s]' % rt); pg.wait_for_timeout(80)
-            for th in pg.locator('#r-body th').all():
+            for th in pg.locator('#r-body th:not(:first-child)').all():
                 n = th.inner_text(); w.setdefault(n, set()).add(round(th.bounding_box()['width']))
-        check(len(w['Category']) == 1 and len(w['Pages']) == 1, '%d: Category and Pages columns have the same width on every report %s' % (width, {k: w[k] for k in ('Category', 'Pages')}))
+        check(len(w['Category']) == 1 and len(w['Pages planned']) == 1, '%d: Category and Pages planned columns have the same width on every report %s' % (width, {k: w[k] for k in ('Category', 'Pages planned')}))
         pg.close()
     pg = open_page(b, width=390); sign(pg, 'Admin'); nav(pg, 'admin'); pg.click('[data-usersub]'); pg.wait_for_timeout(100)
     check(pg.evaluate("getComputedStyle(document.querySelector('#u-body tbody tr')).borderRadius")  != '0px', 'users show as cards on a phone')
@@ -457,7 +457,7 @@ def test_reorder(b):
 # ---------- PDF and Copy as HTML ----------
 def test_pdf_and_copy(b):
     pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters')
-    pg.click('#view-team .tabs .tab:has-text("Past")'); pg.click('text=December 2026 newsletter')
+    pg.click('#view-team .tabs .tab:has-text("Past")'); pg.click('details[data-nrow=dec-2026] > summary')
     pg.evaluate("window.__copied=null;navigator.clipboard&&(navigator.clipboard.writeText=function(t){window.__copied=t;return Promise.resolve()});document.execCommand=function(){return true}")
     pg.evaluate("window.print=()=>{}")
     pg.click('[data-prev]')
@@ -465,7 +465,7 @@ def test_pdf_and_copy(b):
     pg.emulate_media(media='print')
     vis = pg.evaluate("[...document.querySelectorAll('button,header,nav,#toast,h1')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('.np')).map(e=>e.tagName)")
     check(not vis, 'Download PDF prints the newsletter only %s' % vis[:4])
-    check('Published 2 Dec 2026' in pg.inner_text('.np-mast'), 'the printed masthead says Published 2 Dec 2026')
+    check('2 December 2026' in pg.inner_text('.np-mast'), 'the printed masthead shows the issue date 2 December 2026')
     pg.emulate_media(media='screen')
     html = pg.evaluate("(()=>{const a=document.querySelector('[data-copyhtml]');return typeof emailHtml})()")
     pg.click('[data-copyhtml]'); pg.wait_for_timeout(300)
@@ -473,7 +473,7 @@ def test_pdf_and_copy(b):
     copied = pg.evaluate("window.__copied") or ''
     srcs = re.findall(r'src="([^"]+)"', copied)
     check(copied and all(re.match(r'(https?|file):', x) for x in srcs), 'Copy as HTML uses full image addresses %s' % srcs[:1])
-    check('Published 2 Dec 2026' in copied, 'Copy as HTML has the same masthead date')
+    check('2 December 2026' in copied, 'Copy as HTML has the same masthead date')
     pg.close()
 
 
@@ -749,9 +749,168 @@ def test_r9_polish(b):
     check('Start again' in rd and 'Add photos (optional)' in rd, 'README names Demo tools "Start again" and "Add photos (optional)"')
 
 
+# ---------- QA round 10 ----------
+def ask_change(pg, n=1):
+    sign(pg, 'Editor'); nav(pg, 'newsletters'); pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
+    sign(pg, 'Approver')
+    refs = pg.evaluate("[...document.querySelectorAll('#client-list details.crow')].map(e=>e.dataset.cref)")
+    for ref in refs[:n]:
+        pg.locator('#client-list details.crow[data-cref="%s"] summary' % ref).click(); pg.click('[data-ask="%s"]' % ref)
+        pg.fill('#ask-' + ref, 'Move the date to Saturday'); pg.click('form[data-askform] button[type=submit]'); pg.wait_for_timeout(150)
+    return refs[:n]
+
+
+def test_r10_inbox_summary(b):
+    # B1: each inbox article is counted under its own newsletter.
+    pg = open_page(b); ask_change(pg, 1)
+    sign(pg, 'Editor'); nav(pg, 'team')
+    t = pg.inner_text('#teamsum')
+    tl = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#needs .tile')].map(e=>[e.querySelector('.lbl').innerText,+e.querySelector('.blk').innerText]))")
+    m = re.search(r'(\d+) for February 2027', t)
+    check(m and int(m.group(1)) == tl['New'] + tl['In review'] and '1 for January 2027' in t, 'the Inbox summary counts the approver-changes article under January, not February %r' % t[:160])
+    tot = int(re.match(r'\d+', t).group(0)); tiles = pg.evaluate("[...document.querySelectorAll('#needs .tile .blk')].map(e=>+e.innerText)")
+    check(tot == sum(tiles), 'the Inbox summary total still matches the tiles %s %s' % (tot, tiles))
+    pg.close()
+
+
+def test_r10_select_390(b):
+    # R1: the Newsletter selects show short names that fit at 390.
+    pg = open_page(b, width=390); sign(pg, 'Editor'); nav(pg, 'team')
+    pg.locator('#list .story-row > summary').first.click(); pg.wait_for_timeout(150)
+    nav(pg, 'newsletters'); pg.locator('#issue-body .story-row > summary').first.click(); pg.wait_for_timeout(150)
+    bad = pg.evaluate("""(()=>{const c=document.createElement('canvas').getContext('2d');const o=[];document.querySelectorAll('select[id^=ai-],select[id^=mv-]').forEach(s=>{if(!s.getClientRects().length)return;const cs=getComputedStyle(s);c.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;[...s.options].forEach(op=>{const w=c.measureText(op.text).width+parseFloat(cs.paddingLeft)+40;if(/newsletter/.test(op.text)||w>s.clientWidth)o.push(op.text+' '+Math.round(w)+'>'+s.clientWidth)})});return o})()""")
+    seen = pg.evaluate("document.querySelectorAll('select[id^=ai-],select[id^=mv-]').length")
+    check(seen >= 1 and not bad, '390: Newsletter select options fit (%d selects) %s' % (seen, bad))
+    pg.close()
+
+
+def test_r10_deadline_all(b):
+    # R2: Deadline risk, All newsletters: pills inside the table; published shows neutral Published.
+    for w in [1280, 1024]:
+        pg = open_page(b, width=w); sign(pg, 'Editor'); nav(pg, 'reports'); pg.click('[data-rt=deadline]'); pg.select_option('#r-issue', 'all'); pg.wait_for_timeout(150)
+        out = pg.evaluate("[...document.querySelectorAll('#r-body table .chip')].filter(p=>{const t=p.closest('td').getBoundingClientRect(),r=p.getBoundingClientRect();return r.right>t.right+0.5||r.left<t.left-0.5}).length")
+        rows = pg.evaluate("[...document.querySelectorAll('#r-body tbody tr')].map(r=>[r.children[0].innerText,r.querySelector('.chip')?r.querySelector('.chip').className+'|'+r.querySelector('.chip').innerText.trim():r.lastElementChild.innerText])")
+        st = {i['label']: i['state'] for i in data(pg)['d']['issues']}
+        badp = [r for r in rows if st.get(r[0].replace(' newsletter', '')) == 'Published' and not ('st-Published' in r[1] and r[1].endswith('Published'))]
+        check(out == 0 and not badp, '%d: Deadline risk pills sit inside the table, published ones say Published in the neutral colour %s %s' % (w, out, badp))
+        pg.close()
+
+
+def test_r10_appr_row_primary(b):
+    # R3: one primary button in the Approver changes decision panel, and Edit article once.
+    pg = open_page(b); refs = ask_change(pg, 1)
+    sign(pg, 'Editor'); nav(pg, 'team'); open_row(pg, refs[0])
+    row = '#list .story-row[open]'
+    prim = pg.evaluate("[...document.querySelectorAll('%s .decide [data-ic=primary]')].map(e=>e.innerText.trim())" % row)
+    edits = pg.evaluate("[...document.querySelectorAll('%s button')].filter(e=>e.innerText.trim()==='Edit article').length" % row)
+    check(prim == ['Edit article'] and edits == 1, 'Approver changes row: one primary (Edit article) and Edit article once %s %d' % (prim, edits))
+    pg.close()
+
+
+def test_r10_contrib_note(b):
+    # R4: the contributor's note reaches the editor.
+    pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'mine')
+    pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)")
+    pg.locator('#mine-body .story-row:has-text("Knit and natter") summary').first.click(); pg.click('#mine-body .story-row[open] [data-mine-edit]'); pg.wait_for_timeout(150)
+    pg.fill('#w-note', 'Added the day and the hall'); pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(200)
+    ref = [s for s in data(pg)['s'] if 'Knit' in s['title']][0]['ref']
+    sign(pg, 'Editor'); nav(pg, 'team'); open_row(pg, ref)
+    rt = pg.inner_text('#list .story-row[open]')
+    info = pg.evaluate("[...document.querySelectorAll('#list .story-row[open] [data-ic=info]')].map(e=>e.innerText)")
+    pg.evaluate("document.querySelector('#list .story-row[open] details.logbox').open=true")
+    log = pg.inner_text('#list .story-row[open] details.logbox')
+    check(any('Contributor sent a new version: \u201cAdded the day and the hall\u201d' in i for i in info), 'the editor row shows the contributor note as Info %s' % info)
+    check('Contributor sent a new version: Added the day and the hall' in log and 'Writer' not in log, 'history says Contributor sent a new version')
+    src = open(os.path.join(root, 'build', 'core.js')).read() + open(os.path.join(root, 'build', 'template.html')).read()
+    check('Writer' not in src, 'no "Writer" in core or template')
+    pg.close()
+
+
+def test_r10_progress_tables(b):
+    # R5: Article progress tables are full width with standard columns; "Pages planned" everywhere for that figure.
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'reports')
+    bad = []
+    for rt in ['planning', 'status']:
+        pg.click('[data-rt=%s]' % rt); pg.wait_for_timeout(150)
+        bad += pg.evaluate("""(()=>{const o=[];const W=document.querySelector('#r-body').getBoundingClientRect().width;document.querySelectorAll('#r-body table').forEach(t=>{if(Math.abs(t.getBoundingClientRect().width-W)>2)o.push('not full width '+t.querySelector('caption').innerText);t.querySelectorAll('thead th').forEach(h=>{if(h.innerText.trim()==='Pages')o.push('heading Pages')})});return o})()""")
+        bad += pg.evaluate("""[...document.querySelectorAll('#r-body table')].flatMap(t=>{const hs=[...t.querySelectorAll('thead th')].map(h=>h.innerText.trim()),cs=[...t.querySelectorAll('col')].map(c=>c.className);return hs.map((h,i)=>h==='Category'&&i>0&&cs[i]!=='c-cat'||h==='Pages planned'&&cs[i]!=='c-pages'||h==='Articles'&&cs[i]!=='c-nar'?'col '+h+' '+cs[i]:'').filter(Boolean)})""")
+    check(not bad, 'report tables are full width with standard columns, and say Pages planned %s' % sorted(set(bad)))
+    pg.close()
+
+
+def test_r10_log_markup(b):
+    # UNMARKED: history log rows are marked in the template (safety net off).
+    pg = b.new_page(viewport={'width': 1280, 'height': 900}); pg.add_init_script("window.__icNoNet=true"); pg.goto(PAGE + '?today=2026-12-12')
+    sign(pg, 'Editor'); nav(pg, 'team'); pg.locator('#list .story-row > summary').first.click(); pg.wait_for_timeout(150)
+    un = pg.evaluate("[...document.querySelectorAll('details.logbox tbody tr')].filter(r=>!r.hasAttribute('data-ic')).length")
+    tot = pg.evaluate("document.querySelectorAll('details.logbox tbody tr').length")
+    check(tot > 0 and un == 0, 'history log rows carry data-ic in the template (%d of %d unmarked)' % (un, tot))
+    pg.close()
+
+
+def test_r10_polish(b):
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'team')
+    pg.locator('#list .story-row > summary').first.click(); pg.wait_for_timeout(150)
+    r = pg.locator('#list .story-row[open]'); title = r.locator('summary .t').inner_text().strip()
+    check(r.inner_text().count(title) == 1, 'an opened row shows its title once')
+    # newsletter names
+    nav(pg, 'newsletters'); pg.click('[data-ntab=pub]'); pg.wait_for_timeout(100)
+    names = pg.evaluate("[...document.querySelectorAll('#issue-body summary.nrow .nname')].map(e=>e.innerText.trim())")
+    check(names and all(re.fullmatch(r'[A-Z][a-z]+ \d{4}', n) for n in names), 'newsletter rows use the "March 2027" style %s' % names)
+    # document header date
+    pg.click('[data-ntab=cur]'); pg.click('[data-prev]'); pg.wait_for_timeout(100)
+    d = pg.inner_text('.np-mast .np-date').strip()
+    pg.evaluate("window.__copied=null;navigator.clipboard&&(navigator.clipboard.writeText=function(t){window.__copied=t;return Promise.resolve()});document.execCommand=function(){return true}")
+    pg.click('[data-copyhtml]'); pg.wait_for_timeout(200); c = pg.evaluate("window.__copied") or ''
+    check(d == '2 January 2027' and '2 January 2027' in c and 'Publish 2' not in c, 'the newsletter header shows the issue date plainly %r' % d)
+    # move to category
+    pg.locator('#list-iss .grip').first.click(); pg.wait_for_timeout(100)
+    pg.click('.gmenu [data-gsecs]'); pg.wait_for_timeout(100)
+    opts = pg.evaluate("[...document.querySelectorAll('.gmenu [data-gsec]')].map(e=>e.innerText.trim())")
+    cats = data(pg)['d']['categories']
+    check(sorted(opts) == sorted(cats), 'Move to category offers every category %s' % opts)
+    pg.keyboard.press('Escape')
+    pg.close()
+    # publish dialog keeps Set publish date while a future date is corrected
+    pg = open_page(b); approved_jan(pg); sign(pg, 'Editor'); nav(pg, 'newsletters'); pg.locator('.issuebox > .btnrow [data-publish]').click()
+    pg.fill('#pub-date', '5 Jan'); pg.dispatch_event('#pub-date', 'input')
+    h = pg.inner_text('#pub-confirm .hl'); bt = pg.inner_text('#pub-go')
+    pg.click('#pub-go'); pg.wait_for_timeout(100)
+    h2 = pg.inner_text('#pub-confirm .hl'); bt2 = pg.inner_text('#pub-go')
+    check('Set publish date' in h and bt == 'Set publish date' and 'Set publish date' in h2 and bt2 == 'Set publish date', 'the Publish dialog stays Set publish date while the date is corrected %r' % [h, bt, h2, bt2])
+    pg.close()
+    # contributor never sees the repeat note
+    pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'form')
+    pg.fill('#f-title', 'Lifeboat open day raises record funds'); pg.fill('#f-story', ' '.join(['lifeboat'] * 45)); pg.click('#send'); pg.wait_for_selector('#thanks-ref', state='visible')
+    t = pg.inner_text('#view-thanks'); nav(pg, 'mine'); pg.evaluate("document.querySelectorAll('#mine-body details').forEach(d=>d.open=true)"); t += pg.inner_text('#mine-body')
+    check('like an article' not in t and 'repeat' not in t.lower(), 'the contributor never sees the repeat note')
+    pg.close()
+    # Admin title, role guide, edit panel bands, last approver, no-access page
+    for w in [1280, 390]:
+        pg = open_page(b, width=w); sign(pg, 'Admin'); nav(pg, 'admin')
+        titles = []
+        for k in ['issues', 'cats', 'checks']:
+            pg.locator('[data-at=%s]:visible' % k).first.click(); pg.wait_for_timeout(80); titles.append(pg.locator('h1:visible').first.inner_text().strip())
+        pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(80); titles.append(pg.locator('h1:visible').first.inner_text().strip())
+        check(set(titles) == {'Admin'}, '%d: every Admin page is titled Admin %s' % (w, titles))
+        dx = pg.evaluate("(()=>{const s=document.querySelector('#u-body .rolehelp>summary>*'),h=document.querySelector('#h-users');return Math.round(s.getBoundingClientRect().left-h.getBoundingClientRect().left)})()")
+        check(abs(dx) <= 2, '%d: What each role can do lines up with the page title (%d)' % (w, dx))
+        pg.locator('[data-uedit="jonas.pike@client.example.com"]').click(); pg.uncheck('[data-urole="jonas.pike@client.example.com"][value="Approver"]'); pg.check('[data-urole="jonas.pike@client.example.com"][value="Editor"]'); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
+        check('Make someone else an Approver first.' in pg.inner_text('#u-body'), '%d: the last Approver message' % w)
+        pg.locator('[data-at=issues]:visible').first.click(); pg.click('[data-expall]'); pg.locator('[data-edit^="issues:"]').first.click(); pg.wait_for_timeout(150)
+        bands = pg.evaluate("[...document.querySelectorAll('#a-body tr.rowopen td')].map(td=>getComputedStyle(td).backgroundColor).filter(c=>c!=='rgba(0, 0, 0, 0)')")
+        trbg = pg.evaluate("getComputedStyle(document.querySelector('#a-body tr.rowopen')).backgroundColor")
+        check(w > 640 or not bands, '%d: no part-width highlight bands behind the Edit panel %s %s' % (w, bands, trbg))
+        pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(200)
+        check('This page is for another role.' in pg.inner_text('#view-noaccess'), '%d: an Admin on a page for another role is told so' % w)
+        pg.close()
+    rd = open(os.path.join(root, 'README.md')).read()
+    check('4 articles, approve by 22 Dec 2026' in rd, 'README For approval sentence matches the screen')
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_alignment, test_round8, test_photo_errors, test_filtered_inbox, test_summaries_name_their_newsletter, test_writer_errors, test_visible_text, test_photo_captions, test_reports, test_r9_past_has_articles, test_r9_stale_notes, test_r9_date_inputs, test_r9_preview_place, test_r9_check_headlines, test_r9_copy_masthead, test_r9_polish]:
+    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_alignment, test_round8, test_photo_errors, test_filtered_inbox, test_summaries_name_their_newsletter, test_writer_errors, test_visible_text, test_photo_captions, test_reports, test_r9_past_has_articles, test_r9_stale_notes, test_r9_date_inputs, test_r9_preview_place, test_r9_check_headlines, test_r9_copy_masthead, test_r9_polish, test_r10_inbox_summary, test_r10_select_390, test_r10_deadline_all, test_r10_appr_row_primary, test_r10_contrib_note, test_r10_progress_tables, test_r10_log_markup, test_r10_polish]:
         if os.environ.get('ONLY') and t.__name__ not in os.environ['ONLY'].split(','):
             continue
         try:

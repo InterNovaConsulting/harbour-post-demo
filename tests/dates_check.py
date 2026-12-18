@@ -16,7 +16,7 @@ with sync_playwright() as p:
         iss=pg.evaluate("window.__demo.getData().issues")
         check(iss is not None,today+': issues readable')
         if iss:
-            ok=all(i['name']==MN[int(i['publishDate'][5:7])-1]+' '+i['publishDate'][:4]+' newsletter' for i in iss)
+            ok=all(i['name']==MN[int(i['publishDate'][5:7])-1]+' '+i['publishDate'][:4] for i in iss)
             check(ok and len({i['name'] for i in iss})==len(iss),today+': every newsletter name matches its publish date %s'%[(i['name'],i['publishDate']) for i in iss])
             iss3=iss[:3]; ms=[int(i['publishDate'][:4])*12+int(i['publishDate'][5:7]) for i in iss3]
             check(all(ms[k+1]-ms[k]==1 for k in range(len(ms)-1)),today+': newsletters are in consecutive months, no gaps or repeats %s'%ms)

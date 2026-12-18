@@ -103,7 +103,7 @@ with sync_playwright() as p:
         pg.click('[data-rt=deadline]'); bt=pg.inner_text('#r-body'); check(pg.locator('#r-body .kpi').count()==3 and 'would use' not in bt and 'Pages in waiting articles' in bt and 'still need articles' not in bt and 'On track' not in bt.split('Waiting for a decision')[0].replace('On track:','') ,name+': Deadline risk: three tiles with the waiting figures, no sentence about what waiting articles would use, no legend')
         pg.click('[data-rt=people]'); al=pg.evaluate("[...document.querySelectorAll('#r-body table th')].map(t=>[t.textContent,getComputedStyle(t).textAlign])"); check(all(a[1]=='center' for a in al if a[0] in('Accepted','Sent','Declined')) if w>600 else True,name+': Top contributors: the small count columns are centred %s'%al)
         cv=pg.evaluate("[...document.querySelectorAll('#r-body tbody tr')].map(r=>[...r.children].map(c=>getComputedStyle(c).textAlign))"); check(w<=600 or all(x[1]=='center' and x[2]=='center' and x[3]=='center' for x in cv),name+': Top contributors: the count values are centred too %s'%cv[:1])
-        pg.click('[data-rt=planning]'); pl=pg.evaluate("[...document.querySelectorAll('#r-body th')].map(t=>[t.textContent,getComputedStyle(t).textAlign])"); check(w<=600 or [a for a in pl if a[0]=='Pages'][0][1]=='right',name+': decimal page counts stay right-aligned %s'%pl)
+        pg.click('[data-rt=planning]'); pl=pg.evaluate("[...document.querySelectorAll('#r-body th')].map(t=>[t.textContent,getComputedStyle(t).textAlign])"); check(w<=600 or [a for a in pl if a[0]=='Pages planned'][0][1]=='right',name+': decimal page counts stay right-aligned %s'%pl)
         sb=pg.evaluate("getComputedStyle(document.querySelector('#r-body .card.needs')).borderLeftColor"); check(sb=='rgb(49, 214, 207)',name+': the summary box bar is Aurora turquoise %s'%sb)
         pg.context.close()
         # ---------- open story
@@ -186,7 +186,7 @@ with sync_playwright() as p:
         pg.click('[data-usersub]:visible'); check(pg.locator('#u-tabs button[aria-current=page]').inner_text()=='Maintain users' and 'Roles' in pg.inner_text('#u-body .logt') and 'Send invite' not in pg.inner_text('#u-body'),name+': Maintain users sits in the same band with a Roles column')
         pg.click('[data-add=invite]'); check(pg.locator('#f-invite button[type=submit]').inner_text()=='Send invite',name+': the invite button says Send invite'); pg.context.close()
         pg=new(); sign(pg,'C'); pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(200)
-        check(pg.locator('#view-noaccess h1').inner_text()=='No access' and pg.locator('#view-noaccess .card').inner_text().startswith("You don't have access to this. Ask your admin.") and pg.locator('#view-noaccess a').count()==1 and pg.locator('#view-noaccess button').count()==0,name+': no-access is one calm white card with one link %r'%pg.inner_text('#view-noaccess')[:90])
+        check(pg.locator('#view-noaccess h1').inner_text()=='No access' and pg.locator('#view-noaccess .card').inner_text().startswith("This page is for another role.") and pg.locator('#view-noaccess a').count()==1 and pg.locator('#view-noaccess button').count()==0,name+': no-access is one calm white card with one link %r'%pg.inner_text('#view-noaccess')[:90])
         pg.context.close()
         if vw<=700:
             pg=new(); sign(pg,'A'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)

@@ -53,7 +53,7 @@ with sync_playwright() as p:
         sign(pg,'E'); pg.click('nav [data-view=team]'); pg.select_option('#fs','Approver changes'); pg.wait_for_timeout(100)
         check(pg.locator('#list .story-row').count()==1 and pg.locator('#needs .tile').count()==3,'%s: one Approver changes article and three editor tiles'%name)
         pg.locator('#list .story-row > summary').first.click(); pg.wait_for_timeout(100)
-        check(pg.locator(row+'.btnrow .btn:not(.alt)').count()==0 and pg.locator(row+'[data-ic="check"] [data-edittext]').count()==1 and 'Send back to approver' in pg.inner_text(row+'.decide'),'%s: the approver-changes Check holds Edit article and the panel has Send back to approver'%name)
+        check(pg.locator(row+'.decide [data-ic=primary]').inner_text().strip()=='Edit article' and pg.locator(row+'[data-ic="check"] [data-edittext]').count()==1 and 'Send back to approver' in pg.inner_text(row+'.decide'),'%s: the approver-changes Check links to the edit, Edit article is the one primary in the panel, which has Send back to approver'%name)
         pg.click(row+'[data-sendback]'); pg.wait_for_timeout(100)
         pg.click(row+'[data-noteform] button[type=submit]'); pg.wait_for_timeout(100)
         check('Enter what you changed.' in pg.inner_text(row+'.summary'),'%s: send back needs an edit or a note'%name)

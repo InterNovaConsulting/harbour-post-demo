@@ -664,7 +664,7 @@
     for (var k = 0; k < 2; k++) {
       var r = pair[k];
       if (hasRole(u.role, r) && keep.indexOf(r) < 0 && countRole(users, r) <= 1) {
-        return { ok: false, message: 'There must be at least one ' + (r === 'Admin' ? 'admin' : 'Approver user') + '.', fix: 'Make someone else ' + (r === 'Admin' ? 'an admin' : 'an Approver user') + ' first, because there must be at least one.' };
+        return { ok: false, message: 'There must be at least one ' + (r === 'Admin' ? 'Admin' : 'Approver') + '.', fix: 'Make someone else an ' + r + ' first.' };
       }
     }
     return null;
@@ -853,7 +853,7 @@
     var from = sub.status; sub.status = 'Declined'; sub.declineReason = n; sub.issueId = null;
     logIt(sub, who, whenIso, from, 'Declined', 'Declined: ' + n); return { ok: true };
   }
-  // The writer sends a new version through the private link. The story goes back to the inbox as New.
+  // The contributor sends a new version through the private link. The story goes back to the inbox as New.
   function resendStory(sub, edits, whenIso) {
     if (sub.status !== 'Changes requested') return { ok: false, message: 'There is nothing to resend.', fix: '' };
     var t = clean(edits && edits.title), st = String((edits && edits.story) || '').trim();
@@ -861,8 +861,8 @@
     var lenErr = textProblem(t, st, edits && edits.settings); if (lenErr) return lenErr;
     var wn = clean(edits && edits.note);
     if (t === sub.title && st === String(sub.story || '').trim() && !wn) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.', field: 'note' };
-    sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null; sub.submitted = whenIso;
-    logIt(sub, sub.name, whenIso, 'Changes requested', 'New', 'Writer sent a new version' + (wn ? ': ' + wn : '')); return { ok: true };
+    sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null; sub.submitted = whenIso; sub.contribNote = wn;
+    logIt(sub, sub.name, whenIso, 'Changes requested', 'New', 'Contributor sent a new version' + (wn ? ': ' + wn : '')); return { ok: true };
   }
   // An editor reopens a declined story. It goes back to the Inbox as New.
   function reopenStory(sub, who, whenIso) {
@@ -1044,7 +1044,7 @@
   function validateIssue(i, existing, todayIso) {
     var errs = [];
     if (!clean(i.name)) errs.push({ field: 'name', message: 'The newsletter needs a name.', fix: 'Enter a newsletter name.' });
-    else if ((existing || []).some(function (x) { return x.name.toLowerCase() === clean(i.name).toLowerCase(); })) errs.push({ field: 'name', message: 'There is already a newsletter with this name.', fix: 'Enter a newsletter name that is not already used.' });
+    else if ((existing || []).some(function (x) { var k = function (v) { return clean(v).toLowerCase().replace(/ (issue|newsletter)$/, ''); }; return k(x.name) === k(i.name); })) errs.push({ field: 'name', message: 'There is already a newsletter with this name.', fix: 'Enter a newsletter name that is not already used.' });
     if (!validIsoDate(i.deadline)) errs.push({ field: 'deadline', message: 'The deadline is not a valid date.', fix: 'Enter the articles by date, like 18 Dec 2026.' });
     else if (i.deadline < todayIso) errs.push({ field: 'deadline', message: 'The deadline is in the past.', fix: 'Enter an articles by date that is today or later.' });
     if (!validIsoDate(i.approvalDue)) errs.push({ field: 'approvalDue', message: 'The approve by date is not a valid date.', fix: 'Enter the approve by date, like 22 Dec 2026.' });

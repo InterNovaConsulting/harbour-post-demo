@@ -61,7 +61,7 @@ with sync_playwright() as p:
     pg.click('.drow[data-ref="%s"] .grip'%LIFE); items=[x.strip() for x in pg.locator('.gmenu button').all_inner_texts()]
     check(items==['Move up','Move to category…'],'menu for the last article offers Move up and Move to category %s'%items)
     pg.click('.gmenu [data-gsecs]'); sec=[x.strip() for x in pg.locator('.gmenu button').all_inner_texts()]
-    check('Events' in sec and 'Community news' not in sec and sec[-1]=='Back','section list leaves out the current section %s'%sec)
+    check(sec[:-1]==['Community news','Events','Clubs and groups','Notices'] and sec[-1]=='Back' and pg.locator('.gmenu [data-gsec][aria-current=true]').inner_text().strip()=='Community news','section list offers every category and marks the current one %s'%sec)
     pg.click('.gmenu [data-gsec="Events"]'); pg.wait_for_timeout(150)
     check(['Events','0001'] in board(pg) and "to 1st in Events." in msg(pg),'menu: Move to category Events %s'%msg(pg))
     pg.click('.drow[data-ref="%s"] .grip'%TEA); pg.keyboard.press('Escape'); check(pg.locator('.gmenu').count()==0 and pg.evaluate("document.activeElement.dataset.grip")==TEA,'Escape closes the menu and keeps focus on the grip')

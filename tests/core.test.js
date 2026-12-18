@@ -198,7 +198,7 @@ t('users: one person can hold several roles, and the last Admin or Approver keep
   assert.strictEqual(HP.roleOf(u, 'maren@example.com'), 'Editor, Admin'); assert(HP.canAccess('Editor, Admin', 'users') && HP.canAccess('Editor, Admin', 'team'));
   assert.strictEqual(HP.countRole(u, 'Admin'), 2); assert(HP.canAnswerClient('Editor, Approver') && !HP.canAnswerClient('Admin'));
   const none = HP.changeRole(u, 'maren@example.com', [], 'ilse@example.com'); assert(!none.ok && /at least one role/.test(none.message));
-  const v = mkUsers(); const last = HP.changeRole(v, 'ilse@example.com', ['Editor'], 'maren@example.com'); assert(!last.ok && /at least one admin/.test(last.message));
+  const v = mkUsers(); const last = HP.changeRole(v, 'ilse@example.com', ['Editor'], 'maren@example.com'); assert(!last.ok && /at least one Admin/.test(last.message));
 });
 t('users: you cannot change or remove yourself, or the last admin', () => { const u = mkUsers(); assert(!HP.changeRole(u, 'ilse@example.com', 'Editor', 'ilse@example.com').ok); assert(!HP.removeUser(u, 'ilse@example.com', 'ilse@example.com').ok); assert(!HP.removeUser(u, 'ilse@example.com', 'maren@example.com').ok); assert(HP.removeUser(u, 'maren@example.com', 'ilse@example.com').ok); assert.strictEqual(HP.roleOf(u, 'maren@example.com'), null); });
 t('order: ordinal words', () => { assert.deepStrictEqual([1, 2, 3, 4, 11, 12, 13, 21, 22].map(HP.ordinal), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']); });
@@ -429,7 +429,7 @@ t('admin: an Open or Planned issue can be edited, with the same checks; a locked
 });
 t('users: the last Approver user and the last Admin cannot be demoted or removed', () => {
   const u = [{ name: 'I', email: 'i@example.com', role: 'Admin', status: 'Active' }, { name: 'J', email: 'j@example.com', role: 'Approver', status: 'Active' }, { name: 'M', email: 'm@example.com', role: 'Editor', status: 'Active' }];
-  let r = HP.removeUser(u, 'j@example.com', 'i@example.com'); assert(!r.ok && /at least one Approver user/.test(r.message) && (r.fix && !/Fix:/.test(r.fix)));
+  let r = HP.removeUser(u, 'j@example.com', 'i@example.com'); assert(!r.ok && /at least one Approver\./.test(r.message) && (r.fix && !/Fix:/.test(r.fix)));
   r = HP.changeRole(u, 'j@example.com', 'Editor', 'i@example.com'); assert(!r.ok && /Approver/.test(r.message));
   assert(!HP.removeUser(u, 'i@example.com', 'm@example.com').ok);
   u.push({ name: 'K', email: 'k@example.com', role: 'Approver', status: 'Invited' }); assert(HP.removeUser(u, 'j@example.com', 'i@example.com').ok);

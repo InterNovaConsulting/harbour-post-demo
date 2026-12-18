@@ -35,7 +35,7 @@ with sync_playwright() as p:
     row=pg.locator('#list .story-row',has_text=title)
     sm=pg.inner_text('#teamsum')
     check(row.count()==1 and 'Approver changes' in row.first.locator(':scope > summary').inner_text(),'Approver -> Editor: the article is in the Inbox with the Approver changes pill')
-    check(tile(pg,'Changes requested') is None and tile(pg,'Approver changes')==1 and re.search(r'\d+ articles? in the inbox for \w+ \d{4}: .*1 with approver changes',sm) is not None and '1 article with the contributor' in sm,'three tiles, the approver request is in Approver changes, the summary counts articles: %s'%sm[:130])
+    check(tile(pg,'Changes requested') is None and tile(pg,'Approver changes')==1 and re.search(r'\d+ articles? in the inbox.*(1 with approver changes|1 for \w+ \d{4})',sm) is not None and '1 article with the contributor' in sm,'three tiles, the approver request is in Approver changes, the summary counts articles: %s'%sm[:130])
     cnt=[tile(pg,'New'),tile(pg,'In review'),tile(pg,'Approver changes'),0]; tot=int(re.search(r'(\d+) articles? in the inbox',sm).group(1))
     check(sum(x or 0 for x in cnt)==tot,'the tiles add up to the inbox count %s = %d'%(cnt,tot))
     row.first.locator(':scope > summary').click(); pg.wait_for_timeout(100); op=pg.locator('#list .story-row[open]').first.inner_text()

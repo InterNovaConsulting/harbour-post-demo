@@ -261,7 +261,7 @@ function setSectionAndPages(ref, category, pages) {
     writeSub_(sub, 0); return { ok: true };
   });
 }
-/** An editor copy-edits the title and text. The writer's original is kept. Refused for anyone but an editor, and once the newsletter is with the client. */
+/** An editor copy-edits the title and text. The contributor's original is kept. Refused for anyone but an editor, and once the newsletter is with the client. */
 function editStory(ref, title, story) {
   require_('team');
   return locked_(function () {
@@ -331,7 +331,7 @@ function publishIssue(issueId, publishDate) {
     writeIssue_(is); sheet_(TABS.log).appendRow([new Date().toISOString(), '', who_(), '', '', is.name + ': published']); return { ok: true };
   });
 }
-/** The writer's private link carries the story token. No sign-in. Only works while the story is in "Changes requested". */
+/** The contributor's private link carries the story token. No sign-in. Only works while the story is in "Changes requested". */
 function resendStory(ref, token, title, story) {
   return locked_(function () {
     var f = findSub_(ref); if (!f || !token || f.sub.token !== token) return { ok: false, message: 'This link is not in use.', fix: '' };
@@ -342,7 +342,7 @@ function resendStory(ref, token, title, story) {
   });
 }
 
-/** The writer takes a story back before it is accepted. Same private link as resendStory. */
+/** The contributor takes a story back before it is accepted. Same private link as resendStory. */
 function withdrawStory(ref, token) {
   return locked_(function () {
     var f = findSub_(ref); if (!f || !token || f.sub.token !== token) return { ok: false, message: 'This link is not in use.', fix: '' };

@@ -81,7 +81,7 @@ def run(b,tag,vw,vh,touch):
     check('Saved: article text edited by Maren Holt, 12 Dec 2026' in txt('#toast') and 'Edited by Maren Holt, 12 Dec' in txt('#issue-body'),tag+': Edit text saves and confirms who and when'); tap('.story-row[open] [data-chg=show]'); check(pg.locator('.story-row[open] .chgpanel:not(.hidden) ins').count()>=1,tag+': Show changes marks the new words'); shot('09-edit-changes')
     # take a story out of the issue: reason required
     tap('#issue-body .story-row[data-ref="HP-202612-0006"] summary'); tap('.story-row[open] [data-mode=pull-inbox]'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('enter a reason' in txt('#issue-body').lower(),tag+': taking an article out needs a reason'); shot('09-pull')
-    pg.fill('#nt-HP-202612-0006','Please add the date of the second collection'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('Removed from January 2027 newsletter' in txt('#toast') and '5.25 of 6 pages' in txt('#issue-body'),tag+': it leaves the newsletter and the page says what changed')
+    pg.fill('#nt-HP-202612-0006','Please add the date of the second collection'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('Removed from January 2027' in txt('#toast') and '5.25 of 6 pages' in txt('#issue-body'),tag+': it leaves the newsletter and the page says what changed')
     tap('nav [data-view=team]'); check('New' in txt('#list .story-row[data-ref="HP-202612-0006"]'),tag+': it is back in the Inbox as New')
     tap('nav [data-view=newsletters]'); tap('[data-sendiss]'); check('Waiting for approval' in txt('#issue-body'),tag+': newsletter sent, locked, dated UK style'); shot('10-sent')
     tap('#issue-body .story-row[data-ref="HP-202612-0001"] summary'); check(pg.locator('.story-row[open] [data-edittext]').count()==0 and 'Waiting for approval' in txt('.story-row[open]') and 'Withdraw it from approval' not in txt('.story-row[open]'),tag+': once waiting for approval, editing is locked and shows the state only')
@@ -108,7 +108,7 @@ def run(b,tag,vw,vh,touch):
     check(pg.locator('#client-intro .tile .blk').first.inner_text().strip()=='0' and pg.locator('[data-iss-ok]').is_enabled(),tag+': approver approves every article and Approve newsletter turns on'); tap('[data-iss-ok]'); check(' approved by' in txt('#client-intro') and pg.locator('#client-list details').count()==0 and 'Preview newsletter' in txt('#client-issue'),tag+': approver approves the newsletter and it locks'); shot('13-approved')
     sign('E'); tap('nav [data-view=team]'); tap('nav [data-view=newsletters]'); tap('[data-ntab=cur]'); tap('[data-publish]'); pg.fill('#pub-date','12 Dec 2026'); tap('[data-pubgo]'); pg.wait_for_timeout(150)
     check('Published: January 2027.' in txt('#toast'),tag+': published'); shot('14-published')
-    tap('[data-ntab=cur]'); check('February 2027 newsletter' in txt('#issue-body') and 'Open' in txt('#issue-body'),tag+': February now takes articles')
+    tap('[data-ntab=cur]'); check('February 2027' in txt('#issue-body') and 'Open' in txt('#issue-body'),tag+': February now takes articles')
     # --- contributor sees it finish
     sign('C'); tap('nav [data-view=mine]'); mt=' '.join(pg.locator('#mine-body').text_content().split()); check('Published' in mt and 'Current (1)' in mt and 'Past (5)' in mt,tag+': the writer sees the article as Published, under Past'); shot('15-mine-end')
     pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)"); pg.wait_for_timeout(60)

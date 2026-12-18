@@ -42,9 +42,9 @@ with sync_playwright() as p:
         # users: last Admin / last client user
         pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
         pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes="jonas.pike@client.example.com"]'); pg.wait_for_timeout(150)
-        check('Make someone else an Approver user first' in pg.inner_text('#view-users') and 'Fix:' not in pg.inner_text('#view-users'),name+': the last Approver user cannot be removed')
+        check('Make someone else an Approver first.' in pg.inner_text('#view-users') and 'Fix:' not in pg.inner_text('#view-users'),name+': the last Approver user cannot be removed')
         pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.check('[data-urole="jonas.pike@client.example.com"][value="Editor"]'); pg.uncheck('[data-urole="jonas.pike@client.example.com"][value="Approver"]'); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
-        check('Make someone else an Approver user first' in pg.inner_text('#view-users'),name+': the last Approver user cannot be demoted')
+        check('Make someone else an Approver first.' in pg.inner_text('#view-users'),name+': the last Approver user cannot be demoted')
         # reports spacing
         sign(pg,'Noor Haddad'); pg.click('nav [data-view=reports]'); pg.wait_for_timeout(150); pg.click('[data-rt=deadline]'); pg.wait_for_timeout(150)
         g=pg.evaluate(GAPS,'#r-body>.sec, #r-body>.kpis')
@@ -237,7 +237,7 @@ with sync_playwright() as p:
         head=lambda: pg.inner_text('#issue-body .issuebox')
         opn=lambda: (pg.click(row+' > summary') if pg.locator(row+'[open]').count()==0 else None)
         opn(); pg.wait_for_timeout(200)
-        check(pg.locator(row+' .storyform select[data-mv]').evaluate("e=>e.options[e.selectedIndex].text")=='January 2027 newsletter',name+': the Newsletter dropdown shows the current newsletter')
+        check(pg.locator(row+' .storyform select[data-mv]').evaluate("e=>e.options[e.selectedIndex].text")=='January 2027',name+': the Newsletter dropdown shows the current newsletter')
         check('4 articles accepted \u00B7 4.5 of 6 pages' in head(),name+': start: 4 articles, 4.5 of 6 pages')
         check(pg.locator(row+' .pos,'+row+' [data-up],'+row+' [data-down]').count()==0 and 'Position in section' not in pg.inner_text(row),name+': the Article details card has no position text or arrows (order is on the board)')
         check(pg.locator(row+' .storyform button[disabled]').count()==0 and pg.locator(row+' [data-save]').count()==1,name+': one Save changes button, nothing greyed out')

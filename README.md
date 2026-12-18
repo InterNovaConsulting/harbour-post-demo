@@ -51,7 +51,7 @@ Each newsletter has dates in this order: **Articles by**, **Approve by**, **Publ
 - **Articles:** tabs Inbox and Declined. The Inbox has a search, a status filter and a Possible repeats filter, a summary, three tiles (New, In review, Approver changes) and the list. Declined lists declined articles, then those withdrawn by the contributor.
 - **Newsletters:** tabs Current, Upcoming and Past, with From year and To year on Upcoming and Past. Each newsletter on Upcoming and Past is one row that opens in place. A newsletter shows its dates, any Check lines, one button row that starts with **Preview newsletter** and then its action button, and Articles by category.
 - **Reports:** tabs Pages planned, Article progress, Deadline risk and Top contributors. Each has a From year, To year and Newsletter choice. With All newsletters, each report keeps its own columns, one row per newsletter.
-- **For approval:** one sentence ("January 2027: approve by 22 Dec 2026." or "None waiting for approval."), tiles To approve, Approver changes and Approved, then the articles, and Past, where each published newsletter opens in its row.
+- **For approval:** one sentence ("January 2027: 4 articles, approve by 22 Dec 2026." or "None waiting for approval."), tiles To approve, Approver changes and Approved, then the articles, and Past, where each published newsletter opens in its row.
 - **Admin:** Maintain newsletters (**Add a newsletter**), Maintain categories (**Add a category**), Maintain checks (sizes, limits and the pause switch) and Maintain users (**Add a user**, which sends the invite). Removing access shows a Check box with **Remove access** and **Cancel**.
 
 The sub-tab band sits directly under the page title on every page.
