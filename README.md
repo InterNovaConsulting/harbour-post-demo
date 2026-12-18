@@ -440,3 +440,12 @@ Rule: everyday UK newsletter words. Where a standard editorial term exists we us
 - Editor tiles are New, In review and Approver changes (an approver's request); an editor's request is "Changes requested" (filter and pill only). Labels: Request changes, Publish, Withdraw article, Pause, Send for approval.
 - All pills share one width (Published is black 85% on Stardust, New navy on Aurora 15%). Sample content is season-neutral.
 - Tests: `tests/round3_check.py` covers the items above at 1280 and 390.
+
+## QA round 4
+
+- Screen rules are checked by the shared rules check used for every build, not by a test in this demo.
+- Error summaries are moved to the top of their form by `placeSums()` after every render, and `onePrimary()` demotes every other button to secondary while an edit or note form is open.
+- One word per thing: contributor (never writer), Articles by, Approve by, Publish, article (never copy). One label per action: Download PDF, Preview newsletter, Not a repeat, Edit article, Save changes, Edit and send again then Send again.
+- A future publish date sets the date only: the newsletter stays Approved under Upcoming until the date. Article numbers use the sent year and month. Maintain checks is a table (Check, Setting, Actions). Expand all / Collapse all sits above every set of collapsible sections. Articles > Declined has a year filter.
+- Editor summary counts the tiled work only and adds "N article(s) with the contributor". Top contributors shows ties as "Most accepted: N contributors with X each". Sample articles carry no dates, past-tense future events or seasonal text.
+- Tests: `tests/round4_check.py` covers the five broken items, Expand all and the Declined filter at 1280 and 390.

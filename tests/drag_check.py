@@ -44,7 +44,7 @@ with sync_playwright() as p:
     pg.mouse.up(); pg.wait_for_timeout(200)
     bd=board(pg)
     check(bd[:2]==[['Community news','0012'],['Community news','0001']],'drag across sections: it joins Community news after the library %s'%bd)
-    check("Moved 'Lifeboat open day raises record funds' to 2nd in Community news." in msg(pg),'drop saves at once and says so: %s'%msg(pg))
+    check("Moved \u201cLifeboat open day raises record funds\u201d to 2nd in Community news." in msg(pg),'drop saves at once and says so: %s'%msg(pg))
     check(pg.locator('.dropline').count()==0,'drop line is gone after the drop')
     check(pg.evaluate("document.activeElement.dataset.grip")==LIFE,'focus returns to the grip')
     # drag within a section: Lifeboat above the library

@@ -70,11 +70,11 @@ with sync_playwright() as p:
         pg.click('[data-iss-ok]'); pg.wait_for_timeout(120)
         sign(pg,'E'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=up]'); pg.wait_for_timeout(100)
         t=pg.inner_text('#issue-body')
-        check('January 2027' in t and 'Approved' in t and 'Publish date' in t,'%s: an approved newsletter with a future publish date stays under Upcoming %r'%(name,t[:160]))
+        check('January 2027' in t and 'Approved' in t and 'Publish 2 Jan' in t,'%s: an approved newsletter with a future publish date stays under Upcoming %r'%(name,t[:160]))
         pg.click('[data-ntab=pub]'); pg.wait_for_timeout(100)
         check('January 2027' not in pg.inner_text('#issue-body'),'%s: it is not under Past until it is published'%name)
         pg.click('[data-ntab=up]'); pg.click('[data-nopen=jan-2027]'); pg.click('[data-publish]'); pg.wait_for_timeout(100)
-        check(pg.inner_text('#pub-confirm .hl')=='publish January 2027?' and 'Check' in pg.evaluate("getComputedStyle(document.querySelector('#pub-confirm .hl'),'::before').content") and pg.locator('#pub-confirm [data-pubgo]').inner_text()=='Publish','%s: the publish confirm reads Check: publish January 2027? and Publish'%name)
+        check(pg.inner_text('#pub-confirm .hl')=='Publish January 2027' and 'Check' in pg.evaluate("getComputedStyle(document.querySelector('#pub-confirm .hl'),'::before').content") and pg.locator('#pub-confirm [data-pubgo]').inner_text()=='Publish','%s: the publish confirm reads Check: Publish January 2027 and Publish'%name)
         check(pg.evaluate("(()=>{const a=document.querySelector('#pub-date').getBoundingClientRect().width,b=document.querySelector('#pub-confirm').getBoundingClientRect().width;return a>b*0.5})()"),'%s: the Publish date field is a full-width field'%name)
         pg.click('[data-pubgo]'); pg.wait_for_timeout(80)
         if pg.locator('#pub-confirm [data-pubgo]').count(): pg.click('[data-pubgo]'); pg.wait_for_timeout(100)
@@ -91,8 +91,8 @@ with sync_playwright() as p:
         check(pg.locator('nav [data-view=team]').is_visible() and pg.locator('#switch-role').is_visible() and 'Signed in as' in pg.inner_text('#acct'),'%s: Change your article keeps the tabs, Signed in and Switch role'%name)
         check(pg.locator('#w-note').count()==1 and 'What you changed' in pg.inner_text('#f-writer'),'%s: the writer page has a What you changed field'%name)
         pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(100)
-        check('Enter what you changed.' in pg.inner_text('#w-err'),'%s: nothing changed gives Enter what you changed.'%name)
-        pg.click('#w-err a'); check(pg.evaluate("document.activeElement.id")=='w-note','%s: the error links to What you changed'%name)
+        check('Enter what you changed.' in pg.inner_text('#f-writer .summary'),'%s: nothing changed gives Enter what you changed.'%name)
+        pg.click('#f-writer .summary a'); check(pg.evaluate("document.activeElement.id")=='w-note','%s: the error links to What you changed'%name)
         pg.fill('#w-note','Added the day'); pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(100)
         check('Changes sent.' in pg.inner_text('#writer-body'),'%s: sending names what happened only'%name)
         check(not errs,'%s: no page errors %s'%(name,errs))
@@ -101,7 +101,7 @@ with sync_playwright() as p:
     # ---- source-wide patterns: wording, levels, content that is neutral in every season
     import re
     src=open(os.path.join(root,'docs','index.html')).read()
-    banned_text=['Mark as published','Send newsletter for approval','Pause this check','Request changes to the newsletter','Ask writer for changes','Withdraw my article','Withdraw this article<','All fields are required','Compare each spelling','Type the publish date like','Order locked','It is locked.','Writers will see','Changes requested by the editor','waiting articles would use','Checked after sending','Watch:','At risk:','Photo OK</span>']
+    banned_text=['Mark as published','Send newsletter for approval','Pause this check','Request changes to the newsletter','Ask writer for changes','Withdraw my article','All fields are required','Compare each spelling','Type the publish date like','Order locked','It is locked.','Writers will see','Changes requested by the editor','waiting articles would use','Checked after sending','Watch:','At risk:','Photo OK</span>']
     for w in banned_text[:-1]:
         check(w not in src,'the app no longer contains %r'%w)
     for clock in ['2026-12-12','2027-06-15']:
@@ -139,7 +139,7 @@ with sync_playwright() as p:
         sign(pg,'A'); pg.click('nav [data-view=admin]'); pg.wait_for_timeout(100)
         check(pg.locator('#yfa-adm').count()==1 and pg.locator('#yfb-adm').count()==1 and pg.locator('#a-body details.igroup[open]').count()==0,'%s: Maintain newsletters has From year and To year and starts collapsed'%name)
         pg.click('[data-at=checks]'); pg.wait_for_timeout(100)
-        n=pg.locator('#a-body .chkitem').count(); sm=pg.inner_text('#a-body .card.needs')
+        n=pg.locator('#a-body table tbody tr').count(); sm=pg.inner_text('#a-body .card.needs')
         check(pg.locator('[data-chkx]').count()==0 and re.match(r'%d checks\.'%n,sm) is not None,'%s: Maintain checks is Edit only and the summary count equals the rows (%d) %r'%(name,n,sm[:40]))
         pg.close()
     b.close()

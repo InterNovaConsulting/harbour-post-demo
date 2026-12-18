@@ -37,7 +37,7 @@ with sync_playwright() as p:
             pg.fill('#ei-dl','20/12/2026'); pg.fill('#ei-pg','8'); pg.click('#f-edit button[type=submit]')
             check('Saved ' in pg.inner_text('#toast') and 'pages 6 to' in pg.inner_text('#toast') and pg.locator('#f-edit').count()==0,name+': admin edits a newsletter deadline and pages, the panel closes, and the save says what changed')
             pg.evaluate("document.querySelectorAll('#a-body details.igroup').forEach(d=>d.open=true)"); pg.click('[data-edit="issues:jan-2027"]'); pg.fill('#ei-dl','01/01/2020'); pg.click('#f-edit button[type=submit]')
-            check('cannot be in the past' in pg.inner_text('#a-body') and pg.locator('#f-edit').count()==1,name+': a bad newsletter date shows one plain sentence and keeps the panel open')
+            check('must not be in the past' in pg.inner_text('#a-body') and pg.locator('#f-edit').count()==1,name+': a bad newsletter date shows one plain sentence and keeps the panel open')
             pg.click('[data-editcancel]'); check(pg.locator('#f-edit').count()==0,name+': Cancel closes the panel')
         # users: last Admin / last client user
         pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
@@ -80,7 +80,7 @@ with sync_playwright() as p:
         pg=b.new_page(viewport={'width':w,'height':900}); pg.goto(url)
         # photos block spacing
         g=pg.evaluate(FORMGAP,'#form .sec:has(#f-file)')
-        check([x[1] for x in g]==[0,12,16],name+': Photos block gaps are 12, 16, 16 %s'%g)
+        check([x[1] for x in g]==[0,12],name+': Photos block gaps are 12, 16 %s'%g)
         check(pg.locator('#h-form').inner_text()=='Send an article',name+': Send an article page title matches the nav')
         # flags: counts equal rows
         sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.wait_for_timeout(200)
@@ -143,7 +143,7 @@ with sync_playwright() as p:
 with sync_playwright() as p:
     b=p.chromium.launch()
     pg=b.new_page(viewport={'width':1280,'height':900}); pg.goto(url); sign(pg,'Maren Holt'); pg.click('nav [data-view=team]')
-    tabs=lambda: [x.strip() for x in pg.locator('#tabs .segbtn').all_inner_texts()]
+    tabs=lambda: [x.strip() for x in pg.locator('#tabs .tab').all_inner_texts()]
     t0=tabs(); n0=pg.locator('#list .story-row').count(); pg.locator('#list .story-row > summary').nth(1).click(); pg.click('.story-row[open] [data-accept]')
     t1=tabs(); check(pg.locator('#list .story-row').count()==n0-1 and t1==['Inbox','Declined'],'accepting an article updates the Inbox tab at once %s %s'%(t0,t1))
     pg.locator('#list .story-row > summary').nth(0).click(); pg.click('.story-row[open] [data-mode=decline]'); pg.fill('.story-row[open] textarea','Not for us this month, sorry.'); pg.click('.story-row[open] form button[type=submit]')

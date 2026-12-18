@@ -48,12 +48,12 @@ def run(b,tag,vw,vh,touch):
     check('Dec 2026' in txt('#view-mine .story-row'),tag+': dates are UK style'); shot('02-mine')
     tap('#view-mine .story-row summary',1); check(pg.locator('#view-mine .story-row[open]').count()==1,tag+': tap expands one row'); shot('03-mine-open')
     # edit and resend the sent-back story
-    tap('[data-mine-edit]'); check(txt('#h-writer')=='Change your article' and 'Please add the day' in txt('#writer-body'),tag+': Edit and send again opens the writer page with the editor note')
+    tap('[data-mine-edit]'); check(txt('#h-writer')=='Edit and send again' and 'Please add the day' in txt('#writer-body'),tag+': Edit and send again opens the writer page with the editor note')
     pg.fill('#w-story',' '.join(['knit']*60)); tap('#f-writer button[type=submit]'); pg.wait_for_timeout(150)
     check('Changes sent' in txt('#writer-body') and pg.locator('#writer-body [data-view=mine]').count()==1 and pg.locator('#writer-body [data-view=form]').count()==1,tag+': resend confirms and offers next actions'); shot('04-changes-sent')
     tap('#writer-body [data-view=mine]'); check('Received' in txt('#mine-body'),tag+': the resent article is now Received')
     # withdraw the story just sent
-    tap('#view-mine .story-row summary',0); tap('[data-mine-withdraw]'); check('withdraw this article?' in txt('#mine-body'),tag+': withdraw asks first'); shot('05-withdraw-confirm')
+    tap('#view-mine .story-row summary',0); tap('[data-mine-withdraw]'); check('Withdraw this article' in txt('#mine-body'),tag+': withdraw asks first'); shot('05-withdraw-confirm')
     tap('[data-mine-yes]'); check('Withdrawn: ' in txt('#toast') and ' '.join(pg.locator('#mine-body details.igroup > summary').nth(1).text_content().split())=='Past (3)',tag+': withdrawn article moves to Past and the page says so')
     check(pg.locator('#view-mine .story-row[data-ref="HP-202612-0001"] [data-mine-withdraw]').count()==0,tag+': an accepted article cannot be withdrawn by the writer')
     # send the one that will go in the issue
@@ -66,13 +66,13 @@ def run(b,tag,vw,vh,touch):
     pg.select_option('#ds-%s'%newref,'Events'); pg.fill('#dp-%s'%newref,'1.5'); shot('06-accept-panel')
     tap('[data-accept="%s"]'%newref); check('Accepted for Jan 2027' in txt('#toast'),tag+': accept confirms in the Inbox')
     # decline needs a reason, then reopen
-    tap('#list .story-row[data-ref="HP-202612-0006"] summary'); tap('.story-row[open] [data-mode=decline]'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('enter a reason for the writer' in txt('#list').lower(),tag+': decline without a reason says why not')
+    tap('#list .story-row[data-ref="HP-202612-0006"] summary'); tap('.story-row[open] [data-mode=decline]'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('enter a reason for the contributor' in txt('#list').lower(),tag+': decline without a reason says why not')
     pg.fill('#nt-HP-202612-0006','Too close to the Lifeboat article'); tap('.story-row[open] [data-noteform] button[type=submit]'); tap('[data-tab=declined]')
     check(pg.locator('#declined-list .story-row').count()>=2,tag+': declined joins the Declined tab %s'%pg.locator('#declined-list .story-row').count())
     tap('#declined-list .story-row[data-ref="HP-202612-0006"] summary'); check(pg.locator('.story-row[open] [data-reopen]').count()==1,tag+': Declined article has Reopen'); shot('07-declined-reopen')
     tap('.story-row[open] [data-reopen]'); check('Reopened' in txt('#toast') and pg.locator('#list .story-row[data-ref="HP-202612-0006"]').count()==1 and txt('#tabs').split()==['Inbox','Declined'],tag+': Reopen puts it back in the Inbox as New')
     # the contributor sees withdrawn stories grouped for the editor
-    tap('[data-tab=declined]'); check('Withdrawn by the writer' in txt('#declined-list'),tag+': editor sees the withdrawn article under its own heading'); shot('08-withdrawn-editor')
+    tap('[data-tab=declined]'); check('Withdrawn by the contributor' in txt('#declined-list'),tag+': editor sees the withdrawn article under its own heading'); shot('08-withdrawn-editor')
     # issue board
     tap('nav [data-view=newsletters]'); tap('[data-ntab=cur]'); check('6 of 6 pages' in txt('#issue-body') and 'Ready to send' in txt('#issue-body'),tag+': January is full and Ready to send')
     # copy edit: the editor fixes a story before it goes to the client, the writer's original is kept
