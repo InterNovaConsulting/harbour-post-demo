@@ -108,7 +108,7 @@ with sync_playwright() as p:
         pg.context.close()
         # ---------- open story
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=team]'); tap(pg,'#list .story-row[data-ref="HP-202612-0012"] > summary'); row='#list .story-row[open]'
-        meta=pg.inner_text(row+' .osmeta'); check(meta=='HP-202612-0012 · Community news · sent 10 Dec 2026 · Hamish Orr · In review by you',name+': one quiet meta line %r'%meta)
+        meta=pg.inner_text(row+' .osmeta'); check(meta=='HP-202612-0012 · Community news · Hamish Orr · In review by you',name+': one quiet meta line %r'%meta)
         check('hamish.orr@example.com' not in pg.inner_text(row) and pg.get_attribute(row+' .osmeta span[title]','title')=='hamish.orr@example.com',name+': the email shows only on hover')
         check(pg.locator(row+' .chip').count()==1 and pg.locator(row+' .inner > .notebox:has-text("in review by")').count()==0,name+': one status pill and no separate In review box')
         ys=pg.evaluate("(()=>{const q=s=>{const e=document.querySelector('.story-row[open] '+s);return e?Math.round(e.getBoundingClientRect().top):-1};return [q('.oshead'),q('.toolsrow'),q('.reader .story'),q('.phlist'),q('.decide')]})()")
@@ -118,7 +118,7 @@ with sync_playwright() as p:
         check(pg.locator(row+' .decide .btn:not(.alt)').count()==1 and 'Accept for' in pg.inner_text(row+' .decide .btn:not(.alt)'),name+': the decision area has a single primary button')
         check(pg.locator(row+' details.logbox').get_attribute('open') is None and 'History log' in pg.inner_text(row+' details.logbox > summary') and 'Decision log' not in pg.inner_text(row),name+': the log is called History log and is collapsed')
         tap(pg,row+' [data-edittext]'); cur=pg.input_value('.story-row[open] textarea'); pg.fill('.story-row[open] textarea','Updated'+cur[len(cur.split(' ')[0]):]); tap(pg,row+' form.editform button[type=submit]')
-        check(pg.inner_text('#toast').startswith('\u2713 Saved: article text edited by Maren Holt') and pg.get_attribute('#toast','aria-live')=='polite' and 'show' in pg.get_attribute('#toast','class'),name+': Saved is a toast announced through an aria-live region')
+        check(pg.inner_text('#toast').startswith('\u2713 Article saved: \u201c') and pg.get_attribute('#toast','aria-live')=='polite' and 'show' in pg.get_attribute('#toast','class'),name+': Saved is a toast announced through an aria-live region')
         check(pg.locator(row+' .okbox').count()==0 and pg.locator(row+' .edited .notebox').count()==0,name+': no permanent Saved box and no gold Edited box')
         check('Edited by Maren Holt, 12 Dec' in pg.inner_text(row+' .toolsrow') and pg.locator(row+' [data-chg=show]').count()==1 and pg.locator(row+' [data-chg=orig]').count()==1,name+': after an edit the tools row says who edited it and offers Changes and Original')
         tap(pg,row+' [data-chg=show]'); check(pg.locator(row+' .chgpanel:not(.hidden)').count()==1,name+': Changes opens in place'); tap(pg,row+' [data-chg=show]'); check(pg.locator(row+' .chgpanel:not(.hidden)').count()==0,name+': Changes toggles closed')
@@ -128,7 +128,7 @@ with sync_playwright() as p:
         # ---------- Admin: list first, edit in place, add button
         pg=new(); sign(pg,'A'); pg.click('nav [data-view=admin]')
         for tab,lab,h1 in [('issues','Add a newsletter','Maintain newsletters'),('cats','Add a category','Maintain categories')]:
-            pg.click('[data-at=%s]'%tab); check(pg.inner_text('#h-admin')==h1 and pg.locator('[data-at=%s]'%tab).inner_text()==h1,name+': %s: the heading matches the tab name'%tab)
+            pg.click('[data-at=%s]'%tab); check(pg.inner_text('#h-admin')=='Admin' and pg.locator('[data-at=%s][aria-current=page]'%tab).inner_text()==h1,name+': %s: the page title is Admin and the sub-tab names the page'%tab)
             order=pg.evaluate("(()=>{const b=document.querySelector('#a-body');const t=b.querySelector('table'),f=b.querySelector('form'),a=b.querySelector('[data-add]');return [!!t,!!f,Math.round(a.getBoundingClientRect().bottom)<=Math.round(t.getBoundingClientRect().top),a.textContent.trim(),a.getAttribute('aria-expanded'),a.getBoundingClientRect().right>innerWidth*0.6,t.getBoundingClientRect().top<innerHeight]})()")
             check(order[0] and not order[1] and order[2] and order[3]==lab and order[4]=='false' and order[5],name+': %s: the list comes first, the add button sits above it at the right, and the add form is closed %s'%(tab,order))
             if w>600: check(order[6],name+': %s: the list starts within the first screen at 1280'%tab)
@@ -141,7 +141,7 @@ with sync_playwright() as p:
         pg.click('[data-edit="cats:Events"]'); check(pg.locator('#f-catedit').count()==1 and pg.input_value('#ce-name')=='Events',name+': only one row is open at a time, with the field filled in')
         pg.fill('#ce-name','Events and shows'); pg.click('#f-catedit button[type=submit]'); check('Category saved: Events and shows' in pg.inner_text('#toast'),name+': renaming a category says what changed and moves its articles')
         pg.click('[data-edit="cats:Sport"]'); a1=pg.locator('#f-catedit [data-delcat="Sport"]').count(); pg.click('[data-edit="cats:Events and shows"]'); check(a1==1 and pg.locator('[data-delcat]').count()==0 and pg.locator('tbody [data-delcat]').count()==0,name+': Remove sits inside the opened row, and only for a category not in use')
-        pg.click('[data-at=checks]'); check(pg.inner_text('#h-admin')=='Maintain checks' and pg.locator('#f-settings').count()==0 and pg.locator('#a-body table').count()==1 and pg.locator('#a-body table thead th').count()==3,name+': one Checks table with three columns and no separate settings form')
+        pg.click('[data-at=checks]'); check(pg.inner_text('#h-admin')=='Admin' and pg.locator('#f-settings').count()==0 and pg.locator('#a-body table').count()==1 and pg.locator('#a-body table thead th').count()==3,name+': one Checks table with three columns and no separate settings form')
         check(pg.locator('#a-body .swrow').inner_text().startswith('Accepting new articles: On') and pg.locator('[data-chkpause]').count()==1,name+': the switch row is first, with a Pause action')
         rows={r.split('\n')[0].strip():r for r in pg.locator('#a-body table tbody tr').all_inner_texts()}
         txt=pg.inner_text('#a-body'); check('Article length' in txt and '40 to 600 words' in txt and 'At least 800 \u00D7 600 pixels' in txt and 'Normal' in txt and 'RNLI, NHS (built in)' in txt and 'The editor decides' in txt,name+': each row shows its setting in plain words')
@@ -149,7 +149,7 @@ with sync_playwright() as p:
         check(pg.locator('.chkdetail').count()==0 and 'Looks for' not in pg.inner_text('#a-body'),name+': the Looks for, Runs and Fix details are collapsed')
         check(pg.locator('[data-chkx]').count()==0 and pg.locator('#a-body table .chev').count()==0,name+': Maintain checks rows have Edit only, no chevron')
         pg.click('[data-chkedit="Photo size"]'); pg.click('[data-chkedit="Sharpness"]'); check(pg.locator('#f-chk').count()==1 and pg.get_attribute('#f-chk','data-chk')=='Sharpness' and pg.locator('#f-chk').evaluate("f=>f.closest('tr').previousElementSibling.querySelector('[data-chkedit]').dataset.chkedit")=='Sharpness',name+': one edit panel at a time, under its own row')
-        pg.select_option('#s-strict','strict'); pg.click('#f-chk button[type=submit]'); check('blur strictness is now strict' in pg.inner_text('#toast') and pg.locator('#f-chk').count()==0 and 'Strict' in pg.inner_text('#a-body'),name+': Save closes the panel, shows a toast and updates the row')
+        pg.select_option('#s-strict','strict'); pg.click('#f-chk button[type=submit]'); check('Sharpness saved: Strict.' in pg.inner_text('#toast') and pg.locator('#f-chk').count()==0 and 'Strict' in pg.inner_text('#a-body'),name+': Save closes the panel, shows a toast and updates the row')
         pg.click('[data-chkedit="Article length"]'); pg.fill('#s-minw','900'); pg.click('#f-chk button[type=submit]'); check(pg.locator('#f-chk .summary').count()==1 and 'Enter a longest length above the shortest.' in pg.inner_text('#f-chk') and 'Problem' not in pg.inner_text('#f-chk'),name+': a bad value shows the error summary in the panel'); pg.click('[data-chkcancel]'); check(pg.locator('#f-chk').count()==0 and '40 to 600 words' in pg.inner_text('#a-body'),name+': Cancel closes the panel and changes nothing')
         pg.click('[data-chkedit="Words allowed in capitals"]'); pg.fill('#s-allow','GCHQ'); pg.click('#f-chk button[type=submit]'); check('RNLI, NHS (built in) plus GCHQ' in pg.inner_text('#a-body'),name+': the allowed words row shows the added word')
         if w>600: check(pg.evaluate("document.documentElement.scrollHeight<=innerHeight+40")  or pg.evaluate("(()=>{const l=document.querySelector('#a-body table').getBoundingClientRect();return l.bottom<innerHeight+120})()"),name+': Maintain checks fits on about one screen at 1280')
@@ -261,12 +261,12 @@ with sync_playwright() as p:
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=newsletters]')
         tl=[x.strip() for x in pg.locator('#issue-tabs .tab').all_inner_texts()]; check(tl==['Current','Upcoming','Past'],name+': three tabs, Current, Upcoming, Past, no counts %s'%tl)
         check(pg.locator('#issue-tabs [data-iss]').count()==0 and 'Dec 2026' not in pg.inner_text('#issue-tabs'),name+': no per-month buttons')
-        check(pg.get_attribute('[data-ntab=cur]','aria-pressed')=='true' and 'January 2027 newsletter' in pg.inner_text('#issue-body'),name+': it opens on the Current newsletter, not the oldest')
+        check(pg.get_attribute('[data-ntab=cur]','aria-pressed')=='true' and 'January 2027' in pg.inner_text('#issue-body'),name+': it opens on the Current newsletter, not the oldest')
         card=pg.locator('#issue-body .issuebox'); check(card.locator('.oshead .chip').count()==1 and card.locator('.oshead h2').count()==1,name+': the card has the name and one pill on one line')
         fl=card.locator('.osmeta').all_inner_texts(); check(fl==['Articles by 18 Dec 2026 \u00B7 Approve by 22 Dec 2026 \u00B7 Publish 2 Jan 2027','4 articles accepted \u00B7 4.5 of 6 pages'],name+': the dates line comes first and the status line stands on its own %r'%fl)
         check(card.locator('.dates').count()==0 and card.locator('.riskline').count()==1,name+': no separate date lines, one warning sentence only when needed')
-        pg.click('[data-ntab=up]'); check(pg.locator('#issue-body .nrow').count()==1 and 'February 2027 newsletter' in pg.inner_text('#issue-body .nrow') and 'Planned' in pg.inner_text('#issue-body .nrow') and 'Publish 2 Feb 2027' in pg.inner_text('#issue-body .nrow'),name+': Upcoming lists a row with name, pill and publish date')
-        pg.click('details[data-nrow=feb-2027] > summary'); check('February 2027 newsletter' in pg.inner_text('#issue-body details[data-nrow=feb-2027][open]') and pg.locator('#issue-body details[data-nrow=feb-2027][open] .issuebox').count()==1,name+': tapping a row opens that newsletter in its row, and tapping again closes it'); pg.click('details[data-nrow=feb-2027] > summary')
+        pg.click('[data-ntab=up]'); check(pg.locator('#issue-body .nrow').count()==1 and 'February 2027' in pg.inner_text('#issue-body .nrow') and 'Planned' in pg.inner_text('#issue-body .nrow') and 'Publish 2 Feb 2027' in pg.inner_text('#issue-body .nrow'),name+': Upcoming lists a row with name, pill and publish date')
+        pg.click('details[data-nrow=feb-2027] > summary'); check('February 2027' in pg.inner_text('#issue-body details[data-nrow=feb-2027][open]') and pg.locator('#issue-body details[data-nrow=feb-2027][open] .issuebox').count()==1,name+': tapping a row opens that newsletter in its row, and tapping again closes it'); pg.click('details[data-nrow=feb-2027] > summary')
         pg.click('[data-ntab=pub]'); check(pg.locator('#issue-body .nrow').count()==2 and 'Published 2 Dec 2026' in pg.inner_text('#issue-body .nrow') and pg.locator('[data-nolder]').count()==0,name+': Published lists the latest first with its date; Show older only appears past 6')
         pg.context.close()
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=reports]'); og=pg.evaluate("[...document.querySelectorAll('#r-issue option')].map(o=>o.text)"); check(og[0]=='All newsletters' and 'January 2027' in og and pg.input_value('#r-issue')=='jan-2027',name+': the Newsletter filter lists All newsletters first and defaults to the open newsletter %s'%og); pg.context.close()
@@ -282,9 +282,9 @@ with sync_playwright() as p:
         pg.click('[data-chkedit="Sharpness"]'); check(pg.locator('#chk-fix').is_visible() and pg.inner_text('#chk-count')=='%d of 140 characters'%len(pg.input_value('#chk-fix')) and 'Reset to default' in pg.inner_text('#f-chk'),name+': Edit has the fix message with a live count and Reset to default')
         pg.fill('#chk-fix','Please pick a clearer photo'); check(pg.inner_text('#chk-count')=='27 of 140 characters',name+': the count is live %r'%pg.inner_text('#chk-count'))
         pg.fill('#chk-fix','   '); pg.click('#f-chk button[type=submit]'); check(pg.locator('#f-chk .summary').count()==1 and 'Write a short message' in pg.inner_text('#f-chk .summary') and 'Problem' not in pg.inner_text('#f-chk .summary'),name+': an empty fix message is refused with the error summary')
-        pg.fill('#chk-fix','Please pick a clearer photo'); pg.click('#f-chk button[type=submit]'); check('fix message for Sharpness changed' in pg.inner_text('#toast'),name+': Save confirms what changed %r'%pg.inner_text('#toast'))
+        pg.fill('#chk-fix','Please pick a clearer photo'); pg.click('#f-chk button[type=submit]'); check(pg.inner_text('#toast').strip().startswith('\u2713 Sharpness saved:'),name+': Save confirms what changed %r'%pg.inner_text('#toast'))
         pg.click('[data-chkedit="Required fields"]'); pg.fill('#chk-fix','Please fill in the box marked in red'); pg.click('#f-chk button[type=submit]')
-        pg.click('[data-chkedit="Sharpness"]'); pg.click('[data-chkreset]'); check(pg.input_value('#chk-fix')=='Choose a sharper photo: this one is too blurry to print.',name+': Reset to default restores the original wording'); pg.click('[data-chkcancel]')
+        pg.click('[data-chkedit="Sharpness"]'); pg.click('[data-chkreset]'); check(pg.input_value('#chk-fix')=='Choose a sharper photo. This one is too blurry to print.',name+': Reset to default restores the original wording'); pg.click('[data-chkcancel]')
         sign(pg,'C') if False else None
         pg.click('#switch-role'); pg.click('[data-action=visitor]') if pg.locator('[data-action=visitor]').count() else None
         pg.context.close()
@@ -375,4 +375,4 @@ with sync_playwright() as p:
     check(True,'---')
     check(not found,'no visible text, title or label says "section", "story" or "client" (it is "category", "article" and "Approver") in any view for any role %s'%list(found.items())[:5])
     b.close()
-print('FAILS:',fails)
+print('FAILS:',fails); raise SystemExit(1 if fails else 0)

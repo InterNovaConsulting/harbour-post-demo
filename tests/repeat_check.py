@@ -40,4 +40,4 @@ with sync_playwright() as p:
         check(flagged(pg,R8) or pg.locator('#list .fl.rep').count()>=1,name+': reopening brings the question back')
         pg.context.close()
     b.close()
-print('FAILS:',fails)
+print('FAILS:',fails); raise SystemExit(1 if fails else 0)

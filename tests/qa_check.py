@@ -41,9 +41,8 @@ with sync_playwright() as p:
             pg.click('[data-editcancel]'); check(pg.locator('#f-edit').count()==0,name+': Cancel closes the panel')
         # users: last Admin / last client user
         pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
-        pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes="jonas.pike@client.example.com"]'); pg.wait_for_timeout(150)
-        check('Make someone else an Approver first.' in pg.inner_text('#view-users') and 'Fix:' not in pg.inner_text('#view-users'),name+': the last Approver user cannot be removed')
-        pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.check('[data-urole="jonas.pike@client.example.com"][value="Editor"]'); pg.uncheck('[data-urole="jonas.pike@client.example.com"][value="Approver"]'); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
+        pg.click('[data-uedit="jonas.pike@client.example.com"]')
+        check(pg.locator('[data-uremove="jonas.pike@client.example.com"]').count()==0 and 'Make someone else an Approver first.' in pg.inner_text('#view-users') and 'Fix:' not in pg.inner_text('#view-users'),name+': the last Approver user has no Remove access and says what to do'); pg.check('[data-urole="jonas.pike@client.example.com"][value="Editor"]'); pg.uncheck('[data-urole="jonas.pike@client.example.com"][value="Approver"]'); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
         check('Make someone else an Approver first.' in pg.inner_text('#view-users'),name+': the last Approver user cannot be demoted')
         # reports spacing
         sign(pg,'Noor Haddad'); pg.click('nav [data-view=reports]'); pg.wait_for_timeout(150); pg.click('[data-rt=deadline]'); pg.wait_for_timeout(150)

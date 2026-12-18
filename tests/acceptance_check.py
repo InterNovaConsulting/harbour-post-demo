@@ -115,7 +115,7 @@ def test_approval_flow(b):
     pg.click('#list .story-row[open] [data-sendback]'); pg.wait_for_timeout(150)
     pg.click('#list .story-row[open] [data-sendback]') if pg.locator('#list .story-row[open] #nt-' + target).count() == 0 else None
     pg.fill('#nt-' + target, 'Moved the date to Saturday 9 January'); pg.click('#list .story-row[open] form.askform button[type=submit]'); pg.wait_for_timeout(250)
-    check('Sent back to the approver' in toast(pg), 'send back confirms with a toast %r' % toast(pg))
+    check('Sent back to approver' in toast(pg), 'send back confirms with a toast %r' % toast(pg))
     sign(pg, 'Approver'); pg.wait_for_timeout(250)
     row = pg.locator('#client-list details.crow[data-cref="%s"]' % target)
     check(row.get_attribute('data-ans') == 'waiting' and 'To approve' in row.inner_text(), 'the sent back article is in the approver list as To approve')
@@ -908,9 +908,197 @@ def test_r10_polish(b):
     check('4 articles, approve by 22 Dec 2026' in rd, 'README For approval sentence matches the screen')
 
 
+# ---------- QA round 11 ----------
+HIST_JS = """(()=>{const D=window.__demo.getData();return window.__demo.getSubs().map(s=>{const w=[s.submitted].concat(s.log.map(l=>l.when));const bad=w.some((x,i)=>i&&x<w[i-1]);return bad?s.ref+' '+w.join(','):null}).filter(Boolean)})()"""
+
+
+def test_r11_history_order(b):
+    # B1: seed history is in time order and every pretend-day action comes after it.
+    for today in ['2026-12-12', '2026-12-31', '2027-01-01', '2027-03-01', '2027-06-15']:
+        pg = open_page(b, today)
+        bad = pg.evaluate(HIST_JS)
+        late = pg.evaluate("(()=>{const D=window.__demo.getData();return window.__demo.getSubs().flatMap(s=>[s.submitted].concat(s.log.map(l=>l.when))).filter(x=>x.slice(0,10)>D.today||(x.slice(0,10)===D.today&&x.slice(11,16)>='09:00'))})()")
+        check(not bad and not late, '%s: seed history is in order and before 09:00 today %s %s' % (today, bad[:2], late[:3]))
+        seedmax = pg.evaluate("window.__demo.getSubs().flatMap(s=>[s.submitted].concat(s.log.map(l=>l.when))).sort().pop()")
+        sign(pg, 'Contributor'); nav(pg, 'form'); pg.fill('#f-title', 'Winter walk'); pg.fill('#f-story', ' '.join(['harbour'] * 45)); pg.click('#send'); pg.wait_for_selector('#thanks-ref', state='visible'); pg.wait_for_timeout(1100)
+        sign(pg, 'Editor'); nav(pg, 'team')
+        for k in range(min(3, pg.locator('#list .story-row').count())):
+            pg.locator('#list .story-row > summary').nth(k).click(); pg.wait_for_timeout(120)
+        acc = pg.locator('#list .story-row[open] [data-accept]')
+        if acc.count():
+            pg.locator('#list .story-row[open] [data-ds]').first.select_option(index=1) if pg.locator('#list .story-row[open] select[id^=ds-]').count() == 0 else pg.locator('#list .story-row[open] select[id^=ds-]').first.select_option(index=1)
+            acc.first.click(); pg.wait_for_timeout(150)
+        bad = pg.evaluate(HIST_JS)
+        new = pg.evaluate("(m)=>window.__demo.getSubs().flatMap(s=>s.log.map(l=>l.when)).filter(x=>x>m).length", seedmax)
+        check(not bad and new >= 2, '%s: actions on the pretend day come after every seed entry (%d new) %s' % (today, new, bad[:2]))
+        pg.close()
+
+
+def test_r11_words_and_roles(b):
+    # R1: the contributor sees "In review"; R4: role descriptions are one short sentence.
+    pg = open_page(b)
+    pg.evaluate("(()=>{const s=window.__demo.getSubs().find(x=>x.title.startsWith('Knit'));s.status='In review'})()")
+    sign(pg, 'Contributor'); nav(pg, 'mine'); pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)")
+    t = pg.inner_text('#mine-body')
+    check('Being read' not in t and 'In review' in t, 'the contributor sees In review')
+    cls = pg.evaluate("[...document.querySelectorAll('#mine-body .chip')].filter(e=>e.innerText.includes('In review')).map(e=>e.className+'|'+e.querySelector('span').innerText)")
+    check(cls and all('st-In' in c and not c.endswith('|undefined') for c in cls), 'the contributor In review pill has its colour and icon %s' % cls)
+    pg.click('#switch-role'); pg.wait_for_timeout(100)
+    descs = pg.evaluate("[...document.querySelectorAll('#rolegrid .rd')].map(e=>e.innerText.trim())")
+    check(descs and all(d.count('.') == 1 and d.endswith('.') and len(d.split()) <= 10 for d in descs), 'every sign-in role description is one short sentence %s' % descs)
+    rd = open(os.path.join(root, 'README.md')).read()
+    want = ['Received', 'In review', 'Changes requested', 'Accepted', 'Published', 'Declined', 'Withdrawn', 'Waiting for approval', 'Approved', 'Approver changes', 'Approver to check', 'New']
+    check(all(w in rd for w in want) and 'Being read' not in rd, 'README lists every status the contributor and editor see')
+    pg.close()
+
+
+def test_r11_last_approver(b):
+    # R2: the last Approver has no Remove access; an Info line says what to do, with a link to Add a user.
+    pg = open_page(b); sign(pg, 'Admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(100)
+    pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.wait_for_timeout(100)
+    row = '#u-body .panelrow'
+    rm = pg.locator(row + ' [data-uremove]').count()
+    info = pg.evaluate("[...document.querySelectorAll('%s [data-ic=info]')].map(e=>e.innerText)" % row)
+    check(rm == 0 and any('Make someone else an Approver first.' in i for i in info), 'the last Approver has no Remove access and an Info line %s' % info)
+    lk = pg.locator(row + ' [data-ic=info] a, ' + row + ' [data-ic=info] button')
+    if lk.count():
+        lk.first.click(); pg.wait_for_timeout(150)
+    check(pg.locator('#f-invite').count() == 1, 'the Info line links to Add a user')
+    pg.click('[data-uedit="maren.holt@example.com"]'); pg.wait_for_timeout(100)
+    check(pg.locator(row + ' [data-uremove]').count() == 1, 'other users still have Remove access')
+    pg.close()
+
+
+def test_r11_toasts(b):
+    # R3: toasts name what happened, with a full stop.
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'team')
+    pg.locator('#list .story-row > summary').first.click(); pg.wait_for_timeout(100)
+    pg.click('#list .story-row[open] .decide [data-edittext]'); pg.wait_for_timeout(100)
+    title = pg.input_value('#list .story-row[open] input[id^=et-t-]')
+    pg.fill('#list .story-row[open] textarea', pg.input_value('#list .story-row[open] textarea') + ' Tea is served.')
+    pg.click('#list .story-row[open] form.editform button[type=submit]'); pg.wait_for_timeout(150)
+    t1 = toast(pg).strip()
+    sign(pg, 'Admin'); nav(pg, 'admin'); pg.locator('[data-at=checks]:visible').first.click(); pg.click('[data-chkedit="Article length"]'); pg.fill('#s-maxw', '50'); pg.click('#f-chk button[type=submit]'); pg.wait_for_timeout(150)
+    t2 = toast(pg).strip()
+    check(t1 == '\u2713 Article saved: \u201c%s\u201d.' % title and t2 == '\u2713 Article length saved: 40 to 50 words.', 'save toasts name what happened %r %r' % (t1, t2))
+    pg.close()
+
+
+def test_r11_search_none(b):
+    # R5: a search with no match says so, and the tiles follow.
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'team')
+    pg.fill('#q', 'zzzz'); pg.wait_for_timeout(200)
+    t = pg.inner_text('#teamsum'); tiles = pg.evaluate("[...document.querySelectorAll('#needs .tile .blk')].map(e=>+e.innerText)")
+    check(t.startswith('No articles match \u201czzzz\u201d.') and 'empty' not in t and sum(tiles) == 0, 'a search with no match says so %r %s' % (t[:60], tiles))
+    pg.close()
+
+
+def test_r11_polish(b):
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'team')
+    pg.locator('#list .story-row > summary').first.click(); pg.wait_for_timeout(100)
+    r = pg.locator('#list .story-row[open]')
+    meta = r.locator('.osmeta').inner_text()
+    dates = re.findall(r'\d{1,2} \w{3} \d{4}', r.locator(':scope > summary').inner_text() + ' ' + meta)
+    check(len(dates) == 1 and ' sent ' not in meta, 'an opened row shows the sent date once %r' % meta)
+    metas = pg.evaluate("[...document.querySelectorAll('.story-row .by, .osmeta')].map(e=>e.innerText)")
+    check(not any(re.search(r'(^|· )sent ', m) for m in metas), '"Sent" is capitalised in meta lines')
+    # one Request changes visible
+    pg.click('#list .story-row[open] .decide [data-mode=changes]'); pg.wait_for_timeout(100)
+    n = pg.evaluate("[...document.querySelectorAll('#list .story-row[open] button')].filter(e=>e.getClientRects().length&&e.innerText.trim()==='Request changes').length")
+    check(n == 1, 'one Request changes button visible when its panel is open (%d)' % n)
+    # grip column not stretched in an opened row
+    nav(pg, 'newsletters'); pg.locator('#issue-body .story-row > summary').first.click(); pg.wait_for_timeout(150)
+    gh = pg.evaluate("(()=>{const d=document.querySelector('#list-iss .drow:has(.story-row[open])');return [Math.round(d.querySelector('.grip').getBoundingClientRect().height),Math.round(d.querySelector('summary').getBoundingClientRect().height)]})()")
+    check(gh[0] <= gh[1] + 2, 'the grip stays the height of the row header in an opened row %s' % gh)
+    pg.close()
+    # 1 change requested grammar
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'reports'); pg.click('[data-rt=deadline]'); pg.wait_for_timeout(100)
+    t = pg.inner_text('#r-body'); pg.click('[data-rt=status]'); t += pg.inner_text('#r-body')
+    check('1 changes requested' not in t, '"1 change requested" grammar')
+    pg.close()
+    # toast Sent back to approver, approver sees one line
+    pg = open_page(b); refs = ask_change(pg, 1)
+    sign(pg, 'Editor'); nav(pg, 'team'); open_row(pg, refs[0])
+    pg.click('#list .story-row[open] [data-edittext]'); pg.fill('#list .story-row[open] textarea >> nth=0', pg.input_value('#list .story-row[open] textarea >> nth=0') + ' Saturday.')
+    pg.click('#list .story-row[open] form.editform button[type=submit]'); pg.wait_for_timeout(150)
+    open_row(pg, refs[0]); pg.click('#list .story-row[open] .decide [data-sendback]'); pg.wait_for_timeout(100)
+    if pg.locator('#nt-' + refs[0]).count():
+        pg.fill('#nt-' + refs[0], 'Moved the date'); pg.click('#list .story-row[open] form.askform button[type=submit]'); pg.wait_for_timeout(150)
+    tt = toast(pg).strip()
+    check(tt.startswith('\u2713 Sent back to approver: \u201c'), 'toast says Sent back to approver %r' % tt)
+    sign(pg, 'Approver'); row = pg.locator('#client-list details.crow[data-cref="%s"]' % refs[0]); row.locator('summary').click()
+    lines = pg.evaluate("[...document.querySelectorAll('#client-list details.crow[open] .crbody > p')].filter(p=>/changed|Edited/.test(p.innerText)).length")
+    check(lines == 1, 'the approver sees one line about the editor change (%d)' % lines)
+    pg.close()
+    # Send again for Withdrawn opens the Send again page
+    pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'form'); pg.fill('#f-title', 'Winter walk'); pg.fill('#f-story', ' '.join(['harbour'] * 45)); pg.click('#send'); pg.wait_for_selector('#thanks-ref', state='visible'); pg.wait_for_timeout(1100)
+    nav(pg, 'mine'); pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)")
+    pg.locator('#view-mine .story-row:has-text("Winter walk") summary').click(); pg.click('[data-mine-withdraw]'); pg.click('[data-mine-yes]'); pg.wait_for_timeout(150)
+    pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)")
+    pg.locator('#view-mine .story-row:has-text("Winter walk") summary').click(); pg.click('#view-mine .story-row[open] [data-mine-again]'); pg.wait_for_timeout(150)
+    check(pg.is_visible('#f-writer') and pg.inner_text('#h-writer').strip() == 'Send again', 'Send again for a withdrawn article opens the Send again page')
+    pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(150)
+    check([s for s in data(pg)['s'] if s['title'] == 'Winter walk'][0]['status'] == 'New' and 'Sent again: \u201cWinter walk' in toast(pg), 'it is sent again from that page')
+    # Article sent heading at the page title position
+    nav(pg, 'form'); pg.fill('#f-title', 'Beach clean'); pg.fill('#f-story', ' '.join(['harbour'] * 45)); pg.click('#send'); pg.wait_for_selector('#thanks-ref', state='visible')
+    y1 = pg.evaluate("Math.round(document.querySelector('#h-thanks').getBoundingClientRect().top)"); x1 = pg.evaluate("Math.round(document.querySelector('#h-thanks').getBoundingClientRect().left)")
+    nav(pg, 'mine'); y2 = pg.evaluate("Math.round(document.querySelector('#h-mine').getBoundingClientRect().top)"); x2 = pg.evaluate("Math.round(document.querySelector('#h-mine').getBoundingClientRect().left)")
+    check(abs(y1 - y2) <= 2 and abs(x1 - x2) <= 2, 'Article sent sits at the page title position %s %s' % ((x1, y1), (x2, y2)))
+    pg.close()
+    # photo summary lines have one colon
+    pg = open_page(b)
+    for k in ['blur', 'tiny']:
+        pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('[data-test=%s]' % k); pg.evaluate("document.querySelector('#demo-tools').open=false"); pg.wait_for_timeout(200)
+    pg.click('#send'); pg.wait_for_timeout(300)
+    lines = pg.evaluate("[...document.querySelectorAll('#summary li')].map(e=>e.innerText)")
+    check(lines and not [l for l in lines if l.count(':') > 1], 'error summary lines have one colon %s' % [l for l in lines if l.count(':') > 1][:2])
+    pg.close()
+    # pills share one x per screen type (1280, 1024)
+    for w in [1280, 1024]:
+        pg = open_page(b, width=w); sign(pg, 'Editor'); nav(pg, 'team')
+        xs = set(pg.evaluate("[...document.querySelectorAll('#list .story-row>summary .chip')].map(e=>Math.round(e.getBoundingClientRect().left))"))
+        nav(pg, 'newsletters'); xs |= set(pg.evaluate("[...document.querySelectorAll('#list-iss .story-row>summary .chip')].map(e=>Math.round(e.getBoundingClientRect().left))"))
+        pg.click('[data-ntab=pub]'); nl = set(pg.evaluate("[...document.querySelectorAll('summary.nrow .chip')].map(e=>Math.round(e.getBoundingClientRect().left))"))
+        pg.locator('summary.nrow').first.click(); pg.wait_for_timeout(150)
+        xs |= set(pg.evaluate("[...document.querySelectorAll('.nbody .story-row>summary .chip')].map(e=>Math.round(e.getBoundingClientRect().left))"))
+        check(len(xs) == 1 and nl == xs, '%d: article-row and newsletter-row pills share one x %s %s' % (w, xs, nl))
+        pg.close()
+    # Users: Admin and Editor fits; phone cards show Last active
+    pg = open_page(b, width=1024); sign(pg, 'Admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(100)
+    lines = pg.evaluate("(()=>{const td=[...document.querySelectorAll('#u-body td')].find(t=>t.innerText.trim()==='Admin and Editor');const r=document.createRange();r.selectNodeContents(td);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size})()")
+    check(lines == 1, '1024: Admin and Editor fits on one line in Roles')
+    pg.close()
+    pg = open_page(b, width=390); sign(pg, 'Admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(100)
+    check('12 Dec 2026' in pg.inner_text('#u-body') or 'Last active' in pg.inner_text('#u-body'), '390: user cards show Last active')
+    pg.close()
+    # year filters: Clear link; To before From in the standard error component
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters'); pg.click('[data-ntab=pub]')
+    pg.select_option('#yfa-nl', '2027'); pg.wait_for_timeout(100)
+    check(pg.locator('#issue-body [data-yfclear]').count() == 1, 'a Clear link shows when the year filters change')
+    pg.select_option('#yfb-nl', '2026'); pg.wait_for_timeout(100)
+    es = pg.locator('#issue-body [data-ic=error-summary]').count(); fe = pg.locator('#issue-body [data-ic=field-error][data-ic-for=yfb-nl]').count()
+    check(es == 1 and fe == 1, 'To year before From year uses the standard error component')
+    pg.click('#issue-body [data-yfclear]'); pg.wait_for_timeout(100)
+    check(pg.locator('#issue-body [data-ic=error-summary]').count() == 0 and pg.locator('#issue-body [data-yfclear]').count() == 0, 'Clear resets the years')
+    pg.close()
+    # Add a newsletter: section open, new row highlighted; category remove asks first
+    pg = open_page(b); sign(pg, 'Admin'); nav(pg, 'admin'); pg.click('[data-add=issues]')
+    pg.fill('#i-name', 'March 2027'); pg.fill('#i-dl', '12 Feb 2027'); pg.fill('#i-ap', '16 Feb 2027'); pg.fill('#i-pd', '2 Mar 2027'); pg.fill('#i-pg', '6'); pg.click('#f-issue button[type=submit]'); pg.wait_for_timeout(200)
+    hl = pg.evaluate("(()=>{const r=[...document.querySelectorAll('#a-body tbody tr')].find(t=>t.innerText.startsWith('March 2027'));return r?[!!r.closest('details[open]'),r.classList.contains('rownew')]:null})()")
+    check(hl == [True, True], 'after Add a newsletter its section is open and the new row highlighted %s' % hl)
+    pg.locator('[data-at=cats]:visible').first.click(); pg.click('[data-add=cats]'); pg.fill('#c-name', 'Sport'); pg.click('#f-cat button[type=submit]'); pg.wait_for_timeout(100)
+    pg.click('[data-edit="cats:Sport"]'); pg.click('[data-delcat="Sport"]'); pg.wait_for_timeout(100)
+    dlg = pg.locator('#a-body [role=dialog]')
+    check(dlg.count() == 1 and 'Sport' in data(pg)['d']['categories'], 'removing a category asks first in a dialog')
+    if dlg.count():
+        dlg.locator('[data-delcat-yes]').click(); pg.wait_for_timeout(100)
+    check('Sport' not in data(pg)['d']['categories'] and 'Category removed: Sport.' in toast(pg), 'confirming removes it')
+    pg.close()
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_alignment, test_round8, test_photo_errors, test_filtered_inbox, test_summaries_name_their_newsletter, test_writer_errors, test_visible_text, test_photo_captions, test_reports, test_r9_past_has_articles, test_r9_stale_notes, test_r9_date_inputs, test_r9_preview_place, test_r9_check_headlines, test_r9_copy_masthead, test_r9_polish, test_r10_inbox_summary, test_r10_select_390, test_r10_deadline_all, test_r10_appr_row_primary, test_r10_contrib_note, test_r10_progress_tables, test_r10_log_markup, test_r10_polish]:
+    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_alignment, test_round8, test_photo_errors, test_filtered_inbox, test_summaries_name_their_newsletter, test_writer_errors, test_visible_text, test_photo_captions, test_reports, test_r9_past_has_articles, test_r9_stale_notes, test_r9_date_inputs, test_r9_preview_place, test_r9_check_headlines, test_r9_copy_masthead, test_r9_polish, test_r10_inbox_summary, test_r10_select_390, test_r10_deadline_all, test_r10_appr_row_primary, test_r10_contrib_note, test_r10_progress_tables, test_r10_log_markup, test_r10_polish, test_r11_history_order, test_r11_words_and_roles, test_r11_last_approver, test_r11_toasts, test_r11_search_none, test_r11_polish]:
         if os.environ.get('ONLY') and t.__name__ not in os.environ['ONLY'].split(','):
             continue
         try:

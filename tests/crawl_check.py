@@ -42,3 +42,4 @@ with sync_playwright() as p:
 print('clicked',total)
 for d in dead: print('DEAD',d)
 print('FAILS:',['%s/%s/%s'%(d[0],d[1],d[2]) for d in dead])
+raise SystemExit(1 if dead else 0)

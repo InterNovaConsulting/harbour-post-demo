@@ -152,7 +152,7 @@ with sync_playwright() as p:
     check(tw0.index('Sent')<tw0.index('Accepted')<tw0.index('Declined')<tw0.index('Waiting')<tw0.index('Last sent') and 'Most accepted' in tw0,'Top contributors for December: process-order columns, the newsletter named, December writers listed %s'%tw0[:100].replace('\n',' '))
     rsel(pg,'all'); tw1=pg.inner_text('#r-body'); check(tw1!=tw0 and 'Hamish Orr' in tw1,'changing the newsletter changes the Top contributors counts')
     pg.select_option('#r-y1','2027'); pg.select_option('#r-y2','2027'); pg.select_option('#r-issue','feb-2027'); check('Gwen Hale had the most articles accepted for February 2027: 1 of 1 sent.' in pg.inner_text('#r-body'),'Top contributors: the summary names the newsletter and the count')
-    pg.select_option('#r-y1','2027'); pg.select_option('#r-y2','2026'); check('The To year must be the same as or after the From year.' in pg.inner_text('#e-ryear') and pg.inner_text('#r-body').strip()=='','To year before From year shows the error')
+    pg.select_option('#r-y1','2027'); pg.select_option('#r-y2','2026'); check('The To year must be the same as or after the From year.' in pg.inner_text('#e-ryear') and pg.locator('#r-body [data-ic=error-summary]').count()==1,'To year before From year shows the error')
     pg.select_option('#r-y2','2027'); rsel(pg,'all'); pg.click('[data-rt=planning]'); ta=pg.inner_text('#r-body'); check('Pages for each newsletter' in ta and 'Pages to fill' in ta and 'December 2026' in ta and 'January 2027' in ta,'All newsletters on a per-newsletter tab shows one total line per newsletter %s'%ta[:120].replace('\n',' '))
     rsel(pg,'jan-2027'); pg.click('[data-rt=planning]')
     pg.click('nav [data-view=team]')

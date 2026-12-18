@@ -53,7 +53,7 @@ def run(b,tag,vw,vh,touch):
     check('Sent again' in txt('#h-writer') and pg.locator('#writer-body [data-view=mine]').count()==1 and pg.locator('#writer-body [data-view=form]').count()==1,tag+': resend confirms and offers next actions'); shot('04-changes-sent')
     tap('#writer-body [data-view=mine]'); check('Received' in txt('#mine-body'),tag+': the resent article is now Received')
     # withdraw the story just sent
-    tap('#view-mine .story-row:has-text("Winter walk") summary'); tap('[data-mine-withdraw]'); check('Withdraw this article' in txt('#mine-body'),tag+': withdraw asks first'); shot('05-withdraw-confirm')
+    tap('#view-mine .story-row:has-text("Winter walk") summary'); tap('#view-mine .story-row[open] [data-mine-withdraw]'); check('Withdraw this article' in txt('#mine-body'),tag+': withdraw asks first'); shot('05-withdraw-confirm')
     tap('[data-mine-yes]'); check('Withdrawn: \u201cWinter walk' in txt('#toast') and ' '.join(pg.locator('#mine-body details.igroup > summary').nth(1).text_content().split())=='Past (3)',tag+': withdrawn article moves to Past and the page says so')
     check(pg.locator('#view-mine .story-row[data-ref="HP-202612-0001"] [data-mine-withdraw]').count()==0,tag+': an accepted article cannot be withdrawn by the writer')
     # send the one that will go in the issue
@@ -78,7 +78,7 @@ def run(b,tag,vw,vh,touch):
     # copy edit: the editor fixes a story before it goes to the client, the writer's original is kept
     tap('#issue-body .story-row[data-ref="HP-202612-0001"] summary'); tap('.story-row[open] [data-edittext]'); cur=pg.input_value('#et-s-HP-202612-0001')
     pg.fill('#et-s-HP-202612-0001',cur.replace('thanked everyone','thanked all of the neighbours',1) if 'thanked everyone' in cur else 'Edited: '+cur); tap('.story-row[open] form.editform button[type=submit]')
-    check('Saved: article text edited by Maren Holt, 12 Dec 2026' in txt('#toast') and 'Edited by Maren Holt, 12 Dec' in txt('#issue-body'),tag+': Edit text saves and confirms who and when'); tap('.story-row[open] [data-chg=show]'); check(pg.locator('.story-row[open] .chgpanel:not(.hidden) ins').count()>=1,tag+': Show changes marks the new words'); shot('09-edit-changes')
+    check('Article saved: \u201c' in txt('#toast') and 'Edited by Maren Holt, 12 Dec' in txt('#issue-body'),tag+': Edit text saves and confirms who and when'); tap('.story-row[open] [data-chg=show]'); check(pg.locator('.story-row[open] .chgpanel:not(.hidden) ins').count()>=1,tag+': Show changes marks the new words'); shot('09-edit-changes')
     # take a story out of the issue: reason required
     tap('#issue-body .story-row[data-ref="HP-202612-0006"] summary'); tap('.story-row[open] [data-mode=pull-inbox]'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('enter a reason' in txt('#issue-body').lower(),tag+': taking an article out needs a reason'); shot('09-pull')
     pg.fill('#nt-HP-202612-0006','Please add the date of the second collection'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('Removed from January 2027' in txt('#toast') and '5.25 of 6 pages' in txt('#issue-body'),tag+': it leaves the newsletter and the page says what changed')

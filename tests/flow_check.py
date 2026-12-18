@@ -67,4 +67,4 @@ with sync_playwright() as p:
     check(v==sorted(v,key=order.index) and v[-1]=='admin' and v[-2]=='reports','tab order for Admin and Editor: Reports then Admin last %s'%v)
     check(not errs,'no page errors %s'%errs[:2])
     b.close()
-print('FAILS:',fails)
+print('FAILS:',fails); raise SystemExit(1 if fails else 0)

@@ -466,7 +466,7 @@ t('exit: a planned issue can be sent, and the next planned issue opens by itself
 t('mine: plain customer words, In progress and Finished, newest first', () => {
   const pub = mkIssue('pub', 'Published'), open = mkIssue('o', 'Open');
   const w = (s) => HP.writerStatus(s, [pub, open]);
-  assert.deepStrictEqual([w(mkStory('1', 'New')).label, w(mkStory('2', 'In review')).label, w(mkStory('3', 'Changes requested')).label, w(mkStory('4', 'Declined')).label, w(mkStory('5', 'Withdrawn')).label], ['Received', 'Being read', 'Changes requested', 'Declined', 'Withdrawn']);
+  assert.deepStrictEqual([w(mkStory('1', 'New')).label, w(mkStory('2', 'In review')).label, w(mkStory('3', 'Changes requested')).label, w(mkStory('4', 'Declined')).label, w(mkStory('5', 'Withdrawn')).label], ['Received', 'In review', 'Changes requested', 'Declined', 'Withdrawn']);
   assert.strictEqual(w(mkStory('6', 'Accepted', { issueId: 'o' })).group, 'progress'); assert.strictEqual(w(mkStory('7', 'Accepted', { issueId: 'pub' })).label, 'Published'); assert.strictEqual(w(mkStory('7', 'Accepted', { issueId: 'pub' })).group, 'finished');
   const l = [mkStory('a', 'New', { submitted: '2026-12-01T00:00:00Z', email: 'X@example.com' }), mkStory('b', 'New', { submitted: '2026-12-09T00:00:00Z', email: 'x@example.com' }), mkStory('c', 'New', { submitted: '2026-12-05T00:00:00Z', email: 'y@example.com' })];
   assert.deepStrictEqual(HP.storiesOf(l, 'x@example.com').map(s => s.ref), ['b', 'a']);

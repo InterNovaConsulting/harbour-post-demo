@@ -142,4 +142,4 @@ with sync_playwright() as p:
         check(pg.locator('[data-chkx]').count()==0 and re.match(r'%d checks\.'%n,sm) is not None,'%s: Maintain checks is Edit only and the summary count equals the rows (%d) %r'%(name,n,sm[:40]))
         pg.close()
     b.close()
-print('FAILS:',fails)
+print('FAILS:',fails); raise SystemExit(1 if fails else 0)

@@ -101,7 +101,7 @@
     if (/heic|heif/.test(m) || ext === 'heic' || ext === 'heif' || ext === 'hif') {
       return { ok: false, code: 'heic',
         message: 'HEIC photos are not supported.',
-        fix: 'Save the photo as JPEG or PNG, then add it again. On an iPhone: Settings, Camera, Formats, Most Compatible.' };
+        fix: 'Save the photo as JPEG or PNG, then add it again. On an iPhone, go to Settings, Camera, Formats, Most Compatible.' };
     }
     if (firstBytes && firstBytes.length >= 12) {
       var brand = String.fromCharCode(firstBytes[4], firstBytes[5], firstBytes[6], firstBytes[7], firstBytes[8], firstBytes[9], firstBytes[10], firstBytes[11]);
@@ -130,7 +130,7 @@
     if (w < s.minWidth || h < s.minHeight) {
       return { ok: false, code: 'small',
         message: 'This photo is too small to print. Choose a larger one.',
-        fix: 'Choose a larger photo: this one is ' + w + ' × ' + h + ' and needs at least ' + s.minWidth + ' × ' + s.minHeight + '.' };
+        fix: 'Choose a larger photo. This one is ' + w + ' × ' + h + ' and needs at least ' + s.minWidth + ' × ' + s.minHeight + '.' };
     }
     return { ok: true, code: 'ok' };
   }
@@ -855,14 +855,15 @@
   }
   // The contributor sends a new version through the private link. The story goes back to the inbox as New.
   function resendStory(sub, edits, whenIso) {
-    if (sub.status !== 'Changes requested') return { ok: false, message: 'There is nothing to resend.', fix: '' };
+    if (sub.status !== 'Changes requested' && sub.status !== 'Withdrawn') return { ok: false, message: 'There is nothing to resend.', fix: '' };
+    var from = sub.status;
     var t = clean(edits && edits.title), st = String((edits && edits.story) || '').trim();
     if (!t) return { ok: false, field: 'title', message: 'The title is missing.', fix: 'Enter a title for the article.' };
     var lenErr = textProblem(t, st, edits && edits.settings); if (lenErr) return lenErr;
     var wn = clean(edits && edits.note);
-    if (t === sub.title && st === String(sub.story || '').trim() && !wn) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.', field: 'note' };
+    if (from === 'Changes requested' && t === sub.title && st === String(sub.story || '').trim() && !wn) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.', field: 'note' };
     sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null; sub.submitted = whenIso; sub.contribNote = wn;
-    logIt(sub, sub.name, whenIso, 'Changes requested', 'New', 'Contributor sent a new version' + (wn ? ': ' + wn : '')); return { ok: true };
+    logIt(sub, sub.name, whenIso, from, 'New', (from === 'Withdrawn' ? 'Sent again by the contributor' : 'Contributor sent a new version') + (wn ? ': ' + wn : '')); return { ok: true };
   }
   // An editor reopens a declined story. It goes back to the Inbox as New.
   function reopenStory(sub, who, whenIso) {
@@ -901,7 +902,7 @@
     var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
     switch (sub.status) {
       case 'New': return { label: 'Received', group: 'progress', note: '' };
-      case 'In review': return { label: 'Being read', group: 'progress', note: '' };
+      case 'In review': return { label: 'In review', group: 'progress', note: '' };
       case 'Changes requested': return { label: 'Changes requested', group: 'progress', note: '' };
       case 'Accepted':
         if (i && i.state === 'Published') return { label: 'Published', group: 'finished', note: '' };
@@ -1089,8 +1090,8 @@
     { name: 'Required fields', looksFor: 'Name, email, title and article text are filled in.', runs: 'While typing', fix: 'Fill in each field that is marked as missing.' },
     { name: 'Article length', looksFor: 'The article is between the minimum and maximum word counts.', runs: 'While typing', fix: 'Keep the article between the shortest and longest word counts.' },
     { name: 'File type', looksFor: 'JPEG or PNG only. HEIC gets its own message.', runs: 'When a photo is added', fix: 'Send the photo as a JPEG or PNG.' },
-    { name: 'Photo size', looksFor: 'Width and height meet the minimum, and the file is not too big.', runs: 'When a photo is added', fix: 'Choose a larger photo: it needs at least 800 × 600.' },
-    { name: 'Sharpness', looksFor: 'A blur score against the strictness setting.', runs: 'When a photo is added', fix: 'Choose a sharper photo: this one is too blurry to print.' },
+    { name: 'Photo size', looksFor: 'Width and height meet the minimum, and the file is not too big.', runs: 'When a photo is added', fix: 'Choose a larger photo. It needs at least 800 × 600.' },
+    { name: 'Sharpness', looksFor: 'A blur score against the strictness setting.', runs: 'When a photo is added', fix: 'Choose a sharper photo. This one is too blurry to print.' },
     { name: 'Caption and photo credit', looksFor: 'Each photo has a caption and a photo credit.', runs: 'While typing', fix: 'Fill in the missing caption or photo credit.' },
     { name: 'People and consent', looksFor: 'Each photo says \u201CNo people\u201D or that everyone in it has agreed to be in the newsletter, and names them.', runs: 'While typing, and again on the server', fix: 'Select who is in the photo.' },
     { name: 'Names re-read', looksFor: 'The sender has read the typed names again.', runs: 'Before sending', fix: 'Read the names again, then tick the box.' },
@@ -1110,7 +1111,7 @@
   function safeFolderName(s) { return clean(s).replace(/[\\\/:*?"<>|]/g, '-').slice(0, 80); }
 
   return {
-    STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, issueBlockers: issueBlockers, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, sendAgain: sendAgain, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, statusLabelFull: statusLabelFull, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, issueBlockers: issueBlockers, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, sendAgain: sendAgain, lastOfRole: lastOfRole, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, statusLabelFull: statusLabelFull, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     mergeSettings: mergeSettings, fixFor: fixFor, FIX_MAX: FIX_MAX, scanStyle: scanStyle, styleReport: styleReport, autoFix: autoFix, titleStyleHint: titleStyleHint, textProblem: textProblem, titleHint: titleHint, nameMismatches: nameMismatches, nameHintText: nameHintText, diffWords: diffWords, editLock: editLock, editStory: editStory, TITLE_MAX: TITLE_MAX, clean: clean, countWords: countWords,
     toGrey: toGrey, laplacianVariance: laplacianVariance, sharpnessScore: sharpnessScore,
     blurThreshold: blurThreshold, isBlurry: isBlurry, sharpnessWord: sharpnessWord, analysisSize: analysisSize,
