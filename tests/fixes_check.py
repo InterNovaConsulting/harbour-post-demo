@@ -52,7 +52,7 @@ with sync_playwright() as p:
         check(pg.locator('[data-tb]').count()==0 and pg.locator('.grip').count()==4,name+': grips and editing are back')
         pg.click('[data-sendiss]'); pg.wait_for_timeout(100)
         pg.click('.drow[data-ref="HP-202612-0001"] .story-row summary') if pg.locator('.drow[data-ref="HP-202612-0001"] .story-row[open]').count()==0 else None
-        check('Withdraw it from approval to make changes' in pg.inner_text('#issue-body'),name+': locked text points to the Withdraw from approval action')
+        check('Withdraw it from approval' not in pg.inner_text('#issue-body') and 'Waiting for approval' in pg.inner_text('#issue-body'),name+': the lock shows as the state only, with no explanation line')
         # 4. published issue
         pg.click('[data-ntab=pub]'); pg.click('[data-nopen=dec-2026]'); pg.wait_for_timeout(150)
         card=pg.inner_text('#issue-body .issuebox'); check('Published 2 Dec 2026' in card and 'Publish date' not in card and 'Planned publish date' not in card,name+': published newsletter shows the real date only')

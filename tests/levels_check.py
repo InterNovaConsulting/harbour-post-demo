@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.click('#staff-link'); pg.click('[data-signin="maren.holt@example.com"]'); pg.click('nav [data-view=team]')
     pg.locator('#frep').check(); pg.wait_for_timeout(100)
     pg.locator('.story-row>summary').first.click(); pg.wait_for_timeout(150)
-    warn(st(pg,'.story-row[open] .notebox.rep','.hl'),'Possible repeat')
+    m=st(pg,'.story-row[open] .notebox.rep'); check(m and m['bar']==NEB and m['w']=='6px' and pg.locator('.story-row[open] .notebox.rep[data-ic=info]').count()==1,'Possible repeat: an Info note, Nebula blue bar, marked info %s'%m)
     # accept without a category
     pg.locator('#frep').uncheck(); pg.wait_for_timeout(100)
     if not pg.locator('.story-row[open]').count(): pg.locator('.story-row>summary').first.click(); pg.wait_for_timeout(150)

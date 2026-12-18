@@ -150,7 +150,7 @@ with sync_playwright() as p:
     t2=tabs(); check(pg.locator('#list .story-row').count()==n0-2 and t2==['Inbox','Declined'],'declining updates Inbox and Declined tabs at once %s'%t2)
     pg.close()
     pg=b.new_page(viewport={'width':390,'height':844}); pg.goto(url); sign(pg,'Maren Holt'); pg.click('nav [data-view=team]')
-    pg.select_option('#fs','Changes requested'); pg.click('#list .story-row[data-ref="HP-202612-0014"] > summary'); pg.click('[data-writer]'); pg.wait_for_timeout(300)
+    pg.select_option('#fs','Changes requested'); pg.click('#list .story-row[data-ref="HP-202612-0011"] > summary'); pg.click('[data-writer]'); pg.wait_for_timeout(300)
     h=pg.evaluate("(()=>{const t=document.querySelector('#w-story');return [t.scrollHeight,t.clientHeight,parseFloat(getComputedStyle(t).lineHeight)]})()")
     check(h[0]<=h[1]+1 and h[1]>=8*h[2]-2,'phone writer textarea shows all its text, at least 8 rows %s'%h)
     pg.fill('#w-story',' '.join(['word']*300)); pg.wait_for_timeout(100)
@@ -197,7 +197,7 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     for name,w in [('desktop',1280),('phone',390)]:
         pg=b.new_page(viewport={'width':w,'height':844}); pg.goto(url); sign(pg,'Maren Holt'); pg.click('nav [data-view=team]')
-        ref='HP-202612-0008'; row='.story-row[data-ref="%s"]'%ref
+        ref='HP-202612-0012'; row='.story-row[data-ref="%s"]'%ref
         check('In review' not in pg.inner_text(row+' > summary'),name+': an article nobody opened is not marked')
         pg.click(row+' > summary'); pg.wait_for_timeout(300)
         t=pg.inner_text(row)
@@ -265,7 +265,7 @@ with sync_playwright() as p:
         check('4 articles accepted \u00B7 5 of 6 pages' in head(),name+': January is back to 4 articles, 5 of 6 pages')
         # locked while with the client
         pg.click('[data-sendiss]'); pg.wait_for_timeout(150); opn(); pg.wait_for_timeout(150)
-        check('Locked while waiting for approval. Withdraw it from approval to make changes.' in pg.inner_text(row) and pg.locator(row+' [data-save]').count()==0,name+': locked card says why')
+        check('Locked while waiting' not in pg.inner_text(row) and 'Waiting for approval' in pg.inner_text(row) and pg.locator(row+' [data-save]').count()==0,name+': locked card shows the state only')
         pg.close()
     b.close()
 print('FAILS:',fails); sys.exit(1 if fails else 0)

@@ -44,12 +44,12 @@ with sync_playwright() as p:
     check(pg.locator('#list .story-row[open]').count()==1,'only one row is open at a time')
     # QA round 2
     sign(pg,'E'); pg.click('nav [data-view=team]'); pg.wait_for_timeout(100)
-    pg.locator('#list .story-row[data-ref="HP-202612-0008"] > summary').click(); pg.wait_for_timeout(100)
+    pg.locator('#list .story-row[data-ref="HP-202612-0012"] > summary').click(); pg.wait_for_timeout(100)
     pg.evaluate("document.querySelector('.story-row[open] [id^=ds-]').value=''"); pg.click('.story-row[open] [data-accept]'); pg.wait_for_timeout(100)
     pg.select_option('.story-row[open] [id^=ds-]','Events'); pg.wait_for_timeout(100)
     check(pg.input_value('.story-row[open] [id^=ds-]')=='Events' and pg.locator('.story-row[open] p.err').count()==0,'a category chosen after the error is kept and the error goes')
     pg.click('.story-row[open] [data-accept]'); pg.wait_for_timeout(100)
-    check(pg.locator('#list .story-row[data-ref="HP-202612-0008"]').count()==0,'Accept works first time once a category is chosen')
+    check(pg.locator('#list .story-row[data-ref="HP-202612-0012"]').count()==0,'Accept works first time once a category is chosen')
     # approver changes are their own status
     sign(pg,'E'); pg.click('nav [data-view=team]'); pg.wait_for_timeout(100)
     check(pg.locator('#needs .tile:has-text("Approver changes") .blk').inner_text().strip()=='1' and 'approver change' in pg.inner_text('#teamsum') and '1 approver changes' not in pg.inner_text('#teamsum'),'approver changes are a separate tile and summary item, with correct grammar')

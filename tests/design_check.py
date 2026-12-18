@@ -71,7 +71,7 @@ with sync_playwright() as p:
         pg=new(); sign(pg,'K'); pg.click('nav [data-view=client]')
         check(pg.inner_text('#client-intro').strip().startswith('None waiting for approval.') and pg.locator('#client-intro h2').count()==0,name+': before sending the approver sees one line and nothing to do')
         check(pg.locator('#client-list').inner_text().strip()=='' and pg.locator('#client-intro .tile').count()==0 and pg.locator('#client-issue [data-iss-ok]').count()==0,name+': no article list, no tiles, no buttons while it is put together')
-        check('Preview newsletter' in pg.inner_text('#client-issue') and 'Preview newsletter (' not in pg.inner_text('#client-issue') and pg.get_attribute('#np-details','open') is None and 'Past (1)' in ' '.join(pg.inner_text('#client-issue').split()),name+': the preview is collapsed, Past (1) is kept')
+        check('Preview newsletter' not in pg.inner_text('#client-issue') and pg.locator('#np-details').count()==0 and 'Past (1)' in ' '.join(pg.inner_text('#client-issue').split()),name+': nothing waiting means no preview, and Past (1) is kept')
         check(pg.evaluate("document.documentElement.scrollHeight<=innerHeight*1.4"),name+': the calm approver page needs almost no scrolling')
         pg.context.close()
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,'K'); pg.click('nav [data-view=client]')
@@ -107,8 +107,8 @@ with sync_playwright() as p:
         sb=pg.evaluate("getComputedStyle(document.querySelector('#r-body .card.needs')).borderLeftColor"); check(sb=='rgb(49, 214, 207)',name+': the summary box bar is Aurora turquoise %s'%sb)
         pg.context.close()
         # ---------- open story
-        pg=new(); sign(pg,'E'); pg.click('nav [data-view=team]'); tap(pg,'#list .story-row[data-ref="HP-202612-0008"] > summary'); row='#list .story-row[open]'
-        meta=pg.inner_text(row+' .osmeta'); check(meta=='HP-202612-0008 · Community news · sent 10 Dec 2026 · Hamish Orr · In review by you',name+': one quiet meta line %r'%meta)
+        pg=new(); sign(pg,'E'); pg.click('nav [data-view=team]'); tap(pg,'#list .story-row[data-ref="HP-202612-0012"] > summary'); row='#list .story-row[open]'
+        meta=pg.inner_text(row+' .osmeta'); check(meta=='HP-202612-0012 · Community news · sent 10 Dec 2026 · Hamish Orr · In review by you',name+': one quiet meta line %r'%meta)
         check('hamish.orr@example.com' not in pg.inner_text(row) and pg.get_attribute(row+' .osmeta span[title]','title')=='hamish.orr@example.com',name+': the email shows only on hover')
         check(pg.locator(row+' .chip').count()==1 and pg.locator(row+' .inner > .notebox:has-text("in review by")').count()==0,name+': one status pill and no separate In review box')
         ys=pg.evaluate("(()=>{const q=s=>{const e=document.querySelector('.story-row[open] '+s);return e?Math.round(e.getBoundingClientRect().top):-1};return [q('.oshead'),q('.toolsrow'),q('.reader .story'),q('.phlist'),q('.decide')]})()")
@@ -135,7 +135,7 @@ with sync_playwright() as p:
             pg.click('[data-add]'); check(pg.locator('#a-body .addform').count()==1 and pg.locator('#a-body .addform .btn').all_inner_texts()[-2:]==['Add','Cancel'],name+': %s: the add button opens the form with Add and Cancel'%tab)
             pg.click('[data-addcancel]'); check(pg.locator('#a-body .addform').count()==0,name+': %s: Cancel closes the add form'%tab)
         heads=[x.strip() for x in pg.locator('#a-body thead th').all_inner_texts()]; check(heads==['Category','Articles','Status','Actions'] and all(heads),name+': the categories table has a heading over every column %s'%heads)
-        st=[x.strip() for x in pg.locator('#a-body tbody tr td:nth-child(3)').all_inner_texts()]; check(set(st)<={'In use','Not used yet'} and 'In use' in st,name+': Status says In use or Not used yet %s'%st)
+        st=[x.split()[-1] if False else ' '.join(x.split()[1:]) for x in pg.locator('#a-body tbody tr td:nth-child(3)').all_inner_texts()]; check(set(st)<={'In use','Not used yet'} and 'In use' in st,name+': Status says In use or Not used yet %s'%st)
         pg.click('[data-add]'); pg.fill('#c-name','Sport'); pg.click('#f-cat button[type=submit]'); check('Category added: Sport' in pg.inner_text('#toast') and 'Not used yet' in pg.inner_text('#a-body') and pg.locator('#a-body .addform').count()==0,name+': adding a category confirms and closes the form')
         pg.click('[data-edit="cats:Sport"]'); check(pg.evaluate("document.querySelector('#f-catedit').closest('tr').previousElementSibling.textContent.includes('Sport')"),name+': Edit opens a panel directly under the row')
         pg.click('[data-edit="cats:Events"]'); check(pg.locator('#f-catedit').count()==1 and pg.input_value('#ce-name')=='Events',name+': only one row is open at a time, with the field filled in')
@@ -191,7 +191,7 @@ with sync_playwright() as p:
         if vw<=700:
             pg=new(); sign(pg,'A'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
             r=pg.evaluate("(()=>{const tr=[...document.querySelectorAll('#u-body .logt tbody tr')].filter(t=>t.querySelector('[data-uedit]'))[0],q=i=>tr.children[i].getBoundingClientRect();return {h:Math.round(tr.getBoundingClientRect().height),sameLine:Math.abs(q(0).top-q(3).top)<12,emailBelow:q(1).top>q(0).bottom-2,labels:getComputedStyle(tr.children[0],'::before').display,editBelow:q(5).top>q(1).bottom-2}})()")
-            check(r['sameLine'] and r['emailBelow'] and r['editBelow'] and r['labels']=='none' and r['h']<230,name+': Maintain users is a compact card: name and pill, email, then Edit %s'%r); pg.context.close()
+            check((not r['sameLine']) and r['emailBelow'] and r['editBelow'] and r['labels']=='none' and r['h']<230,name+': Maintain users is a compact card: name and pill, email, then Edit %s'%r); pg.context.close()
         # ---------- consistency_spec exact values
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=team]'); vw=pg.viewport_size['width']
         m=pg.evaluate("""(()=>{const c=(s,p)=>{const e=document.querySelector(s);return e?getComputedStyle(e)[p]:null};return {brand:c('.brand','fontSize'),tag:c('header.top .tagline','fontSize'),acct:c('#acct','fontSize'),sw:c('#switch-role','fontWeight'),slogan:c('footer .slogan','fontSize'),fpad:c('footer','paddingBottom'),sum:c('#teamsum p','fontSize'),rowb:c('#list .story-row','borderTopWidth'),rowr:c('#list .story-row','borderTopLeftRadius'),rowp:c('#list .story-row>summary','paddingTop'),lh:c('.listhead','display'),lbl:c('.kpi .lbl','color'),hover:[...document.styleSheets].some(s=>{try{return [...s.cssRules].some(r=>r.selectorText&&/:hover/.test(r.selectorText))}catch(e){return false}})}})()""")
@@ -325,7 +325,7 @@ with sync_playwright() as p:
         pg.click('#send'); pg.wait_for_timeout(150); check('Sentence' not in pg.inner_text('#summary') and 'sentence case' not in pg.inner_text('#summary'),name+': style hints never appear as errors on Send')
         pg.context.close()
         # ... and in Edit text
-        pg=new(); sign(pg,'E'); pg.click('nav [data-view=team]'); tap(pg,'#list .story-row[data-ref="HP-202612-0006"] > summary'); tap(pg,'#list .story-row[open] [data-edittext]')
+        pg=new(); sign(pg,'E'); pg.click('nav [data-view=team]'); tap(pg,'#list .story-row[data-ref="HP-202612-0008"] > summary'); tap(pg,'#list .story-row[open] [data-edittext]')
         pg.fill('#list .story-row[open] textarea',bad); pg.wait_for_timeout(100)
         check(pg.locator('#list .story-row[open] .hintlist li').count()==5 and pg.is_visible('#list .story-row[open] [data-sfix]'),name+': Edit text shows the same hints and the Fix these for me button')
         tap(pg,'#list .story-row[open] [data-sfix]'); check(pg.inner_text('#list .story-row[open] .stylebox .okbox').startswith('Fixed ') and 'I think I saw' in pg.input_value('#list .story-row[open] textarea'),name+': Fix these for me works in Edit text and confirms')

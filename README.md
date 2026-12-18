@@ -36,11 +36,11 @@ Sample people: Aoife Bell (Contributor), Maren Holt (Editor), Jonas Pike (Approv
 2. **Articles, Inbox.** Each article is New, then In review once an editor opens it. The editor chooses **Accept for January 2027** (with category, pages planned and newsletter), **Request changes** or **Decline**. Request changes and Decline need a reason.
 3. **Changes requested.** The contributor sees a Check box on My articles and chooses **Edit and send again**, or **Withdraw article**. A withdrawn article can be sent again by its contributor (**Send again**). It returns to the Inbox as New.
 4. **Newsletters, Current.** The editor puts accepted articles in order, checks the pages and chooses **Send for approval**. The Check line shows pages to fill and days left.
-5. **For approval.** The approver answers each article with **Approve** or **Request changes**, then chooses **Approve newsletter** or **Request changes** for the whole newsletter. When it is sent back, the editor sees a Check box saying who asked and why.
-6. **Publish.** An approved newsletter shows "Check: Publish January 2027" on Current. **Publish** asks for the publish date. A date in the future keeps the newsletter Approved under Upcoming until that date. Publishing moves it to Past.
+5. **For approval.** The approver answers each article with **Approve** or **Request changes**, then chooses **Approve newsletter** or **Request changes** for the whole newsletter. When it is sent back, the editor sees a Check box saying who asked and why. When the editor sends one article back to the approver, it returns to the approver as To approve with the editor's note, and the other approved articles stay approved. Sending the newsletter for approval again never resets approved articles.
+6. **Publish.** An approved newsletter shows "Check: Publish January 2027" on Current. **Publish** asks for the publish date. The panel keeps what was typed after an error. A date in the future keeps the newsletter Approved under Upcoming until that date. Publishing moves it to Past.
 7. **Download PDF** prints the newsletter only. **Copy as HTML** copies it with full image addresses and shows "Copied." as a toast.
 
-Article statuses: New, In review, Changes requested, Accepted, Declined, Withdrawn. The editor also sees Approver changes and Approver to check. Newsletter states: Planned, Open, Sent for approval, Approved, Published.
+Article statuses: New, In review, Changes requested, Accepted, Declined, Withdrawn. The editor also sees Approver changes and Approver to check. Newsletter states: Planned, Open, Waiting for approval, Approved, Published.
 
 Each newsletter has dates in this order: **Articles by**, **Approve by**, **Publish**, and a page budget. The sample newsletters are December 2026 (published), January 2027 (Open) and February 2027 (Planned). The sample dates follow today's date, and names follow the publish month.
 
@@ -59,22 +59,20 @@ The sub-tab band sits directly under the page title on every page.
 ## Messages
 
 - Errors use one box headed "Action needed: N things to fix". Each line links to its field and the field shows its message.
-- Warnings use a gold Check box headed "Check: ...". Information uses the plain teal box.
+- Warnings use a gold Check box headed "Check: ...". Information (for example the paused notice and the possible repeat note) uses the Info box: Nebula blue bar on a Stardust background, marked info.
 - Toasts say what happened and to what: "Accepted for January 2027: “Title”.", "Declined: “Title”.", "Changes requested: “Title”.", "Category added: Sport.", "March 2027 added.", "Access removed: Maren Holt.", "Invite sent to name@example.com."
 - Empty lists say "None."
 
 ## The live checks
 
-Maintain checks lists: Required fields, Article length, File type, Photo size, Sharpness, Caption and photo credit, People and consent, Names re-read and Possible repeat. Sizes, word limits, the maximum title length and the number of photos are settings. Admin can also pause new articles ("New articles paused.").
+Maintain checks lists 10 checks: Required fields, Article length, File type, Photo size, Sharpness, Words allowed in capitals, Caption and photo credit, People and consent, Names re-read and Possible repeat. Sizes, word limits, the maximum title length and the number of photos are settings. Admin can also pause new articles ("New articles paused.").
 
 ## Photo files
 
-Sample photos are in `assets/photos/` (the build copies `assets/` to `docs/assets/`). If a file is missing the page shows a neutral block.
+Sample photos are in `assets/photos/` (the build copies `assets/` to `docs/assets/`). Every sample photo is at least 1600 x 1067 pixels and none shows a season or people who do not match the caption. Two sample articles have no photo. If a file is missing the page shows a neutral block.
 
 - `lifeboat-open-day-1.jpg`, `lifeboat-open-day-2.jpg`, `lifeboat-open-day-raffle-1.jpg`
 - `mill-lane-crossing-1.jpg`
-- `allotment-tea-1.jpg`, `allotment-tea-2.jpg`
-- `charity-swim-1.jpg` (the harbour on a calm morning)
 - `harbour-wall-1.jpg`, `harbour-wall-update-1.jpg`
 
 ## The Apps Script version (`src/`)
@@ -90,7 +88,7 @@ Hand-over: make a project in the client's Google account, add the files, run `se
 
 ## Tests
 
-- `npm test`: the shared logic (`tests/core.test.js`) and `Code.gs` against mock Google services (`tests/appsscript.mock.test.js`).
+- `npm test`: the shared logic (`tests/core.test.js`), `Code.gs` against mock Google services (`tests/appsscript.mock.test.js`) and `tests/acceptance_check.py`, which clicks through the real screens (send back to approver, future publish date, sample dates at 12 Dec, 31 Dec, 1 Jan and 15 Jun, withdraw and send again, PDF, Copy as HTML, access by role, paused form, every sample article and photo).
 - Browser suites (Python Playwright, Chromium, 1280 and 390): `design`, `qa`, `browser`, `fixes`, `month`, `drag`, `repeat`, `writing`, `overflow`, `flow`, `clear`, `levels`, `dates`, `round3`, `round4` and `crawl`, each run as `python3 tests/NAME_check.py`.
 - `tests/app_map.json` and the `data-ic` markup in the page let InterNova's shared rules check read each screen.
 - `python3 tests/screenshots.py` retakes the screenshots in `screenshots/`.

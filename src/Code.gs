@@ -194,7 +194,7 @@ function listIssues() { if (!isTeam_() && !isClient_()) throw new Error('Not all
 function listForClient(issueId) {
   if (!isClient_()) throw new Error('Not allowed.');
   var list = issues_(), is = list.filter(function (i) { return i.id === issueId; })[0] ||
-    list.filter(function (i) { return i.state === 'Sent for approval'; })[0] || list.filter(function (i) { return i.state === 'Approved'; })[0] || list.filter(function (i) { return i.state === 'Open'; })[0];
+    list.filter(function (i) { return i.state === 'Waiting for approval'; })[0] || list.filter(function (i) { return i.state === 'Approved'; })[0] || list.filter(function (i) { return i.state === 'Open'; })[0];
   if (!is) return { issue: null, stories: [] };
   return { issue: is, stories: HP.clientView(allSubs_(), is.id, sections_()) };
 }
@@ -208,7 +208,7 @@ function setClientAnswer(ref, answer, comment) {
   return locked_(function () {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
     var is = issues_().filter(function (i) { return i.id === f.sub.issueId; })[0];
-    if (!is || (is.state !== 'Open' && is.state !== 'Sent for approval')) return { ok: false, message: 'This newsletter is locked.', fix: '' };
+    if (!is || (is.state !== 'Open' && is.state !== 'Waiting for approval')) return { ok: false, message: 'This newsletter is locked.', fix: '' };
     var res = HP.setClientAnswer(f.sub, answer, comment, who_(), new Date().toISOString());
     if (!res.ok) return res;
     writeSub_(f.sub, 0); return { ok: true };
@@ -221,7 +221,7 @@ function clearClientAnswer(ref) {
   return locked_(function () {
     var f = findSub_(ref); if (!f) return NOT_FOUND_;
     var is = issues_().filter(function (i) { return i.id === f.sub.issueId; })[0];
-    if (!is || (is.state !== 'Open' && is.state !== 'Sent for approval')) return { ok: false, message: 'This newsletter is locked.', fix: '' };
+    if (!is || (is.state !== 'Open' && is.state !== 'Waiting for approval')) return { ok: false, message: 'This newsletter is locked.', fix: '' };
     var res = HP.clearClientAnswer(f.sub, who_(), new Date().toISOString());
     if (!res.ok) return res;
     writeSub_(f.sub, 0); return { ok: true };

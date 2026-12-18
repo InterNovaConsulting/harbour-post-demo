@@ -8,7 +8,7 @@ fails=[]
 def check(c,m):
     print(('PASS ' if c else 'FAIL ')+m)
     if not c: fails.append(m)
-R7='HP-202612-0007'; R8='HP-202612-0008'
+R7='HP-202612-0009'; R8='HP-202612-0012'
 def flagged(pg,ref): return pg.locator('#list .story-row[data-ref="%s"] .fl.rep'%ref).count()==1
 with sync_playwright() as p:
     b=p.chromium.launch()

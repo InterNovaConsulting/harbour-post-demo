@@ -9,7 +9,7 @@
   'use strict';
 
   var STATUSES = ['New', 'In review', 'Changes requested', 'Accepted', 'Declined', 'Withdrawn'];
-  var ISSUE_STATES = ['Planned', 'Open', 'Sent for approval', 'Approved', 'Published'];
+  var ISSUE_STATES = ['Planned', 'Open', 'Waiting for approval', 'Approved', 'Published'];
 
   // Sharpness is the variance of a Laplacian on a grey image at most 512 px wide.
   var STRICTNESS = { relaxed: 25, normal: 60, strict: 120 };
@@ -506,7 +506,7 @@
   // Why an editor cannot edit this story right now, or '' when editing is allowed.
   function editLock(sub, issue) {
     if (sub.status === 'Declined' || sub.status === 'Withdrawn') return 'This article is ' + sub.status.toLowerCase() + ', so it cannot be edited: reopen it first.';
-    if (sub.status === 'Accepted' && issue && !issueEditable(issue) && !heldByEditor(sub)) return 'Editing is locked because the newsletter has gone to the approver: to edit again, use “Withdraw from approval” on the newsletter.';
+    if (sub.status === 'Accepted' && issue && !issueEditable(issue) && !heldByEditor(sub)) return 'Locked: waiting for approval. Use Withdraw from approval to edit.';
     return '';
   }
   // Only an editor edits, only before the newsletter goes to the client. The writer’s original is kept the first time.
@@ -575,7 +575,7 @@
   function clientView(subs, issueId, categories) {
     return orderStories(subs, issueId, categories).map(function (s) {
       return { ref: s.ref, title: s.title, name: s.name, story: s.story, category: s.category || '', pages: estimatePages(s), edited: !!s.original, editedOn: s.editedOn || '',
-        clientAnswer: s.clientAnswer || null,
+        clientAnswer: s.clientAnswer || null, sentBack: s.sentBack || null,
         photos: (s.photos || []).map(function (p) { return { caption: p.caption, names: p.names, credit: p.credit, thumb: p.thumb }; }) };
     });
   }
@@ -592,7 +592,7 @@
     var c = clean(comment);
     if (answer === 'change' && !c) return { ok: false, message: 'Enter the changes needed.', fix: 'Enter the changes needed.' };
     if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
-    sub.clientAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) }; sub.recheck = false;
+    sub.clientAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) }; sub.recheck = false; sub.sentBack = null;
     var note = answer === 'approved' ? 'Approver approved' : 'Approver asked for a change: ' + c;
     sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: note }]);
     return { ok: true };
@@ -744,7 +744,7 @@
     if (!heldByEditor(sub)) return { ok: false, message: 'This article is not waiting on changes.', fix: 'This article is not waiting on changes from the approver.' };
     var edited = !!sub.editedOn && String(sub.editedOn).slice(0, 10) >= String(sub.clientAnswer.when).slice(0, 10), n = clean(note);
     if (!edited && !n) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.' };
-    sub.clientAnswer = null; sub.recheck = true;
+    sub.clientAnswer = null; sub.recheck = true; sub.sentBack = { note: n, who: clean(who), when: whenIso };
     sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: 'Sent back to the approver after the requested change' + (n ? ': ' + n : '') }]);
     return { ok: true };
   }
@@ -860,7 +860,7 @@
     var lenErr = textProblem(t, st, edits && edits.settings); if (lenErr) return lenErr;
     var wn = clean(edits && edits.note);
     if (t === sub.title && st === String(sub.story || '').trim() && !wn) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.', field: 'note' };
-    sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null;
+    sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null; sub.submitted = whenIso;
     logIt(sub, sub.name, whenIso, 'Changes requested', 'New', 'Writer sent a new version' + (wn ? ': ' + wn : '')); return { ok: true };
   }
   // An editor reopens a declined story. It goes back to the Inbox as New.
@@ -872,7 +872,7 @@
   // The writer sends a withdrawn article again. It goes back to the Inbox as New.
   function sendAgain(sub, who, whenIso) {
     if (sub.status !== 'Withdrawn') return { ok: false, message: 'Only a withdrawn article can be sent again.', fix: '' };
-    sub.status = 'New'; sub.reviewer = null; sub.writerNote = '';
+    sub.status = 'New'; sub.reviewer = null; sub.writerNote = ''; sub.submitted = whenIso;
     logIt(sub, who, whenIso, 'Withdrawn', 'New', 'Sent again by the contributor'); return { ok: true };
   }
   // The writer can take a story back until it is accepted.
@@ -984,8 +984,8 @@
     if (!inIssue(subs, issue.id).length) return { ok: false, message: 'There are no accepted articles in this newsletter.', fix: 'Accept at least one article from the Inbox first.' };
     var bl = issueBlockers(issue, subs);
     if (bl.length) return { ok: false, message: 'Not everything is settled yet.', fix: 'Resolve each item below, then send again.', blockers: bl };
-    issue.state = 'Sent for approval'; issue.sentOn = whenIso.slice(0, 10); issue.issueAnswer = null;
-    inIssue(subs, issue.id).forEach(function (s) { s.clientAnswer = null; s.recheck = false; });
+    issue.state = 'Waiting for approval'; issue.sentOn = whenIso.slice(0, 10); issue.issueAnswer = null;
+    // Approved answers stay when a newsletter is sent again. Only an article the editor sent back keeps its Waiting state.
     return { ok: true };
   }
     function approvalCheck(issue, subs) {
@@ -995,7 +995,7 @@
     return { ok: p.total > 0 && !r.length, reason: r.join(', ') };
   }
   function answerIssue(issue, answer, comment, who, whenIso, subs) {
-    if (issue.state !== 'Sent for approval') return { ok: false, message: 'This newsletter is not waiting for approval.', fix: '' };
+    if (issue.state !== 'Waiting for approval') return { ok: false, message: 'This newsletter is not waiting for approval.', fix: '' };
     if (answer === 'approved') { var ac = approvalCheck(issue, subs || []); if (!ac.ok) return { ok: false, message: 'The newsletter cannot be approved yet.', fix: 'Answer every article with Approve before approving the newsletter (' + (ac.reason || 'there are no articles') + ').' }; }
     var c = clean(comment);
     if (answer !== 'approved' && answer !== 'change') return { ok: false, message: 'Unknown answer.', fix: 'Choose Approve newsletter or Request changes.' };
@@ -1007,7 +1007,7 @@
   }
   // The editor takes an issue back from the client. A reason is needed. It is logged with who and when.
   function takeBackFromClient(issue, reason, who, whenIso) {
-    if (issue.state !== 'Sent for approval') return { ok: false, message: 'This newsletter is not waiting for approval.', fix: '' };
+    if (issue.state !== 'Waiting for approval') return { ok: false, message: 'This newsletter is not waiting for approval.', fix: '' };
     var r = clean(reason);
     if (!r) return { ok: false, message: 'Enter a reason.', fix: 'Enter a reason.' };
     if (r.length > 300) return { ok: false, message: 'The reason is too long.', fix: 'The reason is too long: keep it under 300 characters.' };
@@ -1035,7 +1035,7 @@
     return issueStateLabel(issue);
   }
   function issueStateLabel(issue) {
-    return { Planned: 'Planned', Open: 'Open', 'Sent for approval': 'Waiting for approval', Approved: 'Approved', Published: 'Published' }[issue.state] || issue.state;
+    return { Planned: 'Planned', Open: 'Open', 'Waiting for approval': 'Waiting for approval', Approved: 'Approved', Published: 'Published' }[issue.state] || issue.state;
   }
 
   /* ---------- admin validation ---------- */
@@ -1077,7 +1077,7 @@
     var e = checkEmail(m.email);
     if (!clean(m.email)) errs.push({ field: 'email', message: 'Enter an email address.', fix: 'Enter an email address.' });
     else if (!e.ok) errs.push({ field: 'email', message: e.message, fix: e.fix });
-    else if ((list || []).some(function (x) { return x.email.toLowerCase() === clean(m.email).toLowerCase(); })) errs.push({ field: 'email', message: 'This email address is already a user.', fix: 'This email address already has an account.' });
+    else if ((list || []).some(function (x) { return x.email.toLowerCase() === clean(m.email).toLowerCase(); })) errs.push({ field: 'email', message: 'This email address is already a user.', fix: 'Enter a different email address.' });
     var rl = rolesOf(m.role);
     if (!rl.length) errs.push({ field: 'role', message: 'Pick at least one role.', fix: 'Select at least one role.' });
     else if (rl.some(function (r) { return ROLES.indexOf(r) < 0; })) errs.push({ field: 'role', message: 'Pick a role.', fix: 'Choose Editor, Approver or Admin.' });

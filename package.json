@@ -1,1 +1,1 @@
-{ "name": "harbour-post-portal-demo", "private": true, "scripts": { "build": "node build/build.js", "test": "node tests/core.test.js && node tests/appsscript.mock.test.js" } }
+{ "name": "harbour-post-portal-demo", "private": true, "scripts": { "build": "node build/build.js", "test": "node tests/core.test.js && node tests/appsscript.mock.test.js && python3 tests/acceptance_check.py" } }

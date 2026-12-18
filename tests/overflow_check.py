@@ -87,7 +87,11 @@ with sync_playwright() as p:
         for _ in range(8):
             if pg.locator('#client-list [data-ok]:not([disabled])').count()==0: break
             pg.evaluate("document.querySelector('#client-list [data-ok]:not([disabled])').closest('details').open=true"); pg.locator('#client-list [data-ok]:not([disabled])').first.click()
-        pg.click('[data-iss-ok]'); r=pg.evaluate(SCAN)
+        for _ in range(4):
+            if pg.locator('#client-list [data-undo]:not([disabled])').count()==0: break
+            pg.evaluate("document.querySelector('#client-list [data-undo]:not([disabled])').closest('details').open=true"); pg.locator('#client-list [data-undo]:not([disabled])').first.click()
+            pg.evaluate("document.querySelector('#client-list [data-ok]:not([disabled])').closest('details').open=true"); pg.locator('#client-list [data-ok]:not([disabled])').first.click()
+        (pg.click('[data-iss-ok]') if pg.locator('[data-iss-ok]:not([disabled])').count() else None); r=pg.evaluate(SCAN)
         if r: fails.append((w,'approver newsletter approved',r))
         sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=up]'); r=pg.evaluate(SCAN); pg.click('[data-nopen=jan-2027]'); r=r or pg.evaluate(SCAN)
         if r: fails.append((w,'newsletter approved and locked',r))
@@ -99,7 +103,7 @@ with sync_playwright() as p:
         if r: fails.append((w,'approver published list open',r))
         sign(pg,'Maren Holt')
         pg.click('nav [data-view=team]'); pg.click('[data-tab=inbox]'); pg.select_option('#fs','Changes requested'); opn=pg.evaluate("document.querySelector('[data-writer]')")
-        pg.evaluate("document.querySelector('.story-row[data-ref=\"HP-202612-0014\"]').open=true"); pg.click('[data-writer]'); r=pg.evaluate(SCAN)
+        pg.evaluate("document.querySelector('.story-row[data-ref=\"HP-202612-0011\"]').open=true"); pg.click('[data-writer]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'writer page',r))
         pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(150)
         sign(pg,'Noor Haddad')

@@ -8,7 +8,7 @@ fails=[]
 def check(c,m):
     print(('PASS ' if c else 'FAIL ')+m)
     if not c: fails.append(m)
-LIB,LIFE,TEA,BIN='HP-202612-0012','HP-202612-0001','HP-202612-0004','HP-202612-0013'
+LIB,LIFE,TEA,BIN='HP-202612-0005','HP-202612-0001','HP-202612-0007','HP-202612-0006'
 def board(pg):
     return pg.evaluate("(()=>{const out=[];let c=null;document.querySelectorAll('#list-iss>*').forEach(e=>{if(e.classList.contains('secname'))c=e.dataset.cat;else out.push([c,e.dataset.ref.slice(-4)])});return out})()")
 def secs(pg): return [(c,r) for c,r in board(pg)]
@@ -36,20 +36,20 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':1280,'height':2200}); open_board(pg)
     check(pg.locator('.drow .grip').count()==4 and pg.locator('.drow .grip[aria-label*="Drag"]').count()==4,'every article row has a grip with a drag label')
     check(pg.locator('#view-team .storyform .pos,#view-team .storyform [data-up]').count()==0,'Article details has no position or arrows')
-    start=board(pg); check([r for _,r in start]==['0012','0001','0004','0013'],'start order %s'%start)
+    start=board(pg); check([r for _,r in start]==['0005','0001','0007','0006'],'start order %s'%start)
     # drag across sections: Lifeboat (Events) to above the library (Community news)
     mouse_drag(pg,LIFE,LIB,above=False)
     check(pg.locator('.dropline').count()==1,'a drop line shows while dragging')
     check(pg.locator('.drow[data-ref="%s"]'%LIFE).evaluate("e=>e.classList.contains('dragging')"),'the dragged row is dimmed')
     pg.mouse.up(); pg.wait_for_timeout(200)
     bd=board(pg)
-    check(bd[:2]==[['Community news','0012'],['Community news','0001']],'drag across sections: it joins Community news after the library %s'%bd)
+    check(bd[:2]==[['Community news','0005'],['Community news','0001']],'drag across sections: it joins Community news after the library %s'%bd)
     check("Moved \u201cLifeboat open day raises record funds\u201d to 2nd in Community news." in msg(pg),'drop saves at once and says so: %s'%msg(pg))
     check(pg.locator('.dropline').count()==0,'drop line is gone after the drop')
     check(pg.evaluate("document.activeElement.dataset.grip")==LIFE,'focus returns to the grip')
     # drag within a section: Lifeboat above the library
     mouse_drag(pg,LIFE,LIB,above=True); pg.mouse.up(); pg.wait_for_timeout(200)
-    bd=board(pg); check(bd[:2]==[['Community news','0001'],['Community news','0012']],'drag within a section reorders it %s'%bd)
+    bd=board(pg); check(bd[:2]==[['Community news','0001'],['Community news','0005']],'drag within a section reorders it %s'%bd)
     check("to 1st in Community news." in msg(pg),'message: %s'%msg(pg))
     # menu fallback
     pg.click('.drow[data-ref="%s"] .grip'%LIFE); pg.wait_for_timeout(100)
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     check(items==['Move down','Move to category…'],'menu shows only what applies for the first article %s'%items)
     check(pg.evaluate("document.activeElement.textContent")=='Move down' and pg.get_attribute('.drow[data-ref="%s"] .grip'%LIFE,'aria-expanded')=='true','menu opens with focus inside and aria-expanded')
     pg.click('.gmenu [data-gdown]'); pg.wait_for_timeout(150)
-    check(board(pg)[:2]==[['Community news','0012'],['Community news','0001']] and 'to 2nd in Community news.' in msg(pg),'menu: Move down')
+    check(board(pg)[:2]==[['Community news','0005'],['Community news','0001']] and 'to 2nd in Community news.' in msg(pg),'menu: Move down')
     pg.click('.drow[data-ref="%s"] .grip'%LIFE); items=[x.strip() for x in pg.locator('.gmenu button').all_inner_texts()]
     check(items==['Move up','Move to category…'],'menu for the last article offers Move up and Move to category %s'%items)
     pg.click('.gmenu [data-gsecs]'); sec=[x.strip() for x in pg.locator('.gmenu button').all_inner_texts()]
@@ -68,13 +68,13 @@ with sync_playwright() as p:
     pg.click('.drow[data-ref="%s"] .grip'%LIFE); pg.click('.gmenu [data-gsecs]'); pg.click('.gmenu [data-gsec="Community news"]'); pg.wait_for_timeout(150)
     # keyboard arrows
     pg.focus('.drow[data-ref="%s"] .grip'%LIFE); pg.keyboard.press('ArrowUp'); pg.wait_for_timeout(150)
-    check(board(pg)[:2]==[['Community news','0001'],['Community news','0012']] and pg.evaluate("document.activeElement.dataset.grip")==LIFE,'ArrowUp moves it up and keeps focus %s'%board(pg))
+    check(board(pg)[:2]==[['Community news','0001'],['Community news','0005']] and pg.evaluate("document.activeElement.dataset.grip")==LIFE,'ArrowUp moves it up and keeps focus %s'%board(pg))
     pg.keyboard.press('ArrowUp'); check(board(pg)[0][1]=='0001' and 'is first in Community news' in pg.inner_text('#issue-body [role=status]'),'ArrowUp at the top says it is first and does nothing else')
     pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(150)
-    check(board(pg)[:2]==[['Community news','0012'],['Community news','0001']] and 'to 2nd in Community news.' in msg(pg),'ArrowDown moves it down')
+    check(board(pg)[:2]==[['Community news','0005'],['Community news','0001']] and 'to 2nd in Community news.' in msg(pg),'ArrowDown moves it down')
     # the order survives a reload of the tab and shows in the preview order
     pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.wait_for_timeout(100)
-    check(board(pg)[:2]==[['Community news','0012'],['Community news','0001']],'order is kept after changing tab')
+    check(board(pg)[:2]==[['Community news','0005'],['Community news','0001']],'order is kept after changing tab')
     # locked state
     pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
     if pg.locator('[data-sendiss]').count()==0 or pg.locator('.grip').count()==0:
@@ -96,9 +96,9 @@ with sync_playwright() as p:
     touch_drag(pg,cdp,LIFE,LIB,above=False)
     check(pg.locator('.dropline').count()==1,'phone: drop line shows under a finger drag')
     cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); pg.wait_for_timeout(250)
-    bd=board(pg); check(bd[:2]==[['Community news','0012'],['Community news','0001']] and "to 2nd in Community news." in msg(pg),'phone: a finger drag across sections works %s'%bd)
+    bd=board(pg); check(bd[:2]==[['Community news','0005'],['Community news','0001']] and "to 2nd in Community news." in msg(pg),'phone: a finger drag across sections works %s'%bd)
     touch_drag(pg,cdp,LIFE,LIB,above=True); cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); pg.wait_for_timeout(250)
-    check(board(pg)[:2]==[['Community news','0001'],['Community news','0012']],'phone: a finger drag within a section works')
+    check(board(pg)[:2]==[['Community news','0001'],['Community news','0005']],'phone: a finger drag within a section works')
     g=box(pg,'.drow[data-ref="%s"] .grip'%LIFE); pg.touchscreen.tap(g['x']+20,g['y']+22); pg.wait_for_timeout(150)
     check(pg.locator('.gmenu').count()==1 and pg.locator('.gmenu button').first.bounding_box()['height']>=44,'phone: tapping the grip opens the menu with big targets')
     b.close()
