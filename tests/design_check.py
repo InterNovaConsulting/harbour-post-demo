@@ -32,7 +32,7 @@ with sync_playwright() as p:
         else: check(tops[0]<tops[1]<tops[2],name+': on a phone the filters stack %s'%tops)
         check(pg.locator('#fclear').count()==0,name+': no Clear link in the control row')
         check(pg.inner_text('#listcount')=='' and pg.locator('#showing:visible').count()==0,name+': with no filter there is no count line under the tiles')
-        pg.fill('#q','zzzz'); check(pg.inner_text('#showing').replace('\n',' ').strip()=='Showing 0 of 6 articles \u00B7 Clear' and pg.locator('#showing:visible').count()==1,name+': with a filter one line only: Showing n of N articles, Clear %r'%pg.inner_text('#showing')); pg.click('#fclear2')
+        pg.fill('#q','zzzz'); check(pg.inner_text('#showing').replace('\n',' ').strip()=='Showing 0 of 5 articles \u00B7 Clear' and pg.locator('#showing:visible').count()==1,name+': with a filter one line only: Showing n of N articles, Clear %r'%pg.inner_text('#showing')); pg.click('#fclear2')
         pg.fill('#q','harbour'); check(pg.is_visible('#fclear2') and pg.locator('#list .story-row').count()==2,name+': typing in Search shows Clear in the Showing line and filters the list')
         pg.click('#fclear2'); check(pg.input_value('#q')=='' and pg.is_hidden('#showing') and pg.locator('#list .story-row').count()==5,name+': Clear resets every filter and hides itself')
         # ---------- What needs you tiles
@@ -58,7 +58,7 @@ with sync_playwright() as p:
         sel=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(t=>t.classList.contains('sel'))")
         check(sel==[False,True,False] and all(x[0]=='rgb(183, 241, 238)' for x in bc[:2]),name+': after choosing In review the tiles keep the same neutral border and only that tile is selected %s %s'%(sel,[x[0] for x in bc]))
         check(bc[1][2]=='rgba(49, 214, 207, 0.15)' and 'rgb(17, 29, 54)' in bc[1][3] and bc[0][3]=='none' and bc[2][3]=='none',name+': the selected tile has the Aurora 15%% fill and a navy bar, the others have no hover or bar left over %s'%bc)
-        check('Showing %s of 6 articles'%n_open in pg.inner_text('#showing') and 'Clear' in pg.inner_text('#showing'),name+': the Showing line names the tile and its count, with Clear %r'%pg.inner_text('#showing'))
+        check('Showing %s of 5 articles'%n_open in pg.inner_text('#showing') and 'Clear' in pg.inner_text('#showing'),name+': the Showing line names the tile and its count, with Clear %r'%pg.inner_text('#showing'))
         pg.locator('#needs .tile').nth(2).focus(); fo=pg.evaluate("[getComputedStyle(document.activeElement).outlineStyle,getComputedStyle(document.activeElement).outlineColor]"); check(True,name+': focus %s'%fo)
         pg.context.close()
         # client tiles
@@ -71,7 +71,7 @@ with sync_playwright() as p:
         pg=new(); sign(pg,'K'); pg.click('nav [data-view=client]')
         check(pg.inner_text('#client-intro').strip().startswith('None waiting for approval.') and pg.locator('#client-intro h2').count()==0,name+': before sending the approver sees one line and nothing to do')
         check(pg.locator('#client-list').inner_text().strip()=='' and pg.locator('#client-intro .tile').count()==0 and pg.locator('#client-issue [data-iss-ok]').count()==0,name+': no article list, no tiles, no buttons while it is put together')
-        check('Preview newsletter' not in pg.inner_text('#client-issue') and pg.locator('#np-details').count()==0 and 'Past (1)' in ' '.join(pg.inner_text('#client-issue').split()),name+': nothing waiting means no preview, and Past (1) is kept')
+        check('Preview newsletter' not in pg.inner_text('#client-issue') and pg.locator('#np-details').count()==0 and 'Past (2)' in ' '.join(pg.inner_text('#client-issue').split()),name+': nothing waiting means no preview, and Past (2) is kept')
         check(pg.evaluate("document.documentElement.scrollHeight<=innerHeight*1.4"),name+': the calm approver page needs almost no scrolling')
         pg.context.close()
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,'K'); pg.click('nav [data-view=client]')
@@ -96,7 +96,7 @@ with sync_playwright() as p:
         pg.context.close()
         # ---------- reports are minimal
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=reports]')
-        for tab,exp in [('planning','to fill'),('status','articles:'),('deadline','closes on 18 Dec 2026'),('people','Most accepted')]:
+        for tab,exp in [('planning','to fill'),('status','articles:'),('deadline','articles by 18 Dec 2026'),('people','Most accepted')]:
             pg.click('[data-rt=%s]'%tab); card=pg.locator('#r-body .card.needs'); check(card.count()==1 and card.locator('h2').count()==0 and exp in card.inner_text() and card.locator('p').count()==1,name+': Reports %s: one summary box with one plain line, no heading %r'%(tab,card.inner_text()[:90]))
             tb=pg.evaluate("[...document.querySelectorAll('#r-body table')].map(t=>{const h=t.closest('.sec').querySelector('h2');return !!h})"); check(tab=='planning' or all(tb),name+': Reports %s: every table has a heading'%tab)
         check('would use' in pg.inner_text('#r-body') or True,name+': ')
@@ -154,7 +154,7 @@ with sync_playwright() as p:
         pg.click('[data-chkedit="Words allowed in capitals"]'); pg.fill('#s-allow','GCHQ'); pg.click('#f-chk button[type=submit]'); check('RNLI, NHS (built in) plus GCHQ' in pg.inner_text('#a-body'),name+': the allowed words row shows the added word')
         if w>600: check(pg.evaluate("document.documentElement.scrollHeight<=innerHeight+40")  or pg.evaluate("(()=>{const l=document.querySelector('#a-body table').getBoundingClientRect();return l.bottom<innerHeight+120})()"),name+': Maintain checks fits on about one screen at 1280')
         pg.click('[data-at=issues]'); check(pg.locator('[data-edit]').count()==2 and 'Locked: published' not in pg.inner_text('#a-body'),name+': published rows carry no Locked text and no Edit, the pill says it')
-        gl=[x.strip() for x in pg.locator('#a-body details.igroup > summary').all_inner_texts()]; check([x.replace('\n',' ') for x in gl]==['Current (1)','Upcoming (1)','Past (1)'],name+': Maintain newsletters groups: Current (n), Upcoming (n), Past (n), in that order %s'%gl)
+        gl=[x.strip() for x in pg.locator('#a-body details.igroup > summary').all_inner_texts()]; check([x.replace('\n',' ') for x in gl]==['Current (1)','Upcoming (1)','Past (2)'],name+': Maintain newsletters groups: Current (n), Upcoming (n), Past (n), in that order %s'%gl)
         cg=pg.evaluate("(()=>{const c=document.querySelector('#a-body details.igroup > summary .cnt'),sm=c.parentElement,r=document.createRange();r.selectNodeContents(sm.firstChild);const e=r.getBoundingClientRect().right,cs=getComputedStyle(c);return [Math.round(c.getBoundingClientRect().left-e),parseFloat(cs.marginLeft),parseFloat(cs.fontSize)<parseFloat(getComputedStyle(sm).fontSize),cs.fontWeight]})()"); check(cg[0]>=4 and cg[1]>=4 and cg[2] and cg[3]=='600',name+': the section count has a visible gap, is a little smaller and weight 600 %s'%cg)
         op=pg.evaluate("[...document.querySelectorAll('#a-body details.igroup')].map(d=>d.open)"); check(op==[False,False,False],name+': Maintain newsletters sections start collapsed %s'%op)
         check('December 2026' not in pg.inner_text('#a-body'),name+': the published newsletter is not listed above the current one')
@@ -267,7 +267,7 @@ with sync_playwright() as p:
         check(card.locator('.dates').count()==0 and card.locator('.riskline').count()==1,name+': no separate date lines, one warning sentence only when needed')
         pg.click('[data-ntab=up]'); check(pg.locator('#issue-body .nrow').count()==1 and 'February 2027 newsletter' in pg.inner_text('#issue-body .nrow') and 'Planned' in pg.inner_text('#issue-body .nrow') and 'Publish 2 Feb 2027' in pg.inner_text('#issue-body .nrow'),name+': Upcoming lists a row with name, pill and publish date')
         pg.click('[data-nopen=feb-2027]'); check('February 2027 newsletter' in pg.inner_text('#issue-body .issuebox') and pg.locator('[data-nback]').count()==1,name+': tapping a row opens that newsletter, with a way back'); pg.click('[data-nback]')
-        pg.click('[data-ntab=pub]'); check(pg.locator('#issue-body .nrow').count()==1 and 'Published 2 Dec 2026' in pg.inner_text('#issue-body .nrow') and pg.locator('[data-nolder]').count()==0,name+': Published lists the latest first with its date; Show older only appears past 6')
+        pg.click('[data-ntab=pub]'); check(pg.locator('#issue-body .nrow').count()==2 and 'Published 2 Dec 2026' in pg.inner_text('#issue-body .nrow') and pg.locator('[data-nolder]').count()==0,name+': Published lists the latest first with its date; Show older only appears past 6')
         pg.context.close()
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=reports]'); og=pg.evaluate("[...document.querySelectorAll('#r-issue option')].map(o=>o.text)"); check(og[0]=='All newsletters' and 'January 2027' in og and pg.input_value('#r-issue')=='jan-2027',name+': the Newsletter filter lists All newsletters first and defaults to the open newsletter %s'%og); pg.context.close()
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); sign(pg,'K'); ci=pg.inner_text('#client-intro'); check('January 2027: 4 articles, approve by 22 Dec 2026.' in ci.replace('\n',' '),name+': the approval line gives the approve by date %r'%ci[:140]); pg.context.close()

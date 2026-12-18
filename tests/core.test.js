@@ -536,10 +536,10 @@ t('edit: locked once the newsletter is waiting for approval, and the reason poin
 // ---- capitalisation and punctuation hints
 const codes = (txt, st) => HP.scanStyle(txt, st).map(f => f.code);
 const has = (txt, code, st) => codes(txt, st).includes(code);
-t('style: a sentence starting with a small letter is found, with its number and a snippet', () => {
+t('style: a sentence starting with a small letter is found, with its number and the whole word', () => {
   const f = HP.scanStyle('The quay is busy. We met at noon. the harbour wall is old. Fine.').filter(x => x.code === 'lowerStart');
   assert.strictEqual(f.length, 1); assert.strictEqual(f[0].sentence, 3);
-  assert.strictEqual(HP.styleReport('The quay is busy. We met at noon. the harbour wall is old. Fine.').hints[0], 'Sentence 3 starts with a small letter: ‘the harbour wall…’');
+  assert.strictEqual(HP.styleReport('The quay is busy. We met at noon. the harbour wall is old. Fine.').hints[0], 'Sentence 3 starts with a small letter: ‘the’');
   assert(has('the first word is small.', 'lowerStart'));
 });
 t('style: capitals are fine after Mr., e.g., etc., a.m., initials, decimals, ellipses and dialogue', () => {

@@ -37,7 +37,7 @@ with sync_playwright() as p:
             pg.fill('#ei-dl','20/12/2026'); pg.fill('#ei-pg','8'); pg.click('#f-edit button[type=submit]')
             check(' saved.' in pg.inner_text('#toast') and pg.locator('#f-edit').count()==0,name+': admin edits a newsletter deadline and pages, the panel closes, and the save says what changed')
             pg.evaluate("document.querySelectorAll('#a-body details.igroup').forEach(d=>d.open=true)"); pg.click('[data-edit="issues:jan-2027"]'); pg.fill('#ei-dl','01/01/2020'); pg.click('#f-edit button[type=submit]')
-            check('must not be in the past' in pg.inner_text('#a-body') and pg.locator('#f-edit').count()==1,name+': a bad newsletter date shows one plain sentence and keeps the panel open')
+            check('today or later' in pg.inner_text('#a-body') and pg.locator('#f-edit').count()==1,name+': a bad newsletter date shows one plain sentence and keeps the panel open')
             pg.click('[data-editcancel]'); check(pg.locator('#f-edit').count()==0,name+': Cancel closes the panel')
         # users: last Admin / last client user
         pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)

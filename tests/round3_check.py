@@ -74,7 +74,7 @@ with sync_playwright() as p:
         pg.click('[data-ntab=pub]'); pg.wait_for_timeout(100)
         check('January 2027' not in pg.inner_text('#issue-body'),'%s: it is not under Past until it is published'%name)
         pg.click('[data-ntab=cur]'); pg.click('[data-publish]'); pg.wait_for_timeout(100)
-        check(pg.inner_text('#pub-confirm .hl')=='Check: Publish January 2027' and pg.locator('#pub-confirm [data-pubgo]').inner_text()=='Publish','%s: the publish confirm reads Check: Publish January 2027 and Publish'%name)
+        check(pg.inner_text('#pub-confirm .hl')=='Check: Set publish date for January 2027' and pg.locator('#pub-confirm [data-pubgo]').inner_text()=='Set publish date','%s: a future publish date reads Check: Set publish date for January 2027 and Set publish date'%name)
         check(pg.evaluate("(()=>{const a=document.querySelector('#pub-date').getBoundingClientRect().width,b=document.querySelector('#pub-confirm').getBoundingClientRect().width;return a>b*0.5})()"),'%s: the Publish date field is a full-width field'%name)
         pg.fill('#pub-date','12 Dec 2026'); pg.click('[data-pubgo]'); pg.wait_for_timeout(100)
         pg.click('[data-ntab=pub]'); pg.wait_for_timeout(100)
@@ -93,7 +93,7 @@ with sync_playwright() as p:
         check('Enter what you changed.' in pg.inner_text('#f-writer .summary'),'%s: nothing changed gives Enter what you changed.'%name)
         pg.click('#f-writer .summary a'); check(pg.evaluate("document.activeElement.id")=='w-note','%s: the error links to What you changed'%name)
         pg.fill('#w-note','Added the day'); pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(100)
-        check('Sent again.' in pg.inner_text('#h-writer'),'%s: sending names what happened only'%name)
+        check('Sent again' in pg.inner_text('#h-writer'),'%s: sending names what happened only'%name)
         check(not errs,'%s: no page errors %s'%(name,errs))
         pg.close()
 

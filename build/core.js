@@ -323,7 +323,7 @@
     function add(code, index, len, extra) { var f = { code: code, index: index, len: len, sentence: sentenceNo(starts, index), fix: false }; for (var k in extra) f[k] = extra[k]; out.push(f); }
     // capitals: sentence starts
     starts.forEach(function (st) {
-      if (/[a-z]/.test(t.charAt(st.pos)) && !st.dialogue) add('lowerStart', st.pos, 1, { shown: t.slice(st.pos).split(/\s+/).slice(0, 3).join(' ') + '…' });
+      if (/[a-z]/.test(t.charAt(st.pos)) && !st.dialogue) add('lowerStart', st.pos, 1, { shown: t.slice(st.pos).split(/\s+/)[0] });
     });
     // lone small i
     re = /(?<![\w.'’\-\/@(])i(?:(?=['’](?:m|ll|ve|d)\b)|(?![\w'’.\-@\/)])|(?=\.(?!\w)))/g;
@@ -856,7 +856,7 @@
   function resendStory(sub, edits, whenIso) {
     if (sub.status !== 'Changes requested') return { ok: false, message: 'There is nothing to resend.', fix: '' };
     var t = clean(edits && edits.title), st = String((edits && edits.story) || '').trim();
-    if (!t) return { ok: false, message: 'The title is missing.', fix: 'Enter a title for the article.' };
+    if (!t) return { ok: false, field: 'title', message: 'The title is missing.', fix: 'Enter a title for the article.' };
     var lenErr = textProblem(t, st, edits && edits.settings); if (lenErr) return lenErr;
     var wn = clean(edits && edits.note);
     if (t === sub.title && st === String(sub.story || '').trim() && !wn) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.', field: 'note' };
@@ -1017,7 +1017,7 @@
     return { ok: true };
   }
   function publishIssue(issue, whenIso) {
-    if (!validIsoDate(String(whenIso).slice(0, 10))) return { ok: false, message: 'The publish date is not a valid date.', fix: whenIso ? 'Enter a valid publish date.' : 'Enter the publish date.' };
+    if (!validIsoDate(String(whenIso).slice(0, 10))) return { ok: false, message: 'The publish date is not a valid date.', fix: 'Enter the publish date, like 2 Jan 2027.' };
     if (issue.state !== 'Approved') return { ok: false, message: 'Only an approved newsletter can be published.', fix: 'Only an approved newsletter can be published: wait for the approver to approve it.' };
     issue.state = 'Published'; issue.publishedOn = whenIso.slice(0, 10); return { ok: true };
   }
@@ -1043,15 +1043,15 @@
   function validateIssue(i, existing, todayIso) {
     var errs = [];
     if (!clean(i.name)) errs.push({ field: 'name', message: 'The newsletter needs a name.', fix: 'Enter a newsletter name.' });
-    else if ((existing || []).some(function (x) { return x.name.toLowerCase() === clean(i.name).toLowerCase(); })) errs.push({ field: 'name', message: 'There is already a newsletter with this name.', fix: 'This name is already used by another newsletter.' });
-    if (!validIsoDate(i.deadline)) errs.push({ field: 'deadline', message: 'The deadline is not a valid date.', fix: i.deadline ? 'Enter a valid articles by date.' : 'Enter the articles by date.' });
-    else if (i.deadline < todayIso) errs.push({ field: 'deadline', message: 'The deadline is in the past.', fix: 'The articles by date must not be in the past.' });
-    if (!validIsoDate(i.approvalDue)) errs.push({ field: 'approvalDue', message: 'The approve by date is not a valid date.', fix: i.approvalDue ? 'Enter a valid approve by date.' : 'Enter the approve by date.' });
-    else if (validIsoDate(i.deadline) && i.approvalDue < i.deadline) errs.push({ field: 'approvalDue', message: 'The approve by date is before the articles by date.', fix: 'The approve by date must not be before the articles by date.' });
-    if (!validIsoDate(i.publishDate)) errs.push({ field: 'publishDate', message: 'The publish date is not a valid date.', fix: i.publishDate ? 'Enter a valid publish date.' : 'Enter the publish date.' });
-    else if (validIsoDate(i.approvalDue) && i.publishDate < i.approvalDue) errs.push({ field: 'publishDate', message: 'The publish date is before the approve by date.', fix: 'The publish date must not be before the approve by date.' });
+    else if ((existing || []).some(function (x) { return x.name.toLowerCase() === clean(i.name).toLowerCase(); })) errs.push({ field: 'name', message: 'There is already a newsletter with this name.', fix: 'Enter a newsletter name that is not already used.' });
+    if (!validIsoDate(i.deadline)) errs.push({ field: 'deadline', message: 'The deadline is not a valid date.', fix: 'Enter the articles by date, like 18 Dec 2026.' });
+    else if (i.deadline < todayIso) errs.push({ field: 'deadline', message: 'The deadline is in the past.', fix: 'Enter an articles by date that is today or later.' });
+    if (!validIsoDate(i.approvalDue)) errs.push({ field: 'approvalDue', message: 'The approve by date is not a valid date.', fix: 'Enter the approve by date, like 22 Dec 2026.' });
+    else if (validIsoDate(i.deadline) && i.approvalDue < i.deadline) errs.push({ field: 'approvalDue', message: 'The approve by date is before the articles by date.', fix: 'Enter an approve by date on or after the articles by date.' });
+    if (!validIsoDate(i.publishDate)) errs.push({ field: 'publishDate', message: 'The publish date is not a valid date.', fix: 'Enter the publish date, like 2 Jan 2027.' });
+    else if (validIsoDate(i.approvalDue) && i.publishDate < i.approvalDue) errs.push({ field: 'publishDate', message: 'The publish date is before the approve by date.', fix: 'Enter a publish date on or after the approve by date.' });
     var p = Number(i.pages);
-    if (!(p >= 1 && p <= 100) || Math.floor(p) !== p) errs.push({ field: 'pages', message: 'The page count is not a whole number from 1 to 100.', fix: 'Enter pages as a whole number from 1 to 100.' });
+    if (!(p >= 1 && p <= 100) || Math.floor(p) !== p) errs.push({ field: 'pages', message: 'The page count is not a whole number from 1 to 100.', fix: 'Enter the pages as a whole number from 1 to 100.' });
     return errs;
   }
   // Admin edits an issue that is still Planned or Open. Past dates are allowed only if they did not change.
@@ -1068,7 +1068,7 @@
     var n = clean(name);
     if (!n) return { ok: false, message: 'The category needs a name.', fix: 'Enter a category name.' };
     if (n.length > 40) return { ok: false, message: 'The name is too long.', fix: 'The name must be under 40 characters.' };
-    if ((list || []).some(function (x) { return x.toLowerCase() === n.toLowerCase(); })) return { ok: false, message: 'This category already exists.', fix: 'This category already exists. Enter a different name.' };
+    if ((list || []).some(function (x) { return x.toLowerCase() === n.toLowerCase(); })) return { ok: false, message: 'This category already exists.', fix: 'Enter a category name that is not already used.' };
     return { ok: true, name: n };
   }
   function validateMember(m, list) {
@@ -1077,7 +1077,7 @@
     var e = checkEmail(m.email);
     if (!clean(m.email)) errs.push({ field: 'email', message: 'Enter an email address.', fix: 'Enter an email address.' });
     else if (!e.ok) errs.push({ field: 'email', message: e.message, fix: e.fix });
-    else if ((list || []).some(function (x) { return x.email.toLowerCase() === clean(m.email).toLowerCase(); })) errs.push({ field: 'email', message: 'This email address is already a user.', fix: 'Enter a different email address.' });
+    else if ((list || []).some(function (x) { return x.email.toLowerCase() === clean(m.email).toLowerCase(); })) errs.push({ field: 'email', message: 'This email address is already a user.', fix: 'Enter an email address that is not already used.' });
     var rl = rolesOf(m.role);
     if (!rl.length) errs.push({ field: 'role', message: 'Pick at least one role.', fix: 'Select at least one role.' });
     else if (rl.some(function (r) { return ROLES.indexOf(r) < 0; })) errs.push({ field: 'role', message: 'Pick a role.', fix: 'Choose Editor, Approver or Admin.' });

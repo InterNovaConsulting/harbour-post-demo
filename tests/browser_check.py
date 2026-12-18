@@ -70,7 +70,7 @@ def run(pg,tag,vw):
     pg.set_input_files('#f-file','/tmp/hp-files/IMG_4032.heic'); photos_n(pg,4)
     open('/tmp/hp-files/notes.txt','wb').write(b'hello world, not an image')
     pg.set_input_files('#f-file','/tmp/hp-files/notes.txt'); photos_n(pg,5)
-    check(pg.locator('.photo[open]').count()==1,tag+': only the first photo needing fixes is open')
+    check(pg.locator('.photo .pill.bad').count()>=3 and pg.evaluate("[...document.querySelectorAll('details.photo')].filter(d=>d.querySelector('.pill.bad')).every(d=>d.open)"),tag+': every photo with an error is open and shows its pill')
     check('to fix' not in pg.text_content('.photo:nth-of-type(1) > summary') and 'Details to add' in pg.text_content('.photo:nth-of-type(1) > summary'),tag+': before Send, a photo with missing details shows a neutral pill')
     check('passed' not in pg.text_content('.photo[open]') and pg.locator('.photo[open] .checks li.ok').count()==0,tag+': no list of passed checks, the pill says Photo OK')
     t=pg.text_content('.photo:nth-of-type(2)'); check('sharper version of the photo' in t and 'Fix:' not in t and pg.locator('.photo:nth-of-type(2) [data-blur]').count()==0,tag+': blur problem has a clear message and no way round it')
@@ -131,18 +131,18 @@ with sync_playwright() as p:
     for iss in ['dec-2026','feb-2027','jan-2027']:
         rsel(pg,iss); pg.click('[data-rt=status]'); pw=pg.evaluate("[...document.querySelectorAll('#r-body table .chip')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.x),Math.round(r.width)]})"); txt=pg.inner_text('#r-body')
         check(len(set(map(tuple,pw)))<=1,'report pills for %s are all one width and x %s'%(iss,pw))
-        if iss=='dec-2026': check(not any(w in txt for w in ['New','In review','Changes requested','Accepted']) and 'Published' in txt,'a published newsletter report has no open-status articles %s'%txt[:120].replace('\n',' '))
+        if iss=='dec-2026': check(not any(w in txt for w in ['New','In review','Changes requested']) and 'Accepted' in txt,'a published newsletter report has no open-status articles %s'%txt[:120].replace('\n',' '))
         else: check('Accepted:' not in txt,'report pill says just Accepted for %s'%iss)
     rsel(pg,'dec-2026'); pg.click('[data-rt=planning]'); tp=pg.inner_text('#r-body'); pg.click('[data-rt=status]'); ts=pg.inner_text('#r-body')
     check('All 6 pages filled' in tp and 'Pages to fill' in tp and 'still to fill' not in tp,'December: no empty pages, "All 6 pages filled" %s'%tp[:70].replace('\n',' '))
-    check('8 published articles' in ts and 'Approved' in ts and not any(w in ts for w in ['In review','Changes requested','Waiting','New ']),'December: eight published articles, all approved, no open-status articles %s'%ts[:80].replace('\n',' '))
+    check('8 accepted articles' in ts and 'Approved' in ts and not any(w in ts for w in ['In review','Changes requested','Waiting','New ']),'December: eight published articles, all approved, no open-status articles %s'%ts[:80].replace('\n',' '))
     import re as _re
     src=open('docs/index.html').read(); ok=True; seen=0
     for m in _re.finditer(r"\{id:'[a-z0-9-]+',name:'[^']+',label:'[^']+',short:'[^']+',deadline:'([\d-]+)',approvalDue:'([\d-]+)',publishDate:'([\d-]+)'(?:,approvedOn:'([\d-]+)')?(?:,publishedOn:'([\d-]+)')?",src):
         dl,ad,pd,ap,po=m.groups(); seen+=1
         seq=[x for x in [dl,ap,ad,po or pd] if x] if ap else [dl,ad,po or pd]
         ok=ok and seq==sorted(seq)
-    check(seen==3 and ok,'every newsletter date runs deadline <= approved <= approval due <= sent (%d checked)'%seen)
+    check(seen==4 and ok,'every newsletter date runs deadline <= approved <= approval due <= sent (%d checked)'%seen)
     rsel(pg,'dec-2026'); pg.click('[data-rt=deadline]'); dt0=pg.inner_text('#r-body')
     check('Approved on 23 Nov 2026 and published on' in dt0 and 'No deadline risk.' in dt0 and pg.locator('#r-body .kpi').count()==0 and 'At risk' not in dt0 and 'days left' not in dt0,'a published newsletter shows one summary line and no deadline risk %s'%dt0[:120].replace('\n',' '))
     rsel(pg,'jan-2027'); pg.click('[data-rt=deadline]'); dt1=pg.inner_text('#r-body')
@@ -186,7 +186,7 @@ with sync_playwright() as p:
     check('Waiting for the contributor' in pg.inner_text('.story-row[open]'),'changes asked article waits for the writer')
     pg.click('.story-row[open] [data-writer]'); check('Please say who is in the photo' in pg.inner_text('#view-writer') and pg.locator('nav').is_visible() and pg.locator('#switch-role').is_visible() and pg.locator('header.top').is_visible(),'the writer page shows the note, with the full header')
     pg.fill('#w-story','Short'); pg.click('#f-writer button[type=submit]'); check('at least 40' in pg.inner_text('#f-writer .summary') and 'Fix:' not in pg.inner_text('#f-writer .summary'),'writer resend is checked')
-    pg.fill('#w-title','A safe crossing for Mill Lane, at last'); pg.fill('#w-story',' '.join(['crossing']*60)); pg.click('#f-writer button[type=submit]'); check('Sent again.' in pg.inner_text('#h-writer'),'writer can resend')
+    pg.fill('#w-title','A safe crossing for Mill Lane, at last'); pg.fill('#w-story',' '.join(['crossing']*60)); pg.click('#f-writer button[type=submit]'); check('Sent again' in pg.inner_text('#h-writer'),'writer can resend')
     pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(250); pg.select_option('#fs','all'); check(pg.locator('#list .story-row[data-ref="HP-202612-0003"] > summary .chip').inner_text().strip().endswith(('New','In review')),'resent article is back in the Inbox, no longer waiting for the writer')
     # accept into January, then see it on the board
     opn(pg,'HP-202612-0003','#list'); pg.click('.story-row[open] [data-accept]')
@@ -223,7 +223,7 @@ with sync_playwright() as p:
     t=pg.inner_text('#r-body'); check('accepted article' in t and 'pages' in t and 'Decision it supports' not in t,'reports open with plain words and no process wording')
     pg.click('[data-rt=deadline]');  check('6 days left.' in pg.inner_text('#r-body') and 'Watch' not in pg.inner_text('#r-body') and 'would use' not in pg.inner_text('#r-body') and 'Pages in waiting articles' in pg.inner_text('#r-body') and 'still need articles' not in pg.inner_text('#r-body') and pg.locator('#r-body .kpi').count()==3,'deadline report: one line, three tiles with the waiting figures, no sentence about waiting articles, no legend')
     pg.click('nav [data-view=admin]'); pg.click('[data-at=issues]'); check(pg.locator('#f-issue').count()==0,'the add form is closed until Add a newsletter is pressed'); pg.click('[data-add=issues]'); pg.fill('#i-name','January 2027 newsletter'); pg.fill('#i-dl','01/01/2020'); pg.fill('#i-ap','01/01/2019'); pg.fill('#i-pd','x'); pg.fill('#i-pg','0'); pg.click('#f-issue button[type=submit]')
-    t=pg.inner_text('#a-body'); check('already used by another newsletter' in t and 'must not be in the past' in t and 'whole number' in t and 'approve by date' in t and 'Fix:' not in t and 'Problem:' not in t,'admin newsletter form shows one plain sentence per problem')
+    t=pg.inner_text('#a-body'); check('not already used' in t and 'today or later' in t and 'whole number' in t and 'approve by date' in t and 'Fix:' not in t and 'Problem:' not in t,'admin newsletter form shows one plain sentence per problem')
     pg.click('[data-at=checks]'); check(pg.locator('#a-body table tbody tr').count()==10,'checks list has the 9 checks and the capitals setting')
     sign(pg,'Maren Holt')
     check(pg.locator('nav [data-view=admin]').is_hidden() and pg.locator('nav [data-view=client]').is_hidden() and pg.locator('nav [data-view=users]').is_hidden(),'editor does not see Admin, Users or Approver view')
@@ -298,7 +298,7 @@ with sync_playwright() as p:
     pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.check('input[name=irole][value="Approver"]'); pg.click('#f-invite button[type=submit]')
     check('Invited' in pg.inner_text('#u-body') and 'tess.orr@example.com' in pg.inner_text('#u-body'),'invited user shows as Invited')
     pg.click('[data-uedit="maren.holt@example.com"]'); pg.check('[data-urole="maren.holt@example.com"][value="Approver"]'); pg.uncheck('[data-urole="maren.holt@example.com"][value="Editor"]'); pg.click('#f-urole button[type=submit]'); sign(pg,'Maren Holt'); check(vis()==['client'],'role change takes effect at once')
-    sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); check('remove jonas pike' in pg.inner_text('#u-body').lower() and pg.locator('[data-uremove-yes]').count()==1,'remove asks for confirmation')
+    sign(pg,'Ilse Verhoeven'); pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); check('remove access for jonas pike' in pg.inner_text('#u-body').lower() and pg.locator('[data-uremove-yes]').count()==1,'remove asks for confirmation')
     pg.click('[data-uremove-no]'); check(pg.locator('[data-uremove-yes]').count()==0,'cancel keeps the user')
     pg.click('[data-uedit="jonas.pike@client.example.com"]'); pg.click('[data-uremove="jonas.pike@client.example.com"]'); pg.click('[data-uremove-yes]'); sign(pg,'Ilse Verhoeven') if False else None
     pg.click('#switch-role'); force_signin(pg,NAMES['Jonas Pike']); check('this account was removed' in pg.inner_text('#signin-err').lower(),'removed approver user is locked out')
@@ -339,7 +339,7 @@ with sync_playwright() as p:
         pg.locator('#client-list [data-ok]:not([disabled])').first.click()
     pg.click('[data-iss-ok]'); check(' approved by' in pg.inner_text('#client-intro') and 'Publish ' in pg.inner_text('#client-intro') and pg.locator('#client-list [data-ok]').count()==0 and pg.locator('#client-issue [data-iss-ok]').count()==0,'approving locks the newsletter')
     sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]')
-    check('Approved' in pg.inner_text('#issue-body') and 'locked' not in pg.inner_text('#issue-body').lower() and pg.locator('[data-publish]').is_visible() and pg.locator('[data-publish]').inner_text()=='Publish','editor sees the approved newsletter on Current, with Publish')
+    check('Approved' in pg.inner_text('#issue-body') and 'locked' not in pg.inner_text('#issue-body').lower() and pg.locator('[data-publish]').is_visible() and pg.locator('[data-publish]').inner_text()=='Set publish date','editor sees the approved newsletter on Current, with Set publish date for a future date')
     pg.click('[data-publish]'); check(pg.locator('#pub-confirm').is_visible() and pg.locator('#pub-date').input_value()=='2 Jan 2027','publish asks for confirmation and defaults to the planned publish date')
     pg.fill('#pub-date','02/01/2027'); pg.click('[data-pubgo]'); check('Publish date set: 2 Jan 2027.' in pg.inner_text('#toast') and 'Published on' not in pg.inner_text('#issue-body') and 'Approved' in pg.inner_text('#issue-body'),'a future date only sets the date, the newsletter stays Approved on Current')
     pg.click('[data-publish]'); pg.fill('#pub-date','12 Dec 2026'); pg.click('[data-pubgo]'); check('Published: January 2027.' in pg.inner_text('#toast') and pg.locator('[data-publish]').count()==0,'publishing on today publishes')
@@ -350,7 +350,7 @@ with sync_playwright() as p:
     sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]')
     pg.click('[data-ntab=pub]'); pg.click('[data-nopen=dec-2026]'); check('Published 2 Dec 2026' in pg.inner_text('#issue-body'),'December shows as published in the archive')
     sign(pg,'Noor Haddad')
-    pg.click('nav [data-view=reports]'); pg.click('[data-rt=status]'); check('Approver answers' not in pg.inner_text('#r-body'),'an open newsletter has no approver answers'); pg.select_option('#r-issue','dec-2026'); check('Approver answers on published articles' in pg.inner_text('#r-body'),'a sent newsletter shows approver answers')
+    pg.click('nav [data-view=reports]'); pg.click('[data-rt=status]'); check('Approver answers' not in pg.inner_text('#r-body'),'an open newsletter has no approver answers'); pg.select_option('#r-issue','dec-2026'); check('Approver answers on accepted articles' in pg.inner_text('#r-body'),'a sent newsletter shows approver answers')
     pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('#reset')
     # ---- numbers in Open Sans ----
     pg.goto(url); sign(pg,'Noor Haddad'); pg.click('nav [data-view=reports]'); pg.wait_for_timeout(200)

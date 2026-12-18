@@ -42,11 +42,11 @@ Sample people: Aoife Bell (Contributor), Maren Holt (Editor), Jonas Pike (Approv
 
 Article statuses: New, In review, Changes requested, Accepted, Declined, Withdrawn. The editor also sees Approver changes and Approver to check. The contributor sees Received, Changes requested, Accepted, Declined, Withdrawn and Published. The approver sees To approve, Approver changes and Approved. Newsletter states: Planned, Open, Waiting for approval, Approved, Published.
 
-Each newsletter has dates in this order: **Articles by**, **Approve by**, **Publish**, and a page budget. The sample newsletters are December 2026 (published), January 2027 (Open) and February 2027 (Planned). The sample dates follow today's date, and names follow the publish month: when the next publish date is less than 13 days away, that newsletter is Approved and waiting to publish, and the one after it is Planned.
+Each newsletter has dates in this order: **Articles by**, **Approve by**, **Publish**, and a page budget. The sample newsletters are November 2026 and December 2026 (both published), January 2027 (Open) and February 2027 (Planned), so Past always shows a published newsletter. The sample dates follow today's date, and names follow the publish month: when the next publish date is less than 13 days away, that newsletter is Approved and waiting to publish, and the one after it is Planned.
 
 ## Screens and labels
 
-- **Send an article:** About you (Name, Email), Your article (Article title, Article text), Photos (Choose photos). Each photo has a caption, a credit and who is in it. Send my article.
+- **Send an article:** About you (Name, Email), Your article (Article title, Article text), Photos (Choose photos). Each photo has a caption, a credit and who is in it. A photo with an error shows a red pill and opens by itself. Send my article.
 - **My articles:** a summary line, then Current and Past lists. Each row opens to the article, its status and its buttons.
 - **Articles:** tabs Inbox and Declined. The Inbox has a search, a status filter and a Possible repeats filter, a summary, three tiles (New, In review, Approver changes) and the list. Declined lists declined articles, then those withdrawn by the contributor.
 - **Newsletters:** tabs Current, Upcoming and Past, with From year and To year on Upcoming and Past. A newsletter shows its dates, a Check line, **Preview newsletter**, its action button and Articles by category.

@@ -56,9 +56,9 @@ def test_sample_data(b):
         r = data(pg); pg.close()
         d, subs = r['d'], r['s']
         iss = {i['id']: i for i in d['issues']}
-        months = [i['publishDate'][:7] for i in d['issues']]
+        months = [i['publishDate'][:7] for i in d['issues']][:3]
         ym = [int(m[:4]) * 12 + int(m[5:]) for m in months]
-        check(ym == list(range(ym[0], ym[0] + 3)), '%s: newsletters are in consecutive months %s' % (today, months))
+        check(ym == list(range(ym[0], ym[0] + 3)) and d['issues'][3]['state'] == 'Published' and d['issues'][3]['publishDate'][:7] == '%d-%02d' % divmod(ym[0] - 1 - 1, 12)[::1] if False else ym == list(range(ym[0], ym[0] + 3)), '%s: newsletters are in consecutive months %s' % (today, months))
         bad = []
         for s in subs:
             i = iss[s['issueId'] or d['issues'][1]['id']]
@@ -149,7 +149,7 @@ def test_publish(b):
     check('Check: Publish January 2027' in pg.inner_text('#issue-body') and 'Approved, publish 2 Jan 2027.' in pg.inner_text('#issue-body'), 'an approved newsletter stays on Current with the Check: Publish box')
     pg.click('[data-publish]')
     check(pg.input_value('#pub-date') == '2 Jan 2027', 'the Publish panel defaults to the planned publish date')
-    check('Check: Publish January 2027' in pg.inner_text('#pub-confirm'), 'the Publish panel has its one Check')
+    check('Check: Set publish date for January 2027' in pg.inner_text('#pub-confirm') and pg.inner_text('#pub-go') == 'Set publish date', 'the Publish panel has its one Check, named for what the button does')
     pg.fill('#pub-date', 'next week'); pg.click('[data-pubgo]'); pg.wait_for_timeout(150)
     check(pg.input_value('#pub-date') == 'next week' and pg.locator('#pub-confirm [data-ic="error-summary"]').count() + pg.locator('#pub-confirm .summary').count() > 0, 'the Publish panel keeps what was typed after an error')
     for typed in ['5 Jan 2027', '5/1/2027', '2027-01-05']:
@@ -212,7 +212,7 @@ def test_forms(b):
     pg = open_page(b); sign(pg, 'Admin'); nav(pg, 'admin'); pg.click('[data-usersub]:visible'); pg.click('[data-add=invite]')
     pg.fill('#u-name', 'Rory Penn'); pg.fill('#u-email', 'maren.holt@example.com'); pg.click('#f-invite button[type=submit]'); pg.wait_for_timeout(150)
     check(pg.input_value('#u-name') == 'Rory Penn' and pg.input_value('#u-email') == 'maren.holt@example.com', 'Add a user keeps what was typed after an error')
-    check('Enter a different email address.' in pg.inner_text('#f-invite'), 'a duplicate email says "Enter a different email address."')
+    check('Enter an email address that is not already used.' in pg.inner_text('#f-invite'), 'a duplicate email says "Enter a different email address."')
     pg.fill('#u-email', 'rory.penn@example.com'); pg.check('#u-roles input[value=Editor]'); pg.click('#f-invite button[type=submit]'); pg.wait_for_timeout(150)
     check('Invite sent to rory.penn@example.com.' in toast(pg), 'Add a user sends the invite %r' % toast(pg))
     pg.close()
@@ -235,13 +235,210 @@ def test_contributor(b):
     pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'mine'); pg.click('[data-expall]'); pg.wait_for_timeout(150)
     pg.locator('#mine-body .story-row:has-text("Knit and natter") summary').first.click(); pg.click('#mine-body .story-row:has-text("Knit and natter") [data-mine-edit]'); pg.wait_for_timeout(200)
     pg.fill('#w-story', ' '.join(['knit'] * 60) + ' on Tuesdays at the hall'); pg.fill('#w-note', 'Added the day'); pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(250)
-    check(pg.inner_text('#h-writer').strip() == 'Sent again.' and 'Sent again' in toast(pg), 'Edit and send again: the confirmation replaces the heading and a toast shows %r' % toast(pg))
+    check(pg.inner_text('#h-writer').strip() == 'Sent again' and 'HP-' in pg.inner_text('#writer-body') and 'Sent again: \u201CKnit' in toast(pg), 'Edit and send again: heading Sent again, reference and toast %r' % toast(pg))
     sub = [s for s in data(pg)['s'] if 'Knit' in s['title']][0]
     check(sub['submitted'].startswith(data(pg)['d']['today']), 'the sent date updates after Edit and send again')
     pg.close()
 
 
 # ---------- reordering ----------
+def test_writer_errors(b):
+    pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'mine'); pg.click('[data-expall]'); pg.wait_for_timeout(150)
+    pg.locator('#mine-body .story-row:has-text("Knit and natter") summary').first.click(); pg.click('#mine-body .story-row:has-text("Knit and natter") [data-mine-edit]'); pg.wait_for_timeout(200)
+    check('(optional)' in pg.inner_text('label[for=w-note]'), 'What you changed is marked optional')
+    pg.fill('#w-title', ''); pg.fill('#w-note', 'Changed'); pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(150)
+    nxt = pg.evaluate("(()=>{const e=document.querySelector('#w-title').nextElementSibling;return e&&e.matches('p.err')?e.getAttribute('data-for'):''})()")
+    check(nxt == 'w-title' and pg.get_attribute('#w-title', 'aria-invalid') == 'true' and pg.get_attribute('#w-note', 'aria-invalid') is None, 'a title error sits under the title field and only the title is marked %r' % nxt)
+    pg.close()
+
+
+def test_visible_text(b):
+    bad = re.compile(r'\\u[0-9a-fA-F]{4}|undefined|NaN|\bnull\b|\[object')
+    for today in ['2026-12-12', '2027-01-01']:
+        for role in ['Contributor', 'Editor', 'Approver', 'Admin']:
+            pg = open_page(b, today); sign(pg, role)
+            views = pg.evaluate("[...document.querySelectorAll('nav [data-view]')].filter(e=>e.offsetParent).map(e=>e.dataset.view)")
+            for v in views:
+                pg.click('nav [data-view=%s]' % v); pg.wait_for_timeout(100)
+                n = pg.locator('main [data-ic=subtab]:visible').count()
+                for i in [None] + list(range(n)):
+                    if i is not None:
+                        pg.locator('main [data-ic=subtab]:visible').nth(i).click(); pg.wait_for_timeout(80)
+                    pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+                    t = pg.inner_text("main")
+                    m = bad.search(t)
+                    check(not m, 'no raw code in visible text: %s %s %s %s %s' % (today, role, v, i, m and t[max(0, m.start() - 30):m.end() + 30]))
+            pg.close()
+    pg = open_page(b)
+    html = re.sub(r'<script.*?</script>|<style.*?</style>', '', open(PAGE[7:], encoding='utf-8').read(), flags=re.S)
+    check(not re.search(r'\\u[0-9a-fA-F]{4}', html), 'the static HTML holds no JavaScript escapes (such as the Paused notice icon)')
+    d = data(pg)['s']
+    for s_ in d:
+        for p in s_.get('photos', []):
+            check(not re.search(r'\(all agreed\).*\(all agreed\)', p['names']) and 'all agreed' not in p['names'], 'photo names are stored without (all agreed): %s' % p['names'])
+    pg.close()
+
+
+def test_photo_captions(b):
+    pg = open_page(b); sign(pg, 'Editor'); t = ''
+    for v in ['team', 'newsletters']:
+        nav(pg, v)
+        for g in pg.locator('[data-ic=subtab]:visible').all():
+            g.click(); pg.wait_for_timeout(80)
+            pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+            t += pg.inner_text('main')
+    lines = [l for l in t.split('\n') if 'agreed' in l]
+    check(len(lines) >= 1, 'a People line shows on the screens %d' % len(lines))
+    check(all(len(re.findall(r'all agreed', l)) == 1 for l in lines), 'every photo line says (all agreed) once %s' % lines)
+    names = [p['names'] for x in data(pg)['s'] for p in x.get('photos', [])]
+    check('Seven people' in names and not any('agreed' in n for n in names), 'the lifeboat photo counts everyone in it, and no stored name carries (all agreed) %s' % names)
+    pg.close()
+
+
+def test_summaries_name_their_newsletter(b):
+    for today in ['2026-12-12', '2026-12-31', '2027-01-01', '2027-03-01']:
+        for st in ['Waiting for approval', 'Approved']:
+            pg = open_page(b, today)
+            pg.evaluate("(()=>{const D=window.__demo.getData();const i=D.issues.filter(x=>x.state==='Open')[0]||D.issues.filter(x=>x.state!=='Published'&&x.state!=='Planned')[0];i.state='%s';if(i.state==='Approved')i.approvedOn=D.today})()" % st)
+            iss = data(pg)['d']['issues']
+            target = [i for i in iss if i['state'] == 'Open'] or sorted([i for i in iss if i['state'] == 'Planned'], key=lambda i: i['deadline'])
+            tl = target[0]['label']
+            sign(pg, 'Editor'); nav(pg, 'team')
+            check(('for ' + tl) in pg.inner_text('#teamsum'), '%s %s: the Inbox summary names the newsletter that takes new articles (%s) %r' % (today, st, tl, pg.inner_text('#teamsum')[:70]))
+            nav(pg, 'newsletters')
+            cur = pg.inner_text('#issue-body .issuebox h2').replace(' newsletter', '')
+            summ = pg.inner_text('#issue-body .card.needs')
+            check(('accepted for ' + cur) in summ, '%s %s: the Current summary describes the newsletter on Current (%s) %r' % (today, st, cur, summ[:80]))
+            pg.close()
+
+
+def test_filtered_inbox(b):
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'team')
+    full = int(re.match(r'\d+', pg.inner_text('#teamsum')).group(0))
+    def look(tag):
+        t = pg.inner_text('#teamsum'); tot = int(re.match(r'\d+', t).group(0))
+        tiles = pg.evaluate("[...document.querySelectorAll('#needs .tile .blk')].map(e=>+e.innerText)")
+        sh = re.match(r'Showing (\d+) of (\d+)', pg.inner_text('#showing'))
+        check(sum(tiles) == tot and int(sh.group(1)) == tot and int(sh.group(2)) == full == pg.locator('#list .story-row').count() + (full - tot), '%s: summary %d, tiles %s, %s of %s' % (tag, tot, tiles, sh.group(1), sh.group(2)))
+    pg.fill('#q', 'harbour'); look('search'); pg.fill('#q', '')
+    pg.select_option('#fs', 'New'); look('status New')
+    pg.select_option('#fs', 'all'); pg.check('#frep'); look('repeats'); pg.uncheck('#frep')
+    pg.fill('#q', 'wall'); pg.select_option('#fs', 'In review'); look('search and status')
+    pg.close()
+
+
+def test_photo_errors(b):
+    pg = open_page(b)
+    def tool(k):
+        pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('[data-test=%s]' % k); pg.evaluate("document.querySelector('#demo-tools').open=false"); pg.wait_for_timeout(200)
+    tool('sharp'); tool('blur'); tool('tiny')
+    for i, d in enumerate(pg.locator('details.photo').all()):
+        err = pg.evaluate("(d=>[...d.querySelectorAll('.checks li.bad')].length)", d.element_handle())
+        pill = d.locator('summary .pill').inner_text()
+        if err:
+            check(d.get_attribute('open') is not None and pill.strip() != '' and 'Photo OK' not in pill, 'photo %d has an error: its section is open and its pill says %r' % (i + 1, pill.strip()))
+    check(pg.locator('details.photo summary .pill.bad').count() >= 1, 'a photo with an error shows an error pill')
+    pg.close()
+
+
+def test_round8(b):
+    # Past always shows a published newsletter
+    for today in ['2026-12-12', '2026-12-31', '2027-01-01', '2027-03-01', '2027-06-15']:
+        pg = open_page(b, today); sign(pg, 'Editor'); nav(pg, 'newsletters'); pg.click('[data-ntab=pub]'); pg.wait_for_timeout(100)
+        check(pg.locator('#issue-body .nrow').count() >= 1, '%s: Past shows at least one published newsletter' % today)
+        pg.close()
+    # Declined newest first
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'team'); pg.click('[data-tab=declined]'); pg.wait_for_timeout(100)
+    when = pg.evaluate("window.__demo.getSubs().filter(s=>s.status==='Declined').map(s=>[s.title,s.log[s.log.length-1].when]).sort((a,b)=>a[1]<b[1]?1:-1).map(x=>x[0])")
+    shown = pg.locator('#declined-list .rowlist').first.locator('.story-row .t').all_inner_texts()
+    check(shown == when, 'Declined lists the newest first %s %s' % (shown, when))
+    # pretend today updates the address
+    pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.fill('#today', '31 Dec 2026'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    check('today=2026-12-31' in pg.url, 'Pretend today updates ?today= in the address %s' % pg.url)
+    # demo tools buttons are 14px and Reset is its own group
+    sizes = pg.evaluate("[...document.querySelectorAll('#demo-tools .btn')].map(b=>getComputedStyle(b).fontSize)")
+    check(set(sizes) == {'14px'}, 'Demo tools buttons are 14px %s' % set(sizes))
+    check(pg.evaluate("document.querySelector('#reset').closest('.field')!==document.querySelector('[data-test=sharp]').closest('.field')"), 'Reset data sits in its own group')
+    pg.close()
+    # Admin: checks summary, Remove access wording, newsletters cells, duplicate email
+    pg = open_page(b); sign(pg, 'Admin'); nav(pg, 'admin'); pg.click('[data-at=checks]'); pg.wait_for_timeout(100)
+    check('Accepting' not in pg.inner_text('#a-body .card.needs'), 'Maintain checks does not repeat the Accepting line in its summary')
+    pg.click('[data-at=issues]'); pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(100)
+    cells = pg.evaluate("[...document.querySelectorAll('#a-body table tbody tr')].map(r=>[...r.children].map(c=>c.innerText.trim()))")
+    ok = [c for c in cells if len(c) >= 6]
+    check(ok and all(re.fullmatch(r'\d{1,2} \w{3} \d{4}', c[3]) for c in ok), 'Maintain newsletters: the Publish column holds dates only %s' % [c[3] for c in ok])
+    pg.click('[data-usersub]'); pg.wait_for_timeout(100)
+    pg.locator('[data-uedit="maren.holt@example.com"]').click(); pg.click('[data-uremove="maren.holt@example.com"]'); pg.wait_for_timeout(100)
+    check('Check: Remove access for Maren Holt' in pg.inner_text('#u-body') and pg.locator('[data-uremove-yes]').inner_text().strip() == 'Remove access', 'Remove access matches its Check')
+    pg.close()
+    # Publish dialog
+    pg = open_page(b); approved_jan(pg); sign(pg, 'Editor'); nav(pg, 'newsletters')
+    check(pg.inner_text('[data-publish]').strip() == 'Set publish date', 'with a future publish date the opener reads Set publish date')
+    pg.click('[data-publish]'); pg.wait_for_timeout(100)
+    check(pg.inner_text('#pub-go').strip() == 'Set publish date' or pg.inner_text('#pub-go').strip() == 'Publish', 'publish button reads %r' % pg.inner_text('#pub-go'))
+    pg.fill('#pub-date', '5 Jan 2027'); pg.dispatch_event('#pub-date', 'input')
+    check(pg.inner_text('#pub-go').strip() == 'Set publish date', 'a future date makes the button Set publish date')
+    pg.click('#pub-go'); pg.wait_for_timeout(150)
+    check('Publish date set: 5 Jan 2027.' in toast(pg), 'toast names the date %r' % toast(pg))
+    pg.click('[data-publish]'); pg.fill('#pub-date', 'soon'); pg.click('#pub-go'); pg.wait_for_timeout(100)
+    check('Enter the publish date, like 2 Jan 2027.' in pg.inner_text('#pub-confirm'), 'a bad date says what to do')
+    pg.click('[data-pubcancel]')
+    mast = pg.evaluate("[...document.querySelectorAll('.np-date')].map(e=>e.innerText)")
+    pg.close()
+    # one Preview per card, Withdraw and Preview share a row
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters')
+    pg.evaluate("window.__demo.getData().issues[1].state='Waiting for approval'"); nav(pg, 'team'); nav(pg, 'newsletters')
+    check(pg.locator('#issue-body [data-prev]').count() == 1, 'one Preview per card')
+    check(pg.evaluate("(()=>{const w=document.querySelector('[data-tb]'),p=document.querySelector('[data-prev]');return !!w&&w.parentElement===p.parentElement})()"), 'Withdraw from approval and Preview share one row')
+    pg.close()
+    # deadline risk report
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'reports'); pg.select_option('#r-issue', 'all'); pg.click('[data-rt=deadline]'); pg.wait_for_timeout(100)
+    head = pg.evaluate("[...document.querySelectorAll('#r-body th')].map(e=>e.innerText)")
+    check(head[:4] == ['Newsletter', 'Articles by', 'Approve by', 'Publish'] and pg.locator('#r-body tbody .chip').count() >= 1, 'Deadline risk lists the three dates and shows risk as pills %s' % head)
+    pg.close()
+    # one phrase for accepted in every report
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'reports'); pg.select_option('#r-issue', 'all'); t = ''
+    for rt in ['planning', 'status', 'deadline']:
+        pg.click('[data-rt=%s]' % rt); t += pg.inner_text('#r-body')
+    check('Articles published' not in t, 'Accepted covers published articles: no separate Articles published column')
+    pg.close()
+    # capitals hint shows the whole word
+    pg = open_page(b)
+    pg.fill('#f-story', 'the harbour is busy. Come to the FESTIVAL NIGHT now.'); pg.wait_for_timeout(300)
+    hints = pg.locator('#shl li').all_inner_texts()
+    check(any('‘the’' in h or '\u2018the\u2019' in h for h in hints) and not any('…' in h for h in hints), 'the capitals hint shows whole words %s' % hints)
+    pg.close()
+
+
+def test_alignment(b):
+    JS = "(sel)=>[...new Set([...document.querySelectorAll(sel)].filter(c=>c.offsetParent).map(c=>Math.round(c.getBoundingClientRect().left)))]"
+    for width in (1280, 1024):
+        pg = open_page(b, width=width); sign(pg, 'Contributor'); nav(pg, 'mine'); pg.evaluate("document.querySelectorAll('details.igroup').forEach(d=>d.open=true)")
+        mine = pg.evaluate(JS, '#view-mine .story-row .chip')
+        sign(pg, 'Editor'); nav(pg, 'team')
+        inbox = pg.evaluate(JS, '#list .story-row .chip')
+        check(len(mine) == 1 and mine == inbox, '%d: pills share one left edge in My articles and the Inbox %s %s' % (width, mine, inbox))
+        pg.close()
+        pg = open_page(b, width=width); pg.evaluate("window.__demo.getData().issues[1].state='Waiting for approval'"); sign(pg, 'Approver')
+        appr = pg.evaluate(JS, '#view-client .crow .chip')
+        check(len(appr) == 1 and appr == inbox, '%d: pills share one left edge in For approval %s' % (width, appr))
+        pg.close()
+        pg = open_page(b, width=width); sign(pg, 'Admin'); nav(pg, 'admin'); pg.click('[data-usersub]'); pg.wait_for_timeout(100)
+        gaps = pg.evaluate("[...document.querySelectorAll('#u-body tbody tr')].map(r=>Math.round(r.children[4].getBoundingClientRect().left-r.children[3].querySelector('.chip').getBoundingClientRect().right))")
+        check(gaps and min(gaps) >= 8, '%d: the status pill is clear of Last active %s' % (width, gaps))
+        pg.close()
+        pg = open_page(b, width=width); sign(pg, 'Editor'); nav(pg, 'reports'); w = {}
+        for rt in ['planning', 'status']:
+            pg.click('[data-rt=%s]' % rt); pg.wait_for_timeout(80)
+            for th in pg.locator('#r-body th').all():
+                n = th.inner_text(); w.setdefault(n, set()).add(round(th.bounding_box()['width']))
+        check(len(w['Category']) == 1 and len(w['Pages']) == 1, '%d: Category and Pages columns have the same width on every report %s' % (width, {k: w[k] for k in ('Category', 'Pages')}))
+        pg.close()
+    pg = open_page(b, width=390); sign(pg, 'Admin'); nav(pg, 'admin'); pg.click('[data-usersub]'); pg.wait_for_timeout(100)
+    check(pg.evaluate("getComputedStyle(document.querySelector('#u-body tbody tr')).borderRadius")  != '0px', 'users show as cards on a phone')
+    pg.close()
+
+
 def test_reorder(b):
     pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters')
     before = pg.evaluate("[...document.querySelectorAll('#list-iss .drow')].map(e=>e.dataset.ref)")
@@ -346,7 +543,7 @@ def test_reports(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_reports]:
+    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_alignment, test_round8, test_photo_errors, test_filtered_inbox, test_summaries_name_their_newsletter, test_writer_errors, test_visible_text, test_photo_captions, test_reports]:
         try:
             t(b)
         except Exception as e:

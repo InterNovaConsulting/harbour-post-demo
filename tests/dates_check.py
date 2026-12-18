@@ -18,8 +18,9 @@ with sync_playwright() as p:
         if iss:
             ok=all(i['name']==MN[int(i['publishDate'][5:7])-1]+' '+i['publishDate'][:4]+' newsletter' for i in iss)
             check(ok and len({i['name'] for i in iss})==len(iss),today+': every newsletter name matches its publish date %s'%[(i['name'],i['publishDate']) for i in iss])
-            ms=[int(i['publishDate'][:4])*12+int(i['publishDate'][5:7]) for i in iss]
+            iss3=iss[:3]; ms=[int(i['publishDate'][:4])*12+int(i['publishDate'][5:7]) for i in iss3]
             check(all(ms[k+1]-ms[k]==1 for k in range(len(ms)-1)),today+': newsletters are in consecutive months, no gaps or repeats %s'%ms)
+            check(iss[3]['state']=='Published' and iss[3]['publishDate']<iss[0]['publishDate'],today+': an older published newsletter keeps Past from being empty')
             check((iss[0]['state']=='Published' and iss[0]['publishedOn']<=today) or (iss[0]['state']=='Approved' and iss[0]['publishDate']>today),today+': the first newsletter is published by today, or approved and waiting to publish')
             check(all(i['deadline']<=i['approvalDue']<=i['publishDate'] for i in iss),today+': deadline, approval and publish dates stay in order')
             ps=pg.evaluate("window.__demo.getData().today")
