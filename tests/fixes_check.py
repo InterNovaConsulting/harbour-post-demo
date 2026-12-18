@@ -23,7 +23,7 @@ with sync_playwright() as p:
         check(pg.inner_text('#u-body').count('Problem')==0 and 'Select at least one role.' in pg.inner_text('#u-body'),name+': invite errors, including no role ticked')
         # 6. invite with two roles
         pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.check('input[name=irole][value="Editor"]'); pg.check('input[name=irole][value="Admin"]'); pg.click('#f-invite button[type=submit]'); pg.wait_for_timeout(150)
-        sent='Invitation sent' in pg.inner_text('#toast'); pg.click('[data-uedit="tess.orr@example.com"]'); check(pg.locator('[data-urole="tess.orr@example.com"]:checked').count()==2 and sent,name+': invite with two ticked roles gives a person with both')
+        sent='Invite sent to' in pg.inner_text('#toast'); pg.click('[data-uedit="tess.orr@example.com"]'); check(pg.locator('[data-urole="tess.orr@example.com"]:checked').count()==2 and sent,name+': invite with two ticked roles gives a person with both')
         pg.click('[data-add=invite]'); check(pg.locator('#f-invite select').count()==0 and pg.locator('#f-invite input[name=irole]').count()==3,name+': invite form has role checkboxes, no dropdown')
         # 5. stage pill agrees with the risk sentence
         sign(pg,MAREN); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]')

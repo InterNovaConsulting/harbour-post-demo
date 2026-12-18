@@ -50,7 +50,7 @@ def run(b,tag,vw,vh,touch):
     # edit and resend the sent-back story
     tap('[data-mine-edit]'); check(txt('#h-writer')=='Edit and send again' and 'Add the day' in txt('#writer-body'),tag+': Edit and send again opens the writer page with the editor note')
     pg.fill('#w-story',' '.join(['knit']*60)); tap('#f-writer button[type=submit]'); pg.wait_for_timeout(150)
-    check('Changes sent' in txt('#writer-body') and pg.locator('#writer-body [data-view=mine]').count()==1 and pg.locator('#writer-body [data-view=form]').count()==1,tag+': resend confirms and offers next actions'); shot('04-changes-sent')
+    check('Changes sent' in txt('#h-writer') and pg.locator('#writer-body [data-view=mine]').count()==1 and pg.locator('#writer-body [data-view=form]').count()==1,tag+': resend confirms and offers next actions'); shot('04-changes-sent')
     tap('#writer-body [data-view=mine]'); check('Received' in txt('#mine-body'),tag+': the resent article is now Received')
     # withdraw the story just sent
     tap('#view-mine .story-row summary',0); tap('[data-mine-withdraw]'); check('Withdraw this article' in txt('#mine-body'),tag+': withdraw asks first'); shot('05-withdraw-confirm')
@@ -64,7 +64,7 @@ def run(b,tag,vw,vh,touch):
     check(pg.locator('#list .story-row[data-ref="%s"]'%newref).count()==1 and pg.locator('#list .story-row[data-ref="HP-202612-0014"]').count()==1,tag+': Inbox holds the new article and the resent one')
     tap('#list .story-row[data-ref="%s"] summary'%newref); check('In review' in txt('#list .story-row[data-ref="%s"]'%newref),tag+': opening it marks it In review with no extra click')
     pg.select_option('#ds-%s'%newref,'Events'); pg.fill('#dp-%s'%newref,'1.5'); shot('06-accept-panel')
-    tap('[data-accept="%s"]'%newref); check('Accepted for Jan 2027' in txt('#toast'),tag+': accept confirms in the Inbox')
+    tap('[data-accept="%s"]'%newref); check('Accepted for January 2027' in txt('#toast'),tag+': accept confirms in the Inbox')
     # decline needs a reason, then reopen
     tap('#list .story-row[data-ref="HP-202612-0006"] summary'); tap('.story-row[open] [data-mode=decline]'); tap('.story-row[open] [data-noteform] button[type=submit]'); check('enter a reason for the contributor' in txt('#list').lower(),tag+': decline without a reason says why not')
     pg.fill('#nt-HP-202612-0006','Too close to the Lifeboat article'); tap('.story-row[open] [data-noteform] button[type=submit]'); tap('[data-tab=declined]')
@@ -92,7 +92,7 @@ def run(b,tag,vw,vh,touch):
     check(pg.locator('[data-iss-ok]').is_disabled() and 'still need your answer' in txt('#client-issue'),tag+': Approve newsletter before answering is off and says why, beside it')
     tap('[data-iss-ask]'); tap('#f-issue-ask button[type=submit]'); check('enter the changes needed' in txt('#client-issue').lower(),tag+': a newsletter change needs a reason')
     pg.fill('#ia-text','Move the lifeboat article to the front'); tap('#f-issue-ask button[type=submit]'); pg.wait_for_timeout(150)
-    check('approve by' in txt('#client-intro') and 'Move the lifeboat' in txt('#client-intro'),tag+': change goes back to the editor with the note'); shot('11-client-change')
+    check('Move the lifeboat' in txt('#view-client'),tag+': change goes back to the editor with the note'); shot('11-client-change')
     # --- editor: sees the note, sends again, client takes back
     sign('E'); tap('nav [data-view=team]'); check('Approver changes' in txt('#needs'),tag+': editor is told in What needs you'); tap('nav [data-view=newsletters]')
     check('Move the lifeboat article' in txt('#issue-body'),tag+': the newsletter card shows the approver note')

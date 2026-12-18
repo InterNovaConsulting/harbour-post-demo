@@ -641,8 +641,8 @@
   var ROLE_TABLE = [
     { role: 'Contributor', signIn: 'Own account', sees: 'Send an article, and My articles', does: 'Sends articles and follows them.' },
     { role: 'Editor', signIn: 'Google sign-in', sees: 'Articles (Inbox, Declined), Newsletters, Reports', does: 'Decides on articles and plans each newsletter.' },
-    { role: 'Approver', signIn: 'Google sign-in', sees: 'Newsletter to approve, Published newsletters', does: 'Approves each newsletter before it goes out.' },
-    { role: 'Admin', signIn: 'Google sign-in', sees: 'Maintain users, Admin (Maintain newsletters, categories and checks)', does: 'Sets up newsletters, checks and users.' }
+    { role: 'Approver', signIn: 'Google sign-in', sees: 'For approval', does: 'Approves each newsletter before it goes out.' },
+    { role: 'Admin', signIn: 'Google sign-in', sees: 'Admin (Maintain newsletters, Maintain categories, Maintain checks, Maintain users)', does: 'Sets up newsletters, checks and users.' }
   ];
 
   /* ---------- users and access ---------- */
@@ -870,6 +870,12 @@
     sub.status = 'New'; sub.declineReason = ''; sub.reviewer = null;
     logIt(sub, who, whenIso, 'Declined', 'New', 'Reopened by the editor. It is back in the Inbox'); return { ok: true };
   }
+  // The writer sends a withdrawn article again. It goes back to the Inbox as New.
+  function sendAgain(sub, who, whenIso) {
+    if (sub.status !== 'Withdrawn') return { ok: false, message: 'Only a withdrawn article can be sent again.', fix: '' };
+    sub.status = 'New'; sub.reviewer = null; sub.writerNote = '';
+    logIt(sub, who, whenIso, 'Withdrawn', 'New', 'Sent again by the contributor'); return { ok: true };
+  }
   // The writer can take a story back until it is accepted.
   function canWithdraw(sub) { return sub.status === 'New' || sub.status === 'In review' || sub.status === 'Changes requested'; }
   function withdrawStory(sub, who, whenIso) {
@@ -1041,10 +1047,10 @@
     else if ((existing || []).some(function (x) { return x.name.toLowerCase() === clean(i.name).toLowerCase(); })) errs.push({ field: 'name', message: 'There is already a newsletter with this name.', fix: 'This name is already used by another newsletter.' });
     if (!validIsoDate(i.deadline)) errs.push({ field: 'deadline', message: 'The deadline is not a valid date.', fix: i.deadline ? 'Enter a valid articles by date.' : 'Enter the articles by date.' });
     else if (i.deadline < todayIso) errs.push({ field: 'deadline', message: 'The deadline is in the past.', fix: 'The articles by date must not be in the past.' });
-    if (!validIsoDate(i.approvalDue)) errs.push({ field: 'approvalDue', message: 'The approver approval date is not a valid date.', fix: i.approvalDue ? 'Enter a valid approval date.' : 'Enter the approval date.' });
-    else if (validIsoDate(i.deadline) && i.approvalDue < i.deadline) errs.push({ field: 'approvalDue', message: 'The approver approval date is before the article deadline.', fix: 'The approval date must not be before the articles by date.' });
+    if (!validIsoDate(i.approvalDue)) errs.push({ field: 'approvalDue', message: 'The approve by date is not a valid date.', fix: i.approvalDue ? 'Enter a valid approve by date.' : 'Enter the approve by date.' });
+    else if (validIsoDate(i.deadline) && i.approvalDue < i.deadline) errs.push({ field: 'approvalDue', message: 'The approve by date is before the articles by date.', fix: 'The approve by date must not be before the articles by date.' });
     if (!validIsoDate(i.publishDate)) errs.push({ field: 'publishDate', message: 'The publish date is not a valid date.', fix: i.publishDate ? 'Enter a valid publish date.' : 'Enter the publish date.' });
-    else if (validIsoDate(i.approvalDue) && i.publishDate < i.approvalDue) errs.push({ field: 'publishDate', message: 'The publish date is before the approver approval date.', fix: 'The publish date must not be before the approval date.' });
+    else if (validIsoDate(i.approvalDue) && i.publishDate < i.approvalDue) errs.push({ field: 'publishDate', message: 'The publish date is before the approve by date.', fix: 'The publish date must not be before the approve by date.' });
     var p = Number(i.pages);
     if (!(p >= 1 && p <= 100) || Math.floor(p) !== p) errs.push({ field: 'pages', message: 'The page count is not a whole number from 1 to 100.', fix: 'Enter pages as a whole number from 1 to 100.' });
     return errs;
@@ -1104,7 +1110,7 @@
   function safeFolderName(s) { return clean(s).replace(/[\\\/:*?"<>|]/g, '-').slice(0, 80); }
 
   return {
-    STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, issueBlockers: issueBlockers, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, statusLabelFull: statusLabelFull, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    STATUSES: STATUSES, fmtPages: fmtPages, pagesText: pagesText, issueLine: issueLine, inboxCounts: inboxCounts, RISK_RULE: RISK_RULE, issueBlockers: issueBlockers, approvalCheck: approvalCheck, updateIssue: updateIssue, countRole: countRole, ISSUE_STATES: ISSUE_STATES, inbox: inbox, issueHeadline: issueHeadline, dayMonth: dayMonth, openForReview: openForReview, acceptStory: acceptStory, askChanges: askChanges, declineStory: declineStory, resendStory: resendStory, moveStory: moveStory, reopenStory: reopenStory, withdrawStory: withdrawStory, sendAgain: sendAgain, canWithdraw: canWithdraw, pullFromIssue: pullFromIssue, writerStatus: writerStatus, storiesOf: storiesOf, openNextIssue: openNextIssue, statusLabel: statusLabel, statusLabelFull: statusLabelFull, issueEditable: issueEditable, orderStories: orderStories, moveInOrder: moveInOrder, placeStory: placeStory, ordinal: ordinal, sendIssueForApproval: sendIssueForApproval, takeBackFromClient: takeBackFromClient, answerIssue: answerIssue, publishIssue: publishIssue, issueStateLabel: issueStateLabel, issueStage: issueStage, inIssue: inIssue, STRICTNESS: STRICTNESS, DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     mergeSettings: mergeSettings, fixFor: fixFor, FIX_MAX: FIX_MAX, scanStyle: scanStyle, styleReport: styleReport, autoFix: autoFix, titleStyleHint: titleStyleHint, textProblem: textProblem, titleHint: titleHint, nameMismatches: nameMismatches, nameHintText: nameHintText, diffWords: diffWords, editLock: editLock, editStory: editStory, TITLE_MAX: TITLE_MAX, clean: clean, countWords: countWords,
     toGrey: toGrey, laplacianVariance: laplacianVariance, sharpnessScore: sharpnessScore,
     blurThreshold: blurThreshold, isBlurry: isBlurry, sharpnessWord: sharpnessWord, analysisSize: analysisSize,

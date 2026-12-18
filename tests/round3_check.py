@@ -94,7 +94,7 @@ with sync_playwright() as p:
         check('Enter what you changed.' in pg.inner_text('#f-writer .summary'),'%s: nothing changed gives Enter what you changed.'%name)
         pg.click('#f-writer .summary a'); check(pg.evaluate("document.activeElement.id")=='w-note','%s: the error links to What you changed'%name)
         pg.fill('#w-note','Added the day'); pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(100)
-        check('Changes sent.' in pg.inner_text('#writer-body'),'%s: sending names what happened only'%name)
+        check('Changes sent.' in pg.inner_text('#h-writer'),'%s: sending names what happened only'%name)
         check(not errs,'%s: no page errors %s'%(name,errs))
         pg.close()
 
