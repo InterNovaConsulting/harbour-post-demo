@@ -421,3 +421,12 @@ Rule: everyday UK newsletter words. Where a standard editorial term exists we us
 - Sample data moves with the real date: the Pretend field starts at today and the seeded dates shift by the same number of days. Tests pin the date with `?today=2026-12-12`.
 - Editor tiles are the three statuses only; the page line (articles accepted, pages planned, pages to fill) is on the Newsletters tab.
 - Newsletter names, months and years follow the shifted dates (name = month of the publish date; month and date words in sample articles shift too). Test: `tests/dates_check.py` opens the page with ?today= 2026-12-12, 2027-03-10 and 2028-08-31. Dates shift by whole calendar months (day of month kept, clamped) plus the day offset, and publish dates move by months only, so newsletters are always in consecutive months.
+
+## Approver and Maintain users (QA round 2)
+
+- Approver: one "Request changes" per article, inside the opened article, and "Request changes to the newsletter" once at the bottom. Both forms send with a button named "Request changes". Download PDF appears after approval. "N articles still need your answer." is a Check item and opens the first unanswered article.
+- Approver changes (an approved article the approver then asked to change) are the editor's turn and have their own pill, tile and summary item. "Changes requested" means waiting for the writer. "Send back to approver" and the writer's "Send my changes" need an edit or a note ("Enter what you changed.").
+- Maintain users: every row has one Edit button. The opened row holds Name, Email and Roles (own row: no roles, no Remove; removed user: Restore access). Remove access is inside the opened row.
+- Maintain newsletters and Maintain categories: Edit opens every field (newsletters include the name); Remove for a category is inside the opened row; newsletter sections start collapsed.
+- Admin forms use the standard error summary: "Action needed: N things to fix", each line links to its field.
+- Sample content is season-neutral (no Christmas or holidays) so it stays correct when dates shift; newsletter ids follow the shifted month.

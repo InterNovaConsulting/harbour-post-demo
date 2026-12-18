@@ -34,7 +34,7 @@ def msg(pg): return pg.inner_text('#toast')
 with sync_playwright() as p:
     b=p.chromium.launch()
     pg=b.new_page(viewport={'width':1280,'height':2200}); open_board(pg)
-    check(pg.locator('.drow .grip').count()==4 and 'Drag an article by its grip' in pg.inner_text('#issue-body'),'every article row has a grip and a hint explains it')
+    check(pg.locator('.drow .grip').count()==4 and pg.locator('.drow .grip[aria-label*="Drag"]').count()==4,'every article row has a grip with a drag label')
     check(pg.locator('#view-team .storyform .pos,#view-team .storyform [data-up]').count()==0,'Article details has no position or arrows')
     start=board(pg); check([r for _,r in start]==['0012','0001','0004','0013'],'start order %s'%start)
     # drag across sections: Lifeboat (Events) to above the library (Community news)

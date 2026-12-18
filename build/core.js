@@ -170,9 +170,9 @@
   /* ---------- email ---------- */
   function checkEmail(e) {
     var v = clean(e);
-    if (!v) return { ok: false, message: 'Enter your email address.', fix: 'Enter your email address, for example name@example.com.' };
+    if (!v) return { ok: false, message: 'Enter your email address.', fix: 'Enter your email address.' };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(v) || /\.\./.test(v)) {
-      return { ok: false, message: 'This email address does not look right.', fix: 'Enter a valid email address, for example name@example.com.' };
+      return { ok: false, message: 'This email address does not look right.', fix: 'Enter a valid email address.' };
     }
     return { ok: true };
   }
@@ -192,11 +192,11 @@
     else if (typeof photo.sharpness === 'number' && isBlurry(photo.sharpness, s)) {
       add('blur', 'error', 'This photo is too blurry to print. Choose a sharper one.', 'Choose a sharper copy of the photo, because this one is too blurry to print.');
     }
-    if (!clean(photo.caption)) add('caption', 'error', 'This photo has no caption.', 'Add a caption to the photo, for example "Volunteers painting the pier railings, May".');
-    if (!clean(photo.credit)) add('credit', 'error', 'This photo has no photo credit.', 'Add the name of the person who took the photo as its credit.');
+    if (!clean(photo.caption)) add('caption', 'error', 'This photo has no caption.', 'Add a caption.');
+    if (!clean(photo.credit)) add('credit', 'error', 'This photo has no photo credit.', 'Add a photo credit.');
     // Who is in the photo is a required answer. Saying "everyone agreed" is the consent. Nothing is stored without it.
-    if (photo.people !== 'none' && photo.people !== 'agreed') add('people', 'error', 'This photo does not say who is in it.', 'Say who is in the photo: choose "No people in this photo" or "Everyone in it has agreed to be in the newsletter".');
-    else if (photo.people === 'agreed' && !hasPeople(photo.names)) add('names', 'error', 'No names for the people in this photo.', 'Type the names of everyone you can see in the photo.');
+    if (photo.people !== 'none' && photo.people !== 'agreed') add('people', 'error', 'This photo does not say who is in it.', 'Select who is in the photo.');
+    else if (photo.people === 'agreed' && !hasPeople(photo.names)) add('names', 'error', 'No names for the people in this photo.', 'Enter the names of the people in the photo.');
     return issues;
   }
 
@@ -681,11 +681,27 @@
   function changeRole(users, email, roles, actorEmail) {
     var u = findUser(users, email), list = rolesOf(roles);
     if (!u || u.status === 'Removed') return { ok: false, message: 'No such user.', fix: '' };
-    if (!list.length) return { ok: false, message: 'Pick at least one role.', fix: 'No role is ticked, so tick Editor, Approver or Admin.' };
+    if (!list.length) return { ok: false, message: 'Pick at least one role.', fix: 'Select at least one role.' };
     if (list.some(function (r) { return ROLES.indexOf(r) < 0 || r === 'Contributor'; })) return { ok: false, message: 'Pick a role.', fix: 'Choose Editor, Approver or Admin.' };
     if (clean(actorEmail).toLowerCase() === clean(email).toLowerCase()) return { ok: false, message: 'You cannot change your own role.', fix: 'Ask another admin to change your role.' };
     var last = lastOfRole(users, u, list); if (last) return last;
     u.role = joinRoles(list); return { ok: true };
+  }
+  // Edit name, email and roles together. Your own row can change name and email, not roles.
+  function updateUser(users, email, ch, actorEmail) {
+    var u = findUser(users, email);
+    if (!u) return { ok: false, errors: [{ field: 'name', message: 'No such user.', fix: 'No such user.' }] };
+    var self = clean(actorEmail).toLowerCase() === clean(email).toLowerCase(), rl = self ? rolesOf(u.role) : rolesOf(ch.roles);
+    var errs = validateMember({ name: ch.name, email: ch.email, role: rl }, users.filter(function (x) { return x !== u; }));
+    if (!self && rl.indexOf('Contributor') >= 0) errs.push({ field: 'role', message: 'Contributors do not sign in.', fix: 'Choose Editor, Approver or Admin.' });
+    if (errs.length) return { ok: false, errors: errs };
+    if (!self && u.status !== 'Removed') { var last = lastOfRole(users, u, rl); if (last) return { ok: false, errors: [{ field: 'role', message: last.message, fix: last.fix }] }; }
+    u.name = clean(ch.name); u.email = clean(ch.email); if (!self) u.role = joinRoles(rl);
+    return { ok: true };
+  }
+  function restoreUser(users, email) {
+    var u = findUser(users, email); if (!u || u.status !== 'Removed') return { ok: false, message: 'No such user.', fix: '' };
+    u.status = 'Invited'; return { ok: true };
   }
   function removeUser(users, email, actorEmail) {
     var u = findUser(users, email);
@@ -721,13 +737,15 @@
   // Stories in the inbox: not in any issue yet.
   // An accepted article the approver asked to change waits with the editor, who decides what happens next.
   function heldByEditor(s) { return !!s && s.status === 'Accepted' && !!s.clientAnswer && s.clientAnswer.answer === 'change'; }
-  function effStatus(s) { return heldByEditor(s) ? 'Changes requested' : s.status; }
+  function effStatus(s) { return heldByEditor(s) ? 'Approver changes' : s.status; }
   function inbox(subs) { return subs.filter(function (s) { return s.status === 'New' || s.status === 'In review' || s.status === 'Changes requested' || heldByEditor(s); }); }
   // The editor has copy-edited the article; it goes back to the approver as waiting.
-  function sendBackToApprover(sub, who, whenIso) {
+  function sendBackToApprover(sub, who, whenIso, note) {
     if (!heldByEditor(sub)) return { ok: false, message: 'This article is not waiting on changes.', fix: 'This article is not waiting on changes from the approver.' };
+    var edited = !!sub.editedOn && String(sub.editedOn).slice(0, 10) >= String(sub.clientAnswer.when).slice(0, 10), n = clean(note);
+    if (!edited && !n) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.' };
     sub.clientAnswer = null;
-    sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: 'Sent back to the approver after the requested change' }]);
+    sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: 'Sent back to the approver after the requested change' + (n ? ': ' + n : '') }]);
     return { ok: true };
   }
   function issueSummary(issue, subs) {
@@ -752,9 +770,9 @@
   function issueHeadline(issue, subs, todayIso) { return (issue.label || issue.short || issue.name) + ': ' + issueLine(issue, subs, todayIso); }
   // One place that counts the Inbox. Every tab, list and report takes its numbers from here.
   function inboxCounts(subs) {
-    var n = { 'New': 0, 'In review': 0, 'Changes requested': 0 };
+    var n = { 'New': 0, 'In review': 0, 'Changes requested': 0, 'Approver changes': 0 };
     inbox(subs).forEach(function (s) { n[effStatus(s)]++; });
-    return { total: n['New'] + n['In review'] + n['Changes requested'], newCount: n['New'], inReview: n['In review'], changes: n['Changes requested'], waiting: n['New'] + n['In review'],
+    return { total: n['New'] + n['In review'] + n['Changes requested'] + n['Approver changes'], approverChanges: n['Approver changes'], newCount: n['New'], inReview: n['In review'], changes: n['Changes requested'], waiting: n['New'] + n['In review'],
       declined: subs.filter(function (s) { return s.status === 'Declined'; }).length };
   }
   var RISK_RULE = 'On track: every page is filled. Watch: some pages are still to fill, or the accepted articles are over the space. At risk: fewer than 2 days are left, or the deadline has passed, and pages are still to fill.';
@@ -839,6 +857,7 @@
     var t = clean(edits && edits.title), st = String((edits && edits.story) || '').trim();
     if (!t) return { ok: false, message: 'The title is missing.', fix: 'Enter a title for the article.' };
     var lenErr = textProblem(t, st, edits && edits.settings); if (lenErr) return lenErr;
+    if (t === sub.title && st === String(sub.story || '').trim()) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.' };
     sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null;
     logIt(sub, sub.name, whenIso, 'Changes requested', 'New', 'Writer sent a new version'); return { ok: true };
   }
@@ -894,7 +913,7 @@
   }
   // The label in a status pill: plain words plus the issue.
   function statusLabel(sub, issues) {
-    if (heldByEditor(sub)) return 'Changes requested';
+    if (heldByEditor(sub)) return 'Approver changes';
     if (sub.status === 'In review') return 'In review';
     if (sub.status !== 'Accepted') return sub.status;
     var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
@@ -989,7 +1008,7 @@
     return { ok: true };
   }
   function publishIssue(issue, whenIso) {
-    if (!validIsoDate(String(whenIso).slice(0, 10))) return { ok: false, message: 'The publish date is not a valid date.', fix: 'The publish date is not a valid date: type it like 14 Dec 2026.' };
+    if (!validIsoDate(String(whenIso).slice(0, 10))) return { ok: false, message: 'The publish date is not a valid date.', fix: 'Enter the publish date as a date.' };
     if (issue.state !== 'Approved') return { ok: false, message: 'Only an approved newsletter can be published.', fix: 'Only an approved newsletter can be published: wait for the approver to approve it.' };
     issue.state = 'Published'; issue.publishedOn = whenIso.slice(0, 10); return { ok: true };
   }
@@ -1014,16 +1033,16 @@
   function validIsoDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d)) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d; }
   function validateIssue(i, existing, todayIso) {
     var errs = [];
-    if (!clean(i.name)) errs.push({ field: 'name', message: 'The newsletter needs a name.', fix: 'The newsletter needs a name: type one such as "March 2027 newsletter".' });
-    else if ((existing || []).some(function (x) { return x.name.toLowerCase() === clean(i.name).toLowerCase(); })) errs.push({ field: 'name', message: 'There is already a newsletter with this name.', fix: 'There is already a newsletter with this name: choose a different name.' });
-    if (!validIsoDate(i.deadline)) errs.push({ field: 'deadline', message: 'The deadline is not a valid date.', fix: 'The deadline is not a valid date: type it like 14 Dec 2026, for example 22/01/2027.' });
-    else if (i.deadline < todayIso) errs.push({ field: 'deadline', message: 'The deadline is in the past.', fix: 'The deadline is in the past: pick today or a later date.' });
-    if (!validIsoDate(i.approvalDue)) errs.push({ field: 'approvalDue', message: 'The approver approval date is not a valid date.', fix: 'The approval date is not a valid date: type it like 14 Dec 2026, for example 22/01/2027.' });
-    else if (validIsoDate(i.deadline) && i.approvalDue < i.deadline) errs.push({ field: 'approvalDue', message: 'The approver approval date is before the article deadline.', fix: 'The approval date is before the article deadline: pick the deadline or a later date.' });
-    if (!validIsoDate(i.publishDate)) errs.push({ field: 'publishDate', message: 'The publish date is not a valid date.', fix: 'The publish date is not a valid date: type it like 14 Dec 2026.' });
-    else if (validIsoDate(i.approvalDue) && i.publishDate < i.approvalDue) errs.push({ field: 'publishDate', message: 'The publish date is before the approver approval date.', fix: 'The publish date is before the approval date: pick the approval date or a later date.' });
+    if (!clean(i.name)) errs.push({ field: 'name', message: 'The newsletter needs a name.', fix: 'Enter a newsletter name.' });
+    else if ((existing || []).some(function (x) { return x.name.toLowerCase() === clean(i.name).toLowerCase(); })) errs.push({ field: 'name', message: 'There is already a newsletter with this name.', fix: 'This name is already used by another newsletter.' });
+    if (!validIsoDate(i.deadline)) errs.push({ field: 'deadline', message: 'The deadline is not a valid date.', fix: 'Enter the deadline as a date.' });
+    else if (i.deadline < todayIso) errs.push({ field: 'deadline', message: 'The deadline is in the past.', fix: 'The deadline cannot be in the past.' });
+    if (!validIsoDate(i.approvalDue)) errs.push({ field: 'approvalDue', message: 'The approver approval date is not a valid date.', fix: 'Enter the approval date as a date.' });
+    else if (validIsoDate(i.deadline) && i.approvalDue < i.deadline) errs.push({ field: 'approvalDue', message: 'The approver approval date is before the article deadline.', fix: 'The approval date cannot be before the deadline.' });
+    if (!validIsoDate(i.publishDate)) errs.push({ field: 'publishDate', message: 'The publish date is not a valid date.', fix: 'Enter the publish date as a date.' });
+    else if (validIsoDate(i.approvalDue) && i.publishDate < i.approvalDue) errs.push({ field: 'publishDate', message: 'The publish date is before the approver approval date.', fix: 'The publish date cannot be before the approval date.' });
     var p = Number(i.pages);
-    if (!(p >= 1 && p <= 100) || Math.floor(p) !== p) errs.push({ field: 'pages', message: 'The page count is not a whole number from 1 to 100.', fix: 'The page count is not a whole number from 1 to 100: type a whole number, for example 8.' });
+    if (!(p >= 1 && p <= 100) || Math.floor(p) !== p) errs.push({ field: 'pages', message: 'The page count is not a whole number from 1 to 100.', fix: 'Enter pages as a whole number from 1 to 100.' });
     return errs;
   }
   // Admin edits an issue that is still Planned or Open. Past dates are allowed only if they did not change.
@@ -1038,19 +1057,20 @@
   }
   function validateCategory(name, list) {
     var n = clean(name);
-    if (!n) return { ok: false, message: 'The category needs a name.', fix: 'The category needs a name: type one such as "Events".' };
-    if (n.length > 40) return { ok: false, message: 'The name is too long.', fix: 'The name is too long: keep it under 40 characters.' };
-    if ((list || []).some(function (x) { return x.toLowerCase() === n.toLowerCase(); })) return { ok: false, message: 'This category already exists.', fix: 'This category already exists: choose a different name.' };
+    if (!n) return { ok: false, message: 'The category needs a name.', fix: 'Enter a category name.' };
+    if (n.length > 40) return { ok: false, message: 'The name is too long.', fix: 'The name must be under 40 characters.' };
+    if ((list || []).some(function (x) { return x.toLowerCase() === n.toLowerCase(); })) return { ok: false, message: 'This category already exists.', fix: 'This category already exists.' };
     return { ok: true, name: n };
   }
   function validateMember(m, list) {
     var errs = [];
-    if (!clean(m.name)) errs.push({ field: 'name', message: 'The name is missing.', fix: 'The name is missing: type the full name.' });
+    if (!clean(m.name)) errs.push({ field: 'name', message: 'The name is missing.', fix: 'Enter a name.' });
     var e = checkEmail(m.email);
-    if (!e.ok) errs.push({ field: 'email', message: e.message, fix: e.fix });
-    else if ((list || []).some(function (x) { return x.email.toLowerCase() === clean(m.email).toLowerCase(); })) errs.push({ field: 'email', message: 'This email address is already a user.', fix: 'This email address is already a user: use a different address, or change the existing person.' });
+    if (!clean(m.email)) errs.push({ field: 'email', message: 'Enter an email address.', fix: 'Enter an email address.' });
+    else if (!e.ok) errs.push({ field: 'email', message: e.message, fix: e.fix });
+    else if ((list || []).some(function (x) { return x.email.toLowerCase() === clean(m.email).toLowerCase(); })) errs.push({ field: 'email', message: 'This email address is already a user.', fix: 'This email address already has an account.' });
     var rl = rolesOf(m.role);
-    if (!rl.length) errs.push({ field: 'role', message: 'Pick at least one role.', fix: 'No role is ticked, so tick Editor, Approver or Admin.' });
+    if (!rl.length) errs.push({ field: 'role', message: 'Pick at least one role.', fix: 'Select at least one role.' });
     else if (rl.some(function (r) { return ROLES.indexOf(r) < 0; })) errs.push({ field: 'role', message: 'Pick a role.', fix: 'Choose Editor, Approver or Admin.' });
     return errs;
   }
@@ -1087,7 +1107,7 @@
     checkFileType: checkFileType, checkSize: checkSize, parseNames: parseNames, nameReviewList: nameReviewList,
     checkEmail: checkEmail, checkPhoto: checkPhoto, checkForm: checkForm, photoFlags: photoFlags,
     similarity: similarity, repeatWhy: repeatWhy, markNotRepeat: markNotRepeat, findRepeats: findRepeats, changeStatus: changeStatus, filterSubs: filterSubs,
-    hasPeople: hasPeople, ROLES: ROLES, VIEW_ACCESS: VIEW_ACCESS, canAccess: canAccess, hasRole: hasRole, rolesOf: rolesOf, joinRoles: joinRoles, canChangeStatus: canChangeStatus, ROLE_TABLE: ROLE_TABLE, USER_STATUSES: USER_STATUSES, findUser: findUser, roleOf: roleOf, inviteUser: inviteUser, changeRole: changeRole, removeUser: removeUser, signIn: signIn,
+    hasPeople: hasPeople, ROLES: ROLES, VIEW_ACCESS: VIEW_ACCESS, canAccess: canAccess, hasRole: hasRole, rolesOf: rolesOf, joinRoles: joinRoles, canChangeStatus: canChangeStatus, ROLE_TABLE: ROLE_TABLE, USER_STATUSES: USER_STATUSES, findUser: findUser, roleOf: roleOf, inviteUser: inviteUser, changeRole: changeRole, removeUser: removeUser, updateUser: updateUser, restoreUser: restoreUser, signIn: signIn,
     WORDS_PER_PAGE: WORDS_PER_PAGE, quarterUp: quarterUp, estimatePages: estimatePages, statusCounts: statusCounts, issueSummary: issueSummary,
     daysBetween: daysBetween, deadlineRisk: deadlineRisk, contributorActivity: contributorActivity,
     validIsoDate: validIsoDate, validateIssue: validateIssue, validateCategory: validateCategory, validateMember: validateMember, CHECKS: CHECKS,

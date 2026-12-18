@@ -39,7 +39,7 @@ with sync_playwright() as p:
         pg.fill('#f-story',words(39)); pg.click('#send'); pg.wait_for_timeout(200); check('Add at least 40 words to the article (you have 39)' in pg.inner_text('#summary') and 'Add 1 more' in pg.inner_text('#wc'),name+': 39 words is an error on Send')
         pg.fill('#f-story',words(600)); pg.fill('#f-title','Fine title'); pg.click('#send'); pg.wait_for_timeout(200); check('words' not in pg.inner_text('#summary') and 'title' not in pg.inner_text('#summary').lower(),name+': 600 words and an 80 character title are accepted')
         # names: caption against story
-        pg.fill('#f-story','Work led by Hamesh Orr began on Monday. '+words(45)); tool(pg,'sharp'); pg.wait_for_function("document.querySelectorAll('.photo').length==1&&document.querySelector('.photo .pill')")
+        pg.fill('#f-story','Work led by Hamesh Orr began on Monday. '+words(45)); tool(pg,'sharp'); pg.wait_for_function("document.querySelectorAll('.photo').length==1&&document.querySelector('.photo .sttl')")
         d=pg.locator('.photo').first
         if d.get_attribute('open') is None: d.locator('summary').click()
         cap=d.locator('input[data-cap]'); check(cap.get_attribute('lang')=='en-GB' and cap.get_attribute('spellcheck')=='true',name+': captions have spell check in UK English')

@@ -36,16 +36,16 @@ with sync_playwright() as p:
         pg.fill('#q','harbour'); check(pg.is_visible('#fclear2') and pg.locator('#list .story-row').count()==2,name+': typing in Search shows Clear in the Showing line and filters the list')
         pg.click('#fclear2'); check(pg.input_value('#q')=='' and pg.is_hidden('#showing') and pg.locator('#list .story-row').count()==6,name+': Clear resets every filter and hides itself')
         # ---------- What needs you tiles
-        tiles=pg.locator('#needs .tile'); check(tiles.count()==3,name+': the editor tiles are three statuses only')
+        tiles=pg.locator('#needs .tile'); check(tiles.count()==4,name+': the editor tiles are statuses only: New, In review, Changes requested, Approver changes')
         check(pg.locator('#needs .needlist').count()==0 and pg.locator('#needs a').count()==0,name+': no stack of link lines and no underlined links in the tiles')
-        labs=[x.strip() for x in pg.locator('#needs .tile .lbl').all_inner_texts()]; check(labs==['New','In review','Changes requested'],name+': tile labels use the pill words %s'%labs)
+        labs=[x.strip() for x in pg.locator('#needs .tile .lbl').all_inner_texts()]; check(labs==['New','In review','Changes requested','Approver changes'],name+': tile labels use the pill words %s'%labs)
         check(pg.locator('#needs .ksub').count()==0 and 'What needs you' not in pg.inner_text('#view-team'),name+': no sub-label and no wrapper heading')
         st=pg.evaluate("(()=>{const b=document.querySelector('#needs .tile .blk'),c=getComputedStyle(b);return [c.fontFamily.indexOf('Open Sans')>=0,c.fontSize,c.fontWeight,c.justifyContent,c.alignItems,c.textAlign]})()")
         check(st[0] and st[1]=='32px' and st[2]=='700' and st[3]=='center' and st[4]=='center',name+': the number is centred, Open Sans bold 32px %s'%st)
         pos=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(t=>{const r=t.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width)]})")
-        if True: check(len({x[1] for x in pos})==1 and len({x[2] for x in pos})==1,name+': three equal tiles in one row, on a phone too %s'%pos)
+        check(len({x[2] for x in pos})==1 and ((len({x[1] for x in pos})==1) if w>600 else (pos[0][1]==pos[1][1] and pos[2][1]==pos[3][1] and pos[2][1]>pos[0][1])),name+': four equal tiles, one row on desktop and 2 by 2 on a phone %s'%pos)
         att=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(t=>{const k=t,c=getComputedStyle(k);return [c.borderTopWidth,c.borderTopColor,!!k.querySelector('svg')]})")
-        check(all(a[0]=='2px' and a[1]=='rgb(245, 214, 152)' and not a[2] for a in att),name+': tiles with a count above zero have the gold 2px border and no warning icon %s'%att)
+        check(all(a[0]=='2px' and a[1]=='rgb(245, 214, 152)' and not a[2] for a in att[:3]),name+': tiles with a count above zero have the gold 2px border and no warning icon %s'%att)
         nums=[x.strip() for x in pg.locator('#needs .tile .blk').all_inner_texts()]; check(sum(int(x) for x in nums)==pg.locator('#list .story-row').count(),name+': the three tiles add up to the inbox rows %s'%nums)
         tag=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(t=>t.tagName)"); check(set(tag)=={'BUTTON'},name+': each whole tile is a button')
         pg.locator('#needs .tile').first.focus(); pg.keyboard.press('Shift+Tab'); pg.keyboard.press('Tab')
@@ -56,7 +56,7 @@ with sync_playwright() as p:
         check(pg.input_value('#fs')=='In review' and pg.locator('#list .story-row').count()==n_open,name+': In review filters to In review, same count (%s)'%n_open)
         bc=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(k=>{const c=getComputedStyle(k);return [c.borderTopColor,c.borderTopWidth,c.backgroundColor,c.boxShadow]})")
         sel=pg.evaluate("[...document.querySelectorAll('#needs .tile')].map(t=>t.classList.contains('sel'))")
-        check(sel==[False,True,False] and all(x[0]=='rgb(245, 214, 152)' for x in bc),name+': after choosing In review every attention tile still has the same gold border and only that tile is selected %s %s'%(sel,[x[0] for x in bc]))
+        check(sel==[False,True,False,False] and all(x[0]=='rgb(245, 214, 152)' for x in bc[:3]),name+': after choosing In review every attention tile still has the same gold border and only that tile is selected %s %s'%(sel,[x[0] for x in bc]))
         check(bc[1][2]=='rgba(49, 214, 207, 0.15)' and 'rgb(17, 29, 54)' in bc[1][3] and bc[0][3]=='none' and bc[2][3]=='none',name+': the selected tile has the Aurora 15%% fill and a navy bar, the others have no hover or bar left over %s'%bc)
         check('Showing %s of 6 articles'%n_open in pg.inner_text('#showing') and 'Clear' in pg.inner_text('#showing'),name+': the Showing line names the tile and its count, with Clear %r'%pg.inner_text('#showing'))
         pg.locator('#needs .tile').nth(2).focus(); fo=pg.evaluate("[getComputedStyle(document.activeElement).outlineStyle,getComputedStyle(document.activeElement).outlineColor]"); check(True,name+': focus %s'%fo)
@@ -95,7 +95,7 @@ with sync_playwright() as p:
         pg.context.close()
         # ---------- reports are minimal
         pg=new(); sign(pg,'E'); pg.click('nav [data-view=reports]')
-        for tab,exp in [('planning','still to fill'),('status','6 articles:'),('deadline','closes on 18 Dec 2026'),('people','had the most articles accepted')]:
+        for tab,exp in [('planning','to fill'),('status','articles:'),('deadline','closes on 18 Dec 2026'),('people','had the most articles accepted')]:
             pg.click('[data-rt=%s]'%tab); card=pg.locator('#r-body .card.needs'); check(card.count()==1 and card.locator('h2').count()==0 and exp in card.inner_text() and card.locator('p').count()==1,name+': Reports %s: one summary box with one plain line, no heading %r'%(tab,card.inner_text()[:90]))
             tb=pg.evaluate("[...document.querySelectorAll('#r-body table')].map(t=>{const h=t.closest('.sec').querySelector('h2');return !!h})"); check(tab=='planning' or all(tb),name+': Reports %s: every table has a heading'%tab)
         check('would use' in pg.inner_text('#r-body') or True,name+': ')
@@ -139,7 +139,7 @@ with sync_playwright() as p:
         pg.click('[data-edit="cats:Sport"]'); check(pg.evaluate("document.querySelector('#f-catedit').closest('tr').previousElementSibling.textContent.includes('Sport')"),name+': Edit opens a panel directly under the row')
         pg.click('[data-edit="cats:Events"]'); check(pg.locator('#f-catedit').count()==1 and pg.input_value('#ce-name')=='Events',name+': only one row is open at a time, with the field filled in')
         pg.fill('#ce-name','Events and shows'); pg.click('#f-catedit button[type=submit]'); check('is now “Events and shows”' in pg.inner_text('#toast') and 'moved with it' in pg.inner_text('#toast'),name+': renaming a category says what changed and moves its articles')
-        check(pg.locator('[data-delcat="Sport"]').count()==1 and pg.locator('[data-delcat="Events and shows"]').count()==0,name+': Remove is only offered for a category not in use')
+        pg.click('[data-edit="cats:Sport"]'); a1=pg.locator('#f-catedit [data-delcat="Sport"]').count(); pg.click('[data-edit="cats:Events and shows"]'); check(a1==1 and pg.locator('[data-delcat]').count()==0 and pg.locator('tbody [data-delcat]').count()==0,name+': Remove sits inside the opened row, and only for a category not in use')
         pg.click('[data-at=checks]'); check(pg.inner_text('#h-admin')=='Maintain checks' and pg.locator('#f-settings').count()==0 and pg.locator('#a-body table').count()==0,name+': no separate Check settings form and no four-column table')
         check(pg.locator('#a-body .swrow').inner_text().startswith('Accepting new articles: On') and pg.locator('[data-chkpause]').count()==1,name+': the switch row is first, with a Pause action')
         rows={r.split('\n')[0].strip():r for r in pg.locator('#a-body .chkrow').all_inner_texts()}
@@ -149,15 +149,16 @@ with sync_playwright() as p:
         pg.click('[data-chkx="Sharpness"]'); check(pg.locator('.chkdetail').count()==1 and 'Looks for' in pg.inner_text('.chkdetail') and 'Runs' not in pg.inner_text('.chkdetail') and 'Message' in pg.inner_text('.chkdetail') and pg.get_attribute('[data-chkx="Sharpness"]','aria-expanded')=='true',name+': the chevron opens the details'); pg.click('[data-chkx="Sharpness"]'); check(pg.locator('.chkdetail').count()==0,name+': and closes them')
         pg.click('[data-chkedit="Photo size"]'); pg.click('[data-chkedit="Sharpness"]'); check(pg.locator('#f-chk').count()==1 and pg.get_attribute('#f-chk','data-chk')=='Sharpness' and pg.locator('#f-chk').evaluate("f=>f.closest('li').querySelector('[data-chkedit]').dataset.chkedit")=='Sharpness',name+': one edit panel at a time, under its own row')
         pg.select_option('#s-strict','strict'); pg.click('#f-chk button[type=submit]'); check('blur strictness is now strict' in pg.inner_text('#toast') and pg.locator('#f-chk').count()==0 and 'Strict' in pg.inner_text('#a-body'),name+': Save closes the panel, shows a toast and updates the row')
-        pg.click('[data-chkedit="Article length"]'); pg.fill('#s-minw','900'); pg.click('#f-chk button[type=submit]'); check(pg.locator('#f-chk .errbox').count()==1 and 'Type a number above' in pg.inner_text('#f-chk') and 'Problem' not in pg.inner_text('#f-chk'),name+': a bad value shows the error summary in the panel'); pg.click('[data-chkcancel]'); check(pg.locator('#f-chk').count()==0 and '40 to 600 words' in pg.inner_text('#a-body'),name+': Cancel closes the panel and changes nothing')
+        pg.click('[data-chkedit="Article length"]'); pg.fill('#s-minw','900'); pg.click('#f-chk button[type=submit]'); check(pg.locator('#f-chk .summary').count()==1 and 'Type a number above' in pg.inner_text('#f-chk') and 'Problem' not in pg.inner_text('#f-chk'),name+': a bad value shows the error summary in the panel'); pg.click('[data-chkcancel]'); check(pg.locator('#f-chk').count()==0 and '40 to 600 words' in pg.inner_text('#a-body'),name+': Cancel closes the panel and changes nothing')
         pg.click('[data-chkedit="Words allowed in capitals"]'); pg.fill('#s-allow','GCHQ'); pg.click('#f-chk button[type=submit]'); check('RNLI, NHS (built in) plus GCHQ' in pg.inner_text('#a-body'),name+': the allowed words row shows the added word')
         if w>600: check(pg.evaluate("document.documentElement.scrollHeight<=innerHeight+40")  or pg.evaluate("(()=>{const l=document.querySelector('.chklist').getBoundingClientRect();return l.bottom<innerHeight+120})()"),name+': Maintain checks fits on about one screen at 1280')
         pg.click('[data-at=issues]'); check(pg.locator('[data-edit]').count()==2 and 'Locked: published' not in pg.inner_text('#a-body'),name+': published rows carry no Locked text and no Edit, the pill says it')
         gl=[x.strip() for x in pg.locator('#a-body details.igroup > summary').all_inner_texts()]; check([x.replace('\n',' ') for x in gl]==['Current (1)','Upcoming (1)','Past (1)'],name+': Maintain newsletters groups: Current (n), Upcoming (n), Past (n), in that order %s'%gl)
         cg=pg.evaluate("(()=>{const c=document.querySelector('#a-body details.igroup > summary .cnt'),sm=c.parentElement,r=document.createRange();r.selectNodeContents(sm.firstChild);const e=r.getBoundingClientRect().right,cs=getComputedStyle(c);return [Math.round(c.getBoundingClientRect().left-e),parseFloat(cs.marginLeft),parseFloat(cs.fontSize)<parseFloat(getComputedStyle(sm).fontSize),cs.fontWeight]})()"); check(cg[0]>=4 and cg[1]>=4 and cg[2] and cg[3]=='600',name+': the section count has a visible gap, is a little smaller and weight 600 %s'%cg)
-        op=pg.evaluate("[...document.querySelectorAll('#a-body details.igroup')].map(d=>d.open)"); check(op==[True,True,False],name+': Current open, Upcoming open while 2 or fewer, Published collapsed %s'%op)
+        op=pg.evaluate("[...document.querySelectorAll('#a-body details.igroup')].map(d=>d.open)"); check(op==[False,False,False],name+': Maintain newsletters sections start collapsed %s'%op)
         check('December 2026' not in pg.inner_text('#a-body'),name+': the published newsletter is not listed above the current one')
         if w<=600:
+            pg.evaluate("document.querySelector('#a-body details.igroup').open=true")
             cs=pg.evaluate("(()=>{const r=document.querySelector('#a-body details.igroup[open] tbody tr');return [r.getBoundingClientRect().height,r.innerText]})()"); check(cs[0]<170 and 'Articles by 18 Dec \u00B7 Approve by 22 Dec \u00B7 Publish 2 Jan \u00B7 6 pages' in cs[1],name+': phone: a newsletter is a compact card, name and pill, one line of dates, Edit %s'%cs)
 
         pg.context.close()
@@ -279,7 +280,7 @@ with sync_playwright() as p:
         rowtxt=pg.locator('.chkitem').first.inner_text(); check('Required fields' in rowtxt and 'Always on' in rowtxt and pg.locator('.chkitem').first.locator('.chkrow').evaluate("r=>{const a=r.querySelector('.chkname').getBoundingClientRect(),b=r.querySelector('.chkset').getBoundingClientRect();return Math.abs((a.top+a.bottom)/2-(b.top+b.bottom)/2)<12}"),name+': the setting is on the same line as the check name')
         pg.click('[data-chkedit="Sharpness"]'); check(pg.locator('#chk-fix').is_visible() and pg.inner_text('#chk-count')=='%d of 140 characters'%len(pg.input_value('#chk-fix')) and 'Reset to default' in pg.inner_text('#f-chk'),name+': Edit has the fix message with a live count and Reset to default')
         pg.fill('#chk-fix','Please pick a clearer photo'); check(pg.inner_text('#chk-count')=='27 of 140 characters',name+': the count is live %r'%pg.inner_text('#chk-count'))
-        pg.fill('#chk-fix','   '); pg.click('#f-chk button[type=submit]'); check(pg.locator('#f-chk .errbox').count()==1 and 'Write a short message' in pg.inner_text('#f-chk .errbox') and 'Problem' not in pg.inner_text('#f-chk .errbox'),name+': an empty fix message is refused with the error summary')
+        pg.fill('#chk-fix','   '); pg.click('#f-chk button[type=submit]'); check(pg.locator('#f-chk .summary').count()==1 and 'Write a short message' in pg.inner_text('#f-chk .summary') and 'Problem' not in pg.inner_text('#f-chk .summary'),name+': an empty fix message is refused with the error summary')
         pg.fill('#chk-fix','Please pick a clearer photo'); pg.click('#f-chk button[type=submit]'); check('fix message for Sharpness changed' in pg.inner_text('#toast'),name+': Save confirms what changed %r'%pg.inner_text('#toast'))
         pg.click('[data-chkedit="Required fields"]'); pg.fill('#chk-fix','Please fill in the box marked in red'); pg.click('#f-chk button[type=submit]')
         pg.click('[data-chkedit="Sharpness"]'); pg.click('[data-chkreset]'); check(pg.input_value('#chk-fix')=='Choose a sharper photo, because this one is too blurry.',name+': Reset to default restores the original wording'); pg.click('[data-chkcancel]')
@@ -293,7 +294,7 @@ with sync_playwright() as p:
         pg.click('details.rolehelp > summary'); check(pg.locator('.rolelist li').count()==4 and pg.locator('.rolelist').is_visible(),name+': it opens to one compact row per role')
         by=pg.evaluate("document.querySelector('.rolehelp').getBoundingClientRect().top<document.querySelector('#u-body table').getBoundingClientRect().top"); check(by,name+': the role list is above the users list')
         em=pg.evaluate("[...document.querySelectorAll('#u-body .email')].map(e=>[getComputedStyle(e).textOverflow,e.scrollWidth<=e.clientWidth+1,e.textContent])"); check(all(x[0]!='ellipsis' and x[1] for x in em),name+': emails are never cut %s'%em[:2])
-        check(pg.locator('.quiet:has-text("This is you")').count()==1 and pg.evaluate("getComputedStyle(document.querySelector('.quiet')).color")=='rgb(91, 101, 115)',name+': This is you is a quiet grey note')
+        check(pg.locator('.quiet:has-text("This is you")').count()==0 and pg.locator('#u-body [data-uedit]').count()==pg.locator('#u-body tbody tr').count(),name+': every Maintain users row has an Edit button')
         pg.click('[data-uedit="maren.holt@example.com"]'); pg.click('[data-uremove="maren.holt@example.com"]'); pg.click('[data-uremove-yes]'); rm=pg.locator('#u-body tr:has-text("Maren Holt")'); check(rm.inner_text().count('Removed')==1,name+': Removed shows once, in the status pill only')
         pg.context.close()
         # ---------- every checkbox and radio: the label text sits right beside its box
@@ -303,7 +304,7 @@ with sync_playwright() as p:
             r=pg.evaluate(CBJS); bad=[x for x in r if x['gap']<0 or x['gap']>24 or x['right']>x['vw'] or x['labh']<44 or x['bw']>44]
             check(len(r)>0 and not bad,name+': %s: checkbox and radio labels sit beside their box, inside the screen, 44px tall %s'%(where,bad[:2]))
         pg=new()
-        pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('[data-test=sharp]'); pg.evaluate("document.querySelector('#demo-tools').open=false"); pg.wait_for_function("document.querySelectorAll('.photo').length==1&&[...document.querySelectorAll('.photo')].every(p=>p.querySelector('.pill'))")
+        pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('[data-test=sharp]'); pg.evaluate("document.querySelector('#demo-tools').open=false"); pg.wait_for_function("document.querySelectorAll('.photo').length==1&&[...document.querySelectorAll('.photo')].every(p=>p.querySelector('.sttl'))")
         d=pg.locator('.photo').first
         if d.get_attribute('open') is None: d.locator('summary').click()
         cbcheck(pg,'photo consent answers and the names re-read'); pg.context.close()

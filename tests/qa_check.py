@@ -33,11 +33,11 @@ with sync_playwright() as p:
             tbl=pg.evaluate("[...document.querySelectorAll('#a-body .logt tbody td:first-child')].filter(e=>e.offsetParent).map(e=>e.scrollHeight<=e.clientHeight*1.6)")
             check(all(tbl) and tbl,name+': admin newsletter names do not break inside a word')
             check(pg.locator('#f-edit').count()==0 and pg.locator('[data-edit]').count()==2 and 'Locked: published' not in pg.inner_text('#a-body'),name+': the list comes first, planned and open newsletters have Edit, the published one is collapsed and carries no Locked text')
-            pg.click('[data-edit="issues:jan-2027"]'); check(pg.locator('#f-edit').count()==1 and pg.evaluate("document.querySelector('#f-edit').closest('tr').previousElementSibling.textContent.includes('January 2027')"),name+': Edit opens the panel directly under its row')
-            pg.fill('#e-dl','20/12/2026'); pg.fill('#e-pg','8'); pg.click('#f-edit button[type=submit]')
+            pg.evaluate("document.querySelectorAll('#a-body details.igroup').forEach(d=>d.open=true)"); pg.click('[data-edit="issues:jan-2027"]'); check(pg.locator('#f-edit').count()==1 and pg.evaluate("document.querySelector('#f-edit').closest('tr').previousElementSibling.textContent.includes('January 2027')"),name+': Edit opens the panel directly under its row')
+            pg.fill('#ei-dl','20/12/2026'); pg.fill('#ei-pg','8'); pg.click('#f-edit button[type=submit]')
             check('Saved ' in pg.inner_text('#toast') and 'pages 6 to' in pg.inner_text('#toast') and pg.locator('#f-edit').count()==0,name+': admin edits a newsletter deadline and pages, the panel closes, and the save says what changed')
-            pg.click('[data-edit="issues:jan-2027"]'); pg.fill('#e-dl','01/01/2020'); pg.click('#f-edit button[type=submit]')
-            check('ick today or a later date' in pg.inner_text('#a-body') and pg.locator('#f-edit').count()==1,name+': a bad newsletter date shows one plain sentence and keeps the panel open')
+            pg.evaluate("document.querySelectorAll('#a-body details.igroup').forEach(d=>d.open=true)"); pg.click('[data-edit="issues:jan-2027"]'); pg.fill('#ei-dl','01/01/2020'); pg.click('#f-edit button[type=submit]')
+            check('cannot be in the past' in pg.inner_text('#a-body') and pg.locator('#f-edit').count()==1,name+': a bad newsletter date shows one plain sentence and keeps the panel open')
             pg.click('[data-editcancel]'); check(pg.locator('#f-edit').count()==0,name+': Cancel closes the panel')
         # users: last Admin / last client user
         pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
@@ -80,7 +80,7 @@ with sync_playwright() as p:
         pg=b.new_page(viewport={'width':w,'height':900}); pg.goto(url)
         # photos block spacing
         g=pg.evaluate(FORMGAP,'#form .sec:has(#f-file)')
-        check([x[1] for x in g]==[0,12,16,16],name+': Photos block gaps are 12, 16, 16 %s'%g)
+        check([x[1] for x in g]==[0,12,16],name+': Photos block gaps are 12, 16, 16 %s'%g)
         check(pg.locator('#h-form').inner_text()=='Send an article',name+': Send an article page title matches the nav')
         # flags: counts equal rows
         sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.wait_for_timeout(200)
@@ -119,10 +119,10 @@ with sync_playwright() as p:
         check(not bad,name+': no heading with a figure is set in Cormorant %s'%bad)
         # form column gaps
         pg.click('nav [data-view=admin]'); pg.wait_for_timeout(150)
-        pg.click('[data-add=issues]'); pg.click('[data-edit="issues:jan-2027"]') if False else None
+        pg.click('[data-add=issues]'); pg.evaluate("document.querySelectorAll('#a-body details.igroup').forEach(d=>d.open=true)"); pg.click('[data-edit="issues:jan-2027"]') if False else None
         for sel in ['#f-issue']:
             g=pg.evaluate(FORMGAP,sel); check(g[1][1]==12 and g[-1][1]==24,name+': %s heading 12, buttons 24 %s'%(sel,g))
-        pg.click('[data-edit="issues:jan-2027"]'); g=pg.evaluate(FORMGAP,'#f-edit'); check(g[1][1]==12 and g[-1][1]==24,name+': edit panel heading 12, buttons 24 %s'%g)
+        pg.evaluate("document.querySelectorAll('#a-body details.igroup').forEach(d=>d.open=true)"); pg.click('[data-edit="issues:jan-2027"]'); g=pg.evaluate(FORMGAP,'#f-edit'); check(g[1][1]==12 and g[-1][1]==24,name+': edit panel heading 12, buttons 24 %s'%g)
         pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
         pg.locator('[data-uedit]').first.click(); h0=pg.evaluate("document.querySelector('[data-uremove]').closest('tr,.row').getBoundingClientRect().height"); pg.locator('[data-uremove]').first.click()
         r=pg.evaluate("(()=>{const y=document.querySelector('[data-uremove-yes]').getBoundingClientRect(),n=document.querySelector('[data-uremove-no]').getBoundingClientRect();return [Math.abs(y.top-n.top)<1,Math.round(document.querySelector('[data-uremove-yes]').closest('tr,.row').getBoundingClientRect().height)]})()")
@@ -167,7 +167,7 @@ with sync_playwright() as p:
         pg.fill('#f-name','Ana Silva'); pg.fill('#f-email','ana@'); pg.fill('#f-story','Only a few words here now.')
         pg.click('#send'); pg.wait_for_timeout(200)
         items=[x.strip() for x in pg.locator('#summary li').all_inner_texts()]
-        check(items==['Enter a valid email address, for example name@example.com.','Enter a title for the article.','Add at least 40 words to the article (you have 6).'],name+': summary lists exactly the missing items %s'%items)
+        check(items==['Enter a valid email address.','Enter a title for the article.','Add at least 40 words to the article (you have 6).'],name+': summary lists exactly the missing items %s'%items)
         check('Action needed: 3 things to fix' in pg.inner_text('#summary'),name+': summary heading counts the items')
         check(pg.evaluate("document.activeElement.id")=='summary',name+': focus moves to the summary')
         inv=pg.evaluate("[...document.querySelectorAll('[aria-invalid=true]')].map(e=>e.id)")
@@ -186,7 +186,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(); pg.goto(url); pg.click('#staff-link')
     o=[x.strip().split('\n')[0] for x in pg.locator('#rolegrid .rolebtn').all_inner_texts()]
     check(o==['Contributor','Editor','Approver','Admin','Admin and Editor'],'sign-in lists one button per role in process order, one combined button %s'%o)
-    check('Demo sign-in. Select a role.' in pg.inner_text('#view-signin'),'sign-in hint is shown above the picker')
+    check('Demo sign-in. Real users sign in with their own account.' in pg.inner_text('#view-signin'),'sign-in hint is shown above the picker')
     check(not any(n in ' '.join(o) for n in ['Ilse','Maren','Jonas','Priya','Noor']),'no person names in the picker')
     pg.click('[data-signin="maren.holt@example.com"]')
     check('Signed in as Maren Holt, Editor' in pg.inner_text('#acct'),'the sample name shows in the header after sign-in')

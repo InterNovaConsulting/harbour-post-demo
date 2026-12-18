@@ -20,7 +20,7 @@ with sync_playwright() as p:
         t=pg.inner_text('#form'); check('Problem' not in t and 'Fix:' not in t and 'Action needed' in t,name+': form errors have no prefix and a plain heading')
         e=pg.inner_text('#e-email'); check('Problem' not in e and 'Enter your email address' in e,name+': email error reads once: %r'%e)
         sign(pg,ILSE); pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.click('[data-add=invite]'); pg.click('#f-invite button[type=submit]')
-        check(pg.inner_text('#u-body').count('Problem')==0 and 'ick Editor, Approver or Admin' in pg.inner_text('#u-body'),name+': invite errors, including no role ticked')
+        check(pg.inner_text('#u-body').count('Problem')==0 and 'Select at least one role.' in pg.inner_text('#u-body'),name+': invite errors, including no role ticked')
         # 6. invite with two roles
         pg.fill('#u-name','Tess Orr'); pg.fill('#u-email','tess.orr@example.com'); pg.check('input[name=irole][value="Editor"]'); pg.check('input[name=irole][value="Admin"]'); pg.click('#f-invite button[type=submit]'); pg.wait_for_timeout(150)
         sent='Invitation sent' in pg.inner_text('#toast'); pg.click('[data-uedit="tess.orr@example.com"]'); check(pg.locator('[data-urole="tess.orr@example.com"]:checked').count()==2 and sent,name+': invite with two ticked roles gives a person with both')
