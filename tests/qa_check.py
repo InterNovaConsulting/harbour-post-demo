@@ -150,7 +150,7 @@ with sync_playwright() as p:
     t2=tabs(); check(pg.locator('#list .story-row').count()==n0-2 and t2==['Inbox','Declined'],'declining updates Inbox and Declined tabs at once %s'%t2)
     pg.close()
     pg=b.new_page(viewport={'width':390,'height':844}); pg.goto(url); sign(pg,'Maren Holt'); pg.click('nav [data-view=team]')
-    pg.click('#list .story-row[data-ref="HP-202612-0014"] > summary'); pg.click('[data-writer]'); pg.wait_for_timeout(300)
+    pg.select_option('#fs','Changes requested'); pg.click('#list .story-row[data-ref="HP-202612-0014"] > summary'); pg.click('[data-writer]'); pg.wait_for_timeout(300)
     h=pg.evaluate("(()=>{const t=document.querySelector('#w-story');return [t.scrollHeight,t.clientHeight,parseFloat(getComputedStyle(t).lineHeight)]})()")
     check(h[0]<=h[1]+1 and h[1]>=8*h[2]-2,'phone writer textarea shows all its text, at least 8 rows %s'%h)
     pg.fill('#w-story',' '.join(['word']*300)); pg.wait_for_timeout(100)

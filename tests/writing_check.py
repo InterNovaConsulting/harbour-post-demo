@@ -24,7 +24,7 @@ with sync_playwright() as p:
             check(pg.get_attribute(sel,'lang')=='en-GB' and pg.get_attribute(sel,'spellcheck')=='true',name+': %s has lang en-GB and spellcheck on'%sel)
         check(pg.inner_text('#wc')=='0 words (40 to 600)',name+': word count starts at 0 with the limits %r'%pg.inner_text('#wc'))
         pg.fill('#f-story',words(126)); check(pg.inner_text('#wc')=='126 words (40 to 600)',name+': live word count %r'%pg.inner_text('#wc'))
-        check(pg.evaluate("document.querySelector('#wc').getBoundingClientRect().top>=document.querySelector('#f-story').getBoundingClientRect().bottom-1"),name+': the count sits under the article text')
+        check(pg.evaluate("document.querySelector('#wc').getBoundingClientRect().bottom<=document.querySelector('#f-story').getBoundingClientRect().top+1"),name+': the count sits under the label, above the article text')
         pg.fill('#f-title','X'*30); check(pg.inner_text('#tc')=='30 of 80 characters',name+': title count %r'%pg.inner_text('#tc'))
         check(pg.locator('#th').is_hidden(),name+': a normal title shows no hint')
         pg.fill('#f-title','OPEN DAY AT THE LIFEBOAT STATION'); check(pg.locator('#th').is_visible() and 'normal capitals' in pg.inner_text('#th') and '"!"' in pg.inner_text('#th'),name+': ALL CAPS gets a gentle hint')

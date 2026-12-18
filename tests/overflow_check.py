@@ -98,7 +98,7 @@ with sync_playwright() as p:
         sign(pg,'Jonas Pike'); pg.click('nav [data-view=client]'); pg.click('#pub-list summary'); pg.locator('#pub-list [data-openpub]').first.click(); r=pg.evaluate(SCAN)
         if r: fails.append((w,'approver published list open',r))
         sign(pg,'Maren Holt')
-        pg.click('nav [data-view=team]'); pg.click('[data-tab=inbox]'); opn=pg.evaluate("document.querySelector('[data-writer]')")
+        pg.click('nav [data-view=team]'); pg.click('[data-tab=inbox]'); pg.select_option('#fs','Changes requested'); opn=pg.evaluate("document.querySelector('[data-writer]')")
         pg.evaluate("document.querySelector('.story-row[data-ref=\"HP-202612-0014\"]').open=true"); pg.click('[data-writer]'); r=pg.evaluate(SCAN)
         if r: fails.append((w,'writer page',r))
         pg.evaluate("location.hash='#team'"); pg.wait_for_timeout(150)

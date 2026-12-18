@@ -74,7 +74,7 @@ with sync_playwright() as p:
         pg.click('[data-ntab=pub]'); pg.wait_for_timeout(100)
         check('January 2027' not in pg.inner_text('#issue-body'),'%s: it is not under Past until it is published'%name)
         pg.click('[data-ntab=up]'); pg.click('[data-nopen=jan-2027]'); pg.click('[data-publish]'); pg.wait_for_timeout(100)
-        check(pg.inner_text('#pub-confirm .hl')=='Publish January 2027' and 'Check' in pg.evaluate("getComputedStyle(document.querySelector('#pub-confirm .hl'),'::before').content") and pg.locator('#pub-confirm [data-pubgo]').inner_text()=='Publish','%s: the publish confirm reads Check: Publish January 2027 and Publish'%name)
+        check(pg.inner_text('#pub-confirm .hl')=='Check: Publish January 2027' and pg.locator('#pub-confirm [data-pubgo]').inner_text()=='Publish','%s: the publish confirm reads Check: Publish January 2027 and Publish'%name)
         check(pg.evaluate("(()=>{const a=document.querySelector('#pub-date').getBoundingClientRect().width,b=document.querySelector('#pub-confirm').getBoundingClientRect().width;return a>b*0.5})()"),'%s: the Publish date field is a full-width field'%name)
         pg.click('[data-pubgo]'); pg.wait_for_timeout(80)
         if pg.locator('#pub-confirm [data-pubgo]').count(): pg.click('[data-pubgo]'); pg.wait_for_timeout(100)

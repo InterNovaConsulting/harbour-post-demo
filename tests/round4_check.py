@@ -39,7 +39,7 @@ with sync_playwright() as p:
         sign(pg,'E'); pg.click('nav [data-view=team]'); pg.wait_for_timeout(100)
         pg.evaluate("(()=>{const s=window.__demo.getSubs().find(x=>x.ref.endsWith('0003'));s.status='Changes requested';s.writerNote='Please shorten'})()")
         pg.evaluate("window.location.hash='#team'"); pg.click('nav [data-view=newsletters]'); pg.click('nav [data-view=team]'); pg.wait_for_timeout(100)
-        row=pg.locator('#list .story-row',has_text='Changes requested').first
+        pg.select_option('#fs','Changes requested'); row=pg.locator('#list .story-row',has_text='Changes requested').first
         if row.count():
             row.locator('summary').first.click(); pg.click('[data-writer]'); pg.wait_for_timeout(100)
             pg.fill('#w-story','Too short.'); pg.fill('#w-note','Shortened'); pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(100)

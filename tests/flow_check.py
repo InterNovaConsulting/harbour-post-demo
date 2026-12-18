@@ -57,7 +57,7 @@ with sync_playwright() as p:
     sign(pg,'Maren Holt'); pg.click('nav [data-view=team]')
     ref2=pg.evaluate("t=>window.__demo.getSubs().filter(s=>s.title===t)[0].ref",t2); pg.locator('#list .story-row[data-ref="%s"] > summary'%ref2).click(); pg.wait_for_timeout(100)
     pg.click('#list .story-row[open] [data-mode=pull-changes]'); pg.fill('#list .story-row[open] form textarea','Please add the date and time'); pg.click('#list .story-row[open] form button[type=submit]'); pg.wait_for_timeout(150)
-    r3=pg.locator('#list .story-row[data-ref="%s"]'%ref2)
+    pg.select_option('#fs','Changes requested'); r3=pg.locator('#list .story-row[data-ref="%s"]'%ref2)
     check(r3.count()==1 and 'Changes requested' in r3.first.locator(':scope > summary').inner_text() and 'Please add the date and time' in pg.evaluate("window.__demo.getSubs().filter(s=>s.title===%r)[0].writerNote"%t2),'Editor -> Contributor: the article goes to the writer with the note (status Changes requested, writer note kept)')
     order=['form','mine','team','newsletters','client','reports','admin']
     for nm in ['Aoife Bell','Maren Holt','Jonas Pike']:

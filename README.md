@@ -449,3 +449,5 @@ Rule: everyday UK newsletter words. Where a standard editorial term exists we us
 - A future publish date sets the date only: the newsletter stays Approved under Upcoming until the date. Article numbers use the sent year and month. Maintain checks is a table (Check, Setting, Actions). Expand all / Collapse all sits above every set of collapsible sections. Articles > Declined has a year filter.
 - Editor summary counts the tiled work only and adds "N article(s) with the contributor". Top contributors shows ties as "Most accepted: N contributors with X each". Sample articles carry no dates, past-tense future events or seasonal text.
 - Tests: `tests/round4_check.py` covers the five broken items, Expand all and the Declined filter at 1280 and 390.
+
+- Shared rules check: the page carries the `data-ic` markup the shared InterNova rules check reads (set by `icMark()` after every render, plus `data-ic-app` and the role options in the template), and `tests/app_map.json` holds the facts about this app. It passes at 1280 and 390.

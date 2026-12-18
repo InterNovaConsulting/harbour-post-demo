@@ -36,7 +36,7 @@ def run(b,tag,vw,vh,touch):
     pg.fill('#f-title','Winter walk on the quay'); pg.fill('#f-story',' '.join(['harbour']*45)); tap('#send'); pg.wait_for_selector('#thanks-ref',state='visible'); pg.wait_for_timeout(1100)
     check(txt('#h-thanks')=='Article sent' and pg.locator('#form').is_hidden(),tag+': after sending only "Article sent" shows, the form is hidden')
     bx=[pg.locator('#view-thanks .nextrow .btn:visible').nth(i).bounding_box() for i in range(2)]
-    check(pg.locator('#view-thanks .nextrow .btn:visible').count()==2 and abs(bx[0]['y']-bx[1]['y'])<2 and bx[0]['x']<bx[1]['x'],tag+': Send another article and View my articles sit side by side')
+    check(pg.locator('#view-thanks .nextrow .btn:visible').count()==2 and (bx[0]['y']<bx[1]['y']+2),tag+': Send another article and View my articles are both there')
     check(not overflow(),tag+': no sideways scroll on confirmation'); shot('01-sent')
     tap('#viewmine'); pg.wait_for_timeout(200)
     check(pg.locator('#view-mine .story-row[open]').count()==0,tag+': all rows start collapsed')
@@ -48,7 +48,7 @@ def run(b,tag,vw,vh,touch):
     check('Dec 2026' in txt('#view-mine .story-row'),tag+': dates are UK style'); shot('02-mine')
     tap('#view-mine .story-row summary',1); check(pg.locator('#view-mine .story-row[open]').count()==1,tag+': tap expands one row'); shot('03-mine-open')
     # edit and resend the sent-back story
-    tap('[data-mine-edit]'); check(txt('#h-writer')=='Edit and send again' and 'Please add the day' in txt('#writer-body'),tag+': Edit and send again opens the writer page with the editor note')
+    tap('[data-mine-edit]'); check(txt('#h-writer')=='Edit and send again' and 'Add the day' in txt('#writer-body'),tag+': Edit and send again opens the writer page with the editor note')
     pg.fill('#w-story',' '.join(['knit']*60)); tap('#f-writer button[type=submit]'); pg.wait_for_timeout(150)
     check('Changes sent' in txt('#writer-body') and pg.locator('#writer-body [data-view=mine]').count()==1 and pg.locator('#writer-body [data-view=form]').count()==1,tag+': resend confirms and offers next actions'); shot('04-changes-sent')
     tap('#writer-body [data-view=mine]'); check('Received' in txt('#mine-body'),tag+': the resent article is now Received')

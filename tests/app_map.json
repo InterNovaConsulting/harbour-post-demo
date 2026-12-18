@@ -1,0 +1,20 @@
+{
+ "app": "Harbour Post",
+ "locale": "en-GB",
+ "page_query": "?today=2026-12-12",
+ "roles": [
+  "Contributor",
+  "Editor",
+  "Approver",
+  "Admin"
+ ],
+ "before_signin": [
+  {
+   "click": "#staff-link"
+  }
+ ],
+ "after_signin": [],
+ "ignore_requests": [
+  "fonts\\.(googleapis|gstatic)\\.com"
+ ]
+}

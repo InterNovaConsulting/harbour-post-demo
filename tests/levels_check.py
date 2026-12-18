@@ -18,7 +18,7 @@ def psum(m,name):
 def pfield(m,name):
     check(m and m['color']==MAROON and int(m['weight'])>=600,name+': a field error is maroon text under the field %s'%m)
 def warn(m,name):
-    check(m and m['color']==NAVY and int(m['weight'])>=700 and m['bar']==GOLD and m['w']=='6px' and m['bg'] in ('rgba(245, 214, 152, 0.2)','rgb(253, 247, 234)') and 'Check' in m['pre'] and (m['det'] in (None,BLACK85)),name+': warning headline is navy bold starting Check on gold twenty percent with a gold left bar, details black %s'%m)
+    check(m and m['color']==NAVY and int(m['weight'])>=700 and m['bar']==GOLD and m['w']=='6px' and m['bg'] in ('rgba(245, 214, 152, 0.2)','rgb(253, 247, 234)') and 'Check' in m['txt'] and (m['det'] in (None,BLACK85)),name+': warning headline is navy bold starting Check on gold twenty percent with a gold left bar, details black %s'%m)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':1280,'height':900}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(url); pg.click('#send'); pg.wait_for_timeout(200)
