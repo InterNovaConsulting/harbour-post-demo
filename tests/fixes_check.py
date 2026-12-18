@@ -54,9 +54,9 @@ with sync_playwright() as p:
         pg.click('.drow[data-ref="HP-202612-0001"] .story-row summary') if pg.locator('.drow[data-ref="HP-202612-0001"] .story-row[open]').count()==0 else None
         check('Withdraw it from approval' not in pg.inner_text('#issue-body') and 'Waiting for approval' in pg.inner_text('#issue-body'),name+': the lock shows as the state only, with no explanation line')
         # 4. published issue
-        pg.click('[data-ntab=pub]'); pg.click('[data-nopen=dec-2026]'); pg.wait_for_timeout(150)
+        pg.click('[data-ntab=pub]'); pg.click('details[data-nrow=dec-2026] > summary'); pg.wait_for_timeout(150)
         card=pg.inner_text('#issue-body .issuebox'); check('Published 2 Dec 2026' in card and 'Publish date' not in card and 'Planned publish date' not in card,name+': published newsletter shows the real date only')
-        pg.click('[data-ntab=up]'); pg.click('[data-nopen=feb-2027]'); pg.wait_for_timeout(150)
+        pg.click('[data-ntab=up]'); pg.click('details[data-nrow=feb-2027] > summary'); pg.wait_for_timeout(150)
         check('Publish 2 Feb' in pg.inner_text('#issue-body .issuebox'),name+': an unpublished newsletter says Publish and the day, not Published')
         pg.close()
     b.close()

@@ -75,7 +75,7 @@ with sync_playwright() as p:
         pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); pg.click('[data-tb]'); pg.fill('#tb-reason','Fixing a photo caption'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-taken-back.png')
         pg=team(); pg.click('nav [data-view=newsletters]'); op(pg,'HP-202612-0001','#issue-body'); pg.fill('.story-row[open] [data-pg]','6'); pg.click('.story-row[open] [data-save]'); pg.wait_for_timeout(200); snap(pg,tag+'-story-over-space.png')
         pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-prev=jan-2027]'); pg.wait_for_timeout(300); snap(pg,tag+'-newsletter-preview.png')
-        pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=pub]'); pg.click('[data-nopen=dec-2026]'); pg.click('[data-prev=dec-2026]'); pg.wait_for_timeout(300); snap(pg,tag+'-published-archive.png')
+        pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=pub]'); pg.click('details[data-nrow=dec-2026] > summary'); pg.click('[data-prev=dec-2026]'); pg.wait_for_timeout(300); snap(pg,tag+'-published-archive.png')
         pg=team(); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); pg.wait_for_timeout(200); snap(pg,tag+'-issue-sent.png')
         pg=team(); op(pg,'HP-202612-0003'); pg.click('.story-row[open] [data-accept]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); pg.wait_for_timeout(250); snap(pg,tag+'-issue-send-blocked.png')
         pg=team(); lock_jan(pg); pg.click('[data-publish]'); pg.wait_for_timeout(250); snap(pg,tag+'-publish-confirm.png')

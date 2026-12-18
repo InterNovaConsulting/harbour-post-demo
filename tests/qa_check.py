@@ -255,7 +255,7 @@ with sync_playwright() as p:
         check(pg.locator(row).count()==0,name+': a moved article leaves the January list')
         m=pg.inner_text('#toast'); check('Saved: moved to February 2027, Community news. January now has 3 pages to fill.' in m,name+': confirmation names the newsletter, section and free pages')
         check('3 articles accepted \u00B7 3 of 6 pages' in head(),name+': January counts updated straight away')
-        pg.click('[data-ntab=up]'); pg.click('[data-nopen=feb-2027]'); pg.wait_for_timeout(150)
+        pg.click('[data-ntab=up]'); pg.click('details[data-nrow=feb-2027] > summary'); pg.wait_for_timeout(150)
         check(pg.locator('#issue-body '+row.split(' ',1)[1]).count()==1 and '2 articles accepted \u00B7 3 of 6 pages' in head(),name+': it appears in February and February counts update')
         # and back
         fr=pg.locator('#issue-body '+row.split(' ',1)[1]); fr.locator('> summary').click(); pg.wait_for_timeout(200)

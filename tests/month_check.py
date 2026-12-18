@@ -48,13 +48,13 @@ def run(b,tag,vw,vh,touch):
     check('Dec 2026' in txt('#view-mine .story-row'),tag+': dates are UK style'); shot('02-mine')
     tap('#view-mine .story-row summary',1); check(pg.locator('#view-mine .story-row[open]').count()==1,tag+': tap expands one row'); shot('03-mine-open')
     # edit and resend the sent-back story
-    tap('[data-mine-edit]'); check(txt('#h-writer')=='Edit and send again' and 'Add the day' in txt('#writer-body'),tag+': Edit and send again opens the writer page with the editor note')
+    tap('[data-mine-edit]'); check(txt('#h-writer')=='Send again' and 'Add the day' in txt('#writer-body'),tag+': Edit and send again opens the writer page with the editor note')
     pg.fill('#w-story',' '.join(['knit']*60)); tap('#f-writer button[type=submit]'); pg.wait_for_timeout(150)
     check('Sent again' in txt('#h-writer') and pg.locator('#writer-body [data-view=mine]').count()==1 and pg.locator('#writer-body [data-view=form]').count()==1,tag+': resend confirms and offers next actions'); shot('04-changes-sent')
     tap('#writer-body [data-view=mine]'); check('Received' in txt('#mine-body'),tag+': the resent article is now Received')
     # withdraw the story just sent
     tap('#view-mine .story-row:has-text("Winter walk") summary'); tap('[data-mine-withdraw]'); check('Withdraw this article' in txt('#mine-body'),tag+': withdraw asks first'); shot('05-withdraw-confirm')
-    tap('[data-mine-yes]'); check('Withdrawn from' in txt('#toast') and ' '.join(pg.locator('#mine-body details.igroup > summary').nth(1).text_content().split())=='Past (3)',tag+': withdrawn article moves to Past and the page says so')
+    tap('[data-mine-yes]'); check('Withdrawn: \u201cWinter walk' in txt('#toast') and ' '.join(pg.locator('#mine-body details.igroup > summary').nth(1).text_content().split())=='Past (3)',tag+': withdrawn article moves to Past and the page says so')
     check(pg.locator('#view-mine .story-row[data-ref="HP-202612-0001"] [data-mine-withdraw]').count()==0,tag+': an accepted article cannot be withdrawn by the writer')
     # send the one that will go in the issue
     tap('nav [data-view=form]'); pg.fill('#f-title','Winter walk on the quay'); pg.fill('#f-story',' '.join(['harbour']*45)); tap('#send'); pg.wait_for_selector('#thanks-ref',state='visible'); pg.wait_for_timeout(1100)

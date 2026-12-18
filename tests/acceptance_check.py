@@ -229,7 +229,8 @@ def test_contributor(b):
     row = pg.locator('#mine-body .story-row', has_text='Knit and natter')
     pg.locator('#mine-body .story-row:has-text("Lifeboat") summary').first.click(); pg.locator('#mine-body [data-mine-withdraw]').first.click(); pg.wait_for_timeout(150)
     pg.click('[data-mine-yes]'); pg.wait_for_timeout(200)
-    check('Withdrawn from' in toast(pg) and 'January 2027' in toast(pg), 'withdraw names the newsletter %r' % toast(pg))
+    t0 = toast(pg)
+    check(('Withdrawn from January 2027' in t0) if 'Lifeboat' in t0 else t0.startswith('\u2713 Withdrawn: \u201c'), 'withdraw names the newsletter only when the article was placed in one %r' % t0)
     check(any(x['status'] == 'Withdrawn' for x in data(pg)['s']), 'the article is Withdrawn')
     pg.close()
     pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'mine'); pg.click('[data-expall]'); pg.wait_for_timeout(150)
@@ -373,7 +374,7 @@ def test_round8(b):
     pg.close()
     # Publish dialog
     pg = open_page(b); approved_jan(pg); sign(pg, 'Editor'); nav(pg, 'newsletters')
-    check(pg.inner_text('[data-publish]').strip() == 'Set publish date', 'with a future publish date the opener reads Set publish date')
+    check(pg.inner_text('.issuebox > .btnrow [data-publish]').strip() == 'Set publish date', 'with a future publish date the opener reads Set publish date')
     pg.click('[data-publish]'); pg.wait_for_timeout(100)
     check(pg.inner_text('#pub-go').strip() == 'Set publish date' or pg.inner_text('#pub-go').strip() == 'Publish', 'publish button reads %r' % pg.inner_text('#pub-go'))
     pg.fill('#pub-date', '5 Jan 2027'); pg.dispatch_event('#pub-date', 'input')
@@ -541,12 +542,222 @@ def test_reports(b):
     pg.close()
 
 
+# ---------- QA round 9 ----------
+def nl_rows(pg):
+    return pg.locator('#issue-body details[data-nrow]')
+
+
+def test_r9_past_has_articles(b):
+    # B1 + R3: every published newsletter on Past has articles and no live gaps, and opens in place.
+    for today in ['2026-12-12', '2026-12-31', '2027-01-01', '2027-03-01', '2027-06-15']:
+        pg = open_page(b, today); sign(pg, 'Editor'); nav(pg, 'newsletters')
+        pg.click('[data-ntab=pub]'); pg.wait_for_timeout(150)
+        n = nl_rows(pg).count()
+        check(n >= 1, '%s: Past lists its newsletters as rows that open in place (%d)' % (today, n))
+        for k in range(n):
+            row = nl_rows(pg).nth(k)
+            name = row.locator('summary').inner_text().split('\n')[0]
+            row.locator('summary').click(); pg.wait_for_timeout(200)
+            row = nl_rows(pg).nth(k)
+            t = row.inner_text()
+            arts = row.locator('.story-row').count()
+            check(row.get_attribute('open') is not None and arts > 0 and '0 articles' not in t and 'No articles yet' not in t, '%s: %s opens in its row with its articles (%d)' % (today, name, arts))
+            check(not re.search(r'[1-9][\d.]* pages? to fill', t), '%s: %s shows no live gap %r' % (today, name, re.findall(r'[\d.]+ pages? to fill', t)))
+            check(pg.locator('#issue-body :text("Back to")').count() == 0, '%s: no Back link on Past' % today)
+            check(pg.locator('#issue-body details[data-nrow][open]').count() == 1, '%s: one newsletter open at a time' % today)
+        pg.click('[data-ntab=up]'); pg.wait_for_timeout(150)
+        if nl_rows(pg).count():
+            nl_rows(pg).first.locator('summary').click(); pg.wait_for_timeout(200)
+            check(nl_rows(pg).first.get_attribute('open') is not None and pg.locator('#issue-body :text("Back to")').count() == 0, '%s: an Upcoming newsletter opens in its row' % today)
+        nav(pg, 'reports'); pg.select_option('#r-issue', 'all'); pg.wait_for_timeout(150)
+        ids = pg.evaluate("window.__demo.getData().issues.filter(i=>i.state==='Published').map(i=>i.id)")
+        for i in ids:
+            opts = pg.evaluate("[...document.querySelectorAll('#r-issue option')].map(o=>o.value)")
+            if i not in opts:
+                continue
+            pg.select_option('#r-issue', i); pg.wait_for_timeout(150)
+            t = pg.inner_text('#r-body')
+            check(not re.search(r'[1-9][\d.]* pages? to fill', t), '%s: the %s report shows no live gap' % (today, i))
+        pg.close()
+    pg = open_page(b); sign(pg, 'Approver')
+    pg.evaluate("document.querySelector('#pub-list').open=true")
+    r = pg.locator('#pub-list details[data-nrow]')
+    check(r.count() >= 1, 'the approver Past list opens newsletters in their rows')
+    if r.count():
+        r.first.locator('summary').click(); pg.wait_for_timeout(200)
+        check(pg.locator('#pub-list details[data-nrow][open] .np').count() == 1, 'the approver sees the published newsletter inside its row')
+    pg.close()
+
+
+def test_r9_stale_notes(b):
+    # B2: an earlier step's note goes once a later step supersedes it.
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters')
+    pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
+    pg.click('[data-tb]'); pg.fill('#tb-reason', 'Adding one more article first'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(150)
+    check('Withdrawn from approval by' in pg.inner_text('#issue-body'), 'after withdrawing, the card says who withdrew it')
+    pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
+    sign(pg, 'Approver'); pg.click('[data-iss-ask]'); pg.fill('#ia-text', 'Put the notices first'); pg.click('#f-issue-ask button[type=submit]'); pg.wait_for_timeout(200)
+    sign(pg, 'Editor'); nav(pg, 'newsletters')
+    t = pg.inner_text('#issue-body .issuebox')
+    check('Withdrawn from approval' not in t and 'Put the notices first' in t, 'once the approver asks for changes, the old withdrawn note is gone %r' % t[:200])
+    pg.close()
+
+
+def test_r9_date_inputs(b):
+    # R1: every date input is inputmode="text".
+    pg = open_page(b); sign(pg, 'Admin'); nav(pg, 'admin')
+    pg.click('[data-add=issues]'); pg.wait_for_timeout(100)
+    approved_jan(pg)
+    sign(pg, 'Editor'); nav(pg, 'newsletters'); pg.click('[data-publish]'); pg.wait_for_timeout(100)
+    modes = pg.evaluate("[...document.querySelectorAll('input.dateic,#today,#pub-date')].map(e=>e.id+':'+e.getAttribute('inputmode'))")
+    sign(pg, 'Admin'); nav(pg, 'admin'); pg.click('[data-add=issues]'); pg.wait_for_timeout(100); pg.click('[data-expall]'); pg.locator('[data-edit^="issues:"]').first.click(); pg.wait_for_timeout(100)
+    modes += pg.evaluate("[...document.querySelectorAll('input.dateic,#today')].map(e=>e.id+':'+e.getAttribute('inputmode'))")
+    check(len(modes) >= 8 and all(m.endswith(':text') for m in modes), 'every date input is inputmode text %s' % modes)
+    pg.close()
+
+
+def preview_spot(pg, scope='#issue-body .issuebox'):
+    return pg.evaluate("""(s)=>{const c=document.querySelector(s);if(!c)return 'no card';const p=[...c.querySelectorAll('button')].filter(b=>/Preview newsletter|Hide preview/.test(b.innerText));if(p.length!==1)return 'preview buttons: '+p.length;const row=p[0].parentElement;if(!row.classList.contains('btnrow'))return 'not in the button row';if(row.parentElement!==c)return 'row not on the card';if(row.querySelector('button')!==p[0])return 'not first';const rows=[...c.children].filter(x=>x.classList.contains('btnrow'));if(rows.length!==1)return 'button rows: '+rows.length;return 'ok'}""", scope)
+
+
+def test_r9_preview_place(b):
+    # R2: Preview newsletter is the first button of the card's one button row in every state.
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters')
+    check(preview_spot(pg) == 'ok', 'Open: Preview is first in the one button row (%s)' % preview_spot(pg))
+    pg.click('[data-sendiss]'); pg.wait_for_timeout(150)
+    check(preview_spot(pg) == 'ok', 'Waiting for approval: Preview is first in the one button row (%s)' % preview_spot(pg))
+    sign(pg, 'Approver'); pg.click('[data-iss-ask]'); pg.fill('#ia-text', 'Put the notices first'); pg.click('#f-issue-ask button[type=submit]'); pg.wait_for_timeout(200)
+    sign(pg, 'Editor'); nav(pg, 'newsletters')
+    check(preview_spot(pg) == 'ok', 'Approver changes: Preview is first in the one button row (%s)' % preview_spot(pg))
+    pg.close()
+    pg = open_page(b); approved_jan(pg); sign(pg, 'Editor'); nav(pg, 'newsletters')
+    check(preview_spot(pg) == 'ok', 'Approved: Preview is first in the one button row (%s)' % preview_spot(pg))
+    pg.click('#issue-body .issuebox [data-ic=check] [data-go=pub-btn]')
+    check(pg.evaluate("document.activeElement.matches('.issuebox>.btnrow [data-publish]')"), 'the Publish Check goes to the Publish button')
+    pg.click('[data-ntab=pub]'); nl_rows(pg).first.locator('summary').click(); pg.wait_for_timeout(200)
+    check(preview_spot(pg, '#issue-body details[data-nrow][open] .issuebox') == 'ok', 'Published: Preview is first in the one button row')
+    pg.close()
+
+
+def test_r9_check_headlines(b):
+    # R4: Check headlines say what to check.
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters'); pg.click('[data-sendiss]')
+    sign(pg, 'Approver')
+    refs = pg.evaluate("[...document.querySelectorAll('#client-list details.crow')].map(e=>e.dataset.cref)")
+    for ref in refs[:2]:
+        pg.locator('#client-list details.crow[data-cref="%s"] summary' % ref).click(); pg.click('[data-ask="%s"]' % ref)
+        pg.fill('#ask-' + ref, 'Move the date to Saturday'); pg.click('form[data-askform] button[type=submit]'); pg.wait_for_timeout(150)
+    heads = pg.evaluate("[...document.querySelectorAll('[data-ic=check] .hl')].map(e=>e.innerText.trim())")
+    sign(pg, 'Editor'); nav(pg, 'newsletters')
+    t = pg.inner_text('#issue-body .issuebox').replace('\u2019', "'")
+    check("Check: Make the approver's changes to 2 articles" in t, 'the newsletter card says what to check %r' % t[:300])
+    nav(pg, 'team'); open_row(pg, refs[0])
+    heads += pg.evaluate("[...document.querySelectorAll('[data-ic=check] .hl')].map(e=>e.innerText.trim())")
+    check("Check: Make the approver's changes" in pg.inner_text('#list .story-row[open]').replace('\u2019', "'"), 'the article row says what to check')
+    pg.close()
+    pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'mine'); pg.click('[data-expall]')
+    pg.locator('#mine-body .story-row:has-text("Knit and natter") summary').first.click()
+    t = pg.inner_text('#mine-body .story-row[open]')
+    check('Check: Make the changes the editor asked for' in t, 'the contributor Check says what to do %r' % t[:120])
+    heads += pg.evaluate("[...document.querySelectorAll('[data-ic=check] .hl')].map(e=>e.innerText.trim())")
+    pg.click('#mine-body .story-row[open] [data-mine-edit]'); pg.wait_for_timeout(150)
+    heads += pg.evaluate("[...document.querySelectorAll('#view-writer [data-ic=check] .hl')].map(e=>e.innerText.trim())")
+    sign(pg, 'Editor'); nav(pg, 'team'); pg.select_option('#fs', 'Changes requested') if pg.locator('#fs').count() else None
+    bad = [h for h in heads if h in ('Check: Approver changes', 'Check: Changes requested') or re.match(r'Check: \d+ articles? with', h)]
+    check(not bad and heads, 'no Check headline is only a status name %s' % heads)
+    pg.close()
+
+
+def test_r9_copy_masthead(b):
+    # R5: Copy as HTML masthead title is white.
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters')
+    pg.evaluate("window.__copied=null;navigator.clipboard&&(navigator.clipboard.writeText=function(t){window.__copied=t;return Promise.resolve()});document.execCommand=function(){return true}")
+    pg.click('[data-prev]'); pg.click('[data-copyhtml]'); pg.wait_for_timeout(300)
+    c = pg.evaluate("window.__copied") or ''
+    m = re.search(r'<td style="([^"]*)">The Harbour Post', c)
+    check(m and re.search(r'(^|;)color:#(fff|ffffff|FFFFFF)\b', m.group(1)), 'Copy as HTML masthead title is white %s' % (m.group(1) if m else c[:200]))
+    pg.close()
+
+
+def test_r9_polish(b):
+    # withdraw never placed in a newsletter
+    pg = open_page(b); sign(pg, 'Contributor'); nav(pg, 'form')
+    pg.fill('#f-title', 'Winter walk'); pg.fill('#f-story', ' '.join(['harbour'] * 45)); pg.click('#send'); pg.wait_for_selector('#thanks-ref', state='visible')
+    ref1 = pg.inner_text('#thanks-ref').strip()
+    check(re.fullmatch(r'HP-\d{6}-\d{4}', ref1) is not None and 'Reference: ' + ref1 in pg.inner_text('#view-thanks'), 'Article sent shows "Reference: HP-..." %r' % pg.inner_text('#view-thanks')[:80])
+    pg.wait_for_timeout(1100); nav(pg, 'mine'); pg.click('[data-expall]')
+    pg.locator('#view-mine .story-row:has-text("Winter walk") summary').click(); pg.click('[data-mine-withdraw]'); pg.click('[data-mine-yes]'); pg.wait_for_timeout(150)
+    check(toast(pg).strip() == '\u2713 Withdrawn: \u201cWinter walk\u201d.', 'withdrawing an article never placed says Withdrawn: \u201cTitle\u201d. %r' % toast(pg))
+    pg.evaluate("document.querySelectorAll('#mine-body details.igroup').forEach(d=>d.open=true)")
+    pg.locator('#mine-body .story-row:has-text("Knit and natter") summary').first.click()
+    btn = pg.inner_text('#mine-body .story-row[open] [data-mine-edit]').strip()
+    pg.click('#mine-body .story-row[open] [data-mine-edit]'); pg.wait_for_timeout(150)
+    head = pg.inner_text('#h-writer').strip(); sub = pg.inner_text('#f-writer button[type=submit]').strip()
+    check(btn == head == sub == 'Send again', 'Send again names the button, page and form button the same %r' % [btn, head, sub])
+    pg.fill('#w-note', 'Added the day'); pg.click('#f-writer button[type=submit]'); pg.wait_for_timeout(200)
+    ref2 = pg.inner_text('#w-ref').strip()
+    check('Reference: ' + ref2 in pg.inner_text('#writer-body') and pg.evaluate("getComputedStyle(document.querySelector('#w-ref')).fontSize") == pg.evaluate("(()=>{document.querySelector('#view-thanks').classList.remove('hidden');const s=getComputedStyle(document.querySelector('#thanks-ref')).fontSize;document.querySelector('#view-thanks').classList.add('hidden');return s})()"), 'both confirmation pages show the reference the same way')
+    pg.close()
+    pg = open_page(b)
+    sizes = pg.evaluate("[...new Set(window.__demo.getSubs().flatMap(s=>s.photos).map(p=>p.width+'x'+p.height))]")
+    check(sizes == ['1600x1067'], 'seed photo sizes are the real 1600 x 1067 %s' % sizes)
+    sign(pg, 'Editor'); nav(pg, 'newsletters'); pg.click('[data-sendiss]'); pg.click('[data-tb]')
+    check(pg.inner_text('label[for=tb-reason]').strip() == 'Reason', 'Withdraw from approval field label is Reason')
+    sign(pg, 'Admin'); nav(pg, 'admin'); pg.click('[data-at=checks]'); pg.click('[data-chkpause]')
+    check(pg.inner_text('[data-chkpause-yes]').strip() == 'Pause new articles', 'the Pause confirm button says Pause new articles')
+    pg.close()
+    # summary links share one style
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'team')
+    st = pg.evaluate("[...document.querySelectorAll('[data-ic=summary] a,[data-ic=summary] button,#teamsum2 button')].filter(e=>e.getClientRects().length).map(e=>{const c=getComputedStyle(e);return [c.color,c.fontWeight,c.textDecorationLine,c.fontSize].join('|')})")
+    sign(pg, 'Contributor'); nav(pg, 'mine')
+    st += pg.evaluate("[...document.querySelectorAll('[data-ic=summary] a,[data-ic=summary] button')].filter(e=>e.getClientRects().length).map(e=>{const c=getComputedStyle(e);return [c.color,c.fontWeight,c.textDecorationLine,c.fontSize].join('|')})")
+    check(len(st) >= 2 and len(set(st)) == 1, 'summary links share one style %s' % sorted(set(st)))
+    pg.close()
+    # column widths
+    for w in [1280, 1024]:
+        pg = open_page(b, width=w); sign(pg, 'Admin'); nav(pg, 'admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(150)
+        wrapped = pg.evaluate("[...document.querySelectorAll('#u-body table td')].filter(td=>/@|^[A-Z][a-z]+ [A-Z][a-z]+$/.test(td.innerText.trim())&&td.getClientRects().length).filter(td=>{const r=document.createRange();r.selectNodeContents(td);return r.getClientRects().length>1&&[...r.getClientRects()].some(x=>Math.abs(x.top-r.getClientRects()[0].top)>4)}).map(td=>td.innerText.trim())")
+        check(not wrapped, '%d: names and emails never wrap on Users %s' % (w, wrapped))
+        sign(pg, 'Editor'); nav(pg, 'reports')
+        bad = []
+        for rt in ['planning', 'status']:
+            pg.click('[data-rt=%s]' % rt); pg.wait_for_timeout(150)
+            bad += pg.evaluate("""(()=>{const o=[];document.querySelectorAll('#r-body table').forEach(t=>{const hs=[...t.querySelectorAll('thead th')];hs.forEach((h,i)=>{const r=document.createRange();r.selectNodeContents(h);const ls=new Set([...r.getClientRects()].map(x=>Math.round(x.top)));if(/^(Pages planned|Category)$/.test(h.innerText.trim())&&ls.size>1)o.push('wrapped '+h.innerText.trim());if(/Pages/.test(h.innerText)){t.querySelectorAll('tbody tr').forEach(tr=>{const td=tr.children[i];if(td&&td.innerText.trim()&&getComputedStyle(td).textAlign!=='right')o.push('not right '+h.innerText.trim()+' '+td.innerText.trim())})}});t.querySelectorAll('tbody td').forEach(td=>{if(/^(Community news|Clubs and groups|Events|Notices)$/.test(td.innerText.trim())){const r=document.createRange();r.selectNodeContents(td);if(new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size>1)o.push('wrapped '+td.innerText.trim())}})});return o})()""")
+        pg.select_option('#r-issue', 'all'); pg.click('[data-rt=planning]'); pg.wait_for_timeout(150)
+        bad += pg.evaluate("""(()=>{const o=[];document.querySelectorAll('#r-body table').forEach(t=>{[...t.querySelectorAll('thead th')].forEach((h,i)=>{const r=document.createRange();r.selectNodeContents(h);if(h.innerText.trim()==='Pages planned'&&new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size>1)o.push('wrapped Pages planned');if(/Pages/.test(h.innerText))t.querySelectorAll('tbody tr').forEach(tr=>{const td=tr.children[i];if(td&&getComputedStyle(td).textAlign!=='right')o.push('not right '+h.innerText.trim())})})});return o})()""")
+        sign(pg, 'Admin'); nav(pg, 'admin'); pg.locator('[data-at=cats]:visible').first.click(); pg.wait_for_timeout(100)
+        bad += pg.evaluate("[...document.querySelectorAll('#view-admin table td')].filter(td=>/^(Community news|Clubs and groups)$/.test(td.innerText.trim())).filter(td=>{const r=document.createRange();r.selectNodeContents(td);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size>1}).map(td=>'wrapped '+td.innerText.trim())")
+        bad += pg.evaluate("[...document.querySelectorAll('#view-admin table')].flatMap(t=>{const hs=[...t.querySelectorAll('thead th')];return hs.map((h,i)=>/Pages/.test(h.innerText)?[...t.querySelectorAll('tbody tr')].map(tr=>tr.children[i]).filter(td=>td&&getComputedStyle(td).textAlign!=='right').map(()=>'admin not right'):[]).flat()})")
+        pg.locator('[data-at=issues]:visible').first.click(); pg.click('[data-expall]') if pg.locator('[data-expall]').count() else None; pg.wait_for_timeout(100)
+        bad += pg.evaluate("[...document.querySelectorAll('#view-admin table')].flatMap(t=>{const hs=[...t.querySelectorAll('thead th')];return hs.map((h,i)=>/Pages/.test(h.innerText)?[...t.querySelectorAll('tbody tr')].map(tr=>tr.children[i]).filter(td=>td&&td.innerText.trim()&&getComputedStyle(td).textAlign!=='right').map(()=>'newsletters pages not right'):[]).flat()})")
+        check(not bad, '%d: column widths and Pages alignment %s' % (w, sorted(set(bad))[:12]))
+        pg.close()
+    pg = open_page(b, width=390); sign(pg, 'Admin'); nav(pg, 'admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(150)
+    cols = pg.evaluate("[...document.querySelectorAll('#u-body table td')].filter(td=>/Role/.test(td.dataset.l||'')).map(td=>[...td.querySelectorAll('*')].concat([td]).filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())).map(e=>getComputedStyle(e).color)).flat()")
+    check(len(cols) > 0 and len(set(cols)) == 1, '390: Users role text is one colour %s' % sorted(set(cols)))
+    pg.close()
+    # photos
+    pg = open_page(b)
+    def tool(k):
+        pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('[data-test=%s]' % k); pg.evaluate("document.querySelector('#demo-tools').open=false"); pg.wait_for_timeout(200)
+    tool('sharp'); tool('blur')
+    pg.fill('#f-title', 'Beach clean'); pg.fill('#f-story', ' '.join(['harbour'] * 45)); pg.click('#send'); pg.wait_for_timeout(300)
+    bad = pg.evaluate("""(()=>{const o=[];document.querySelectorAll('details.photo').forEach(d=>{const pill=d.querySelector('summary .pill');const sh=d.querySelector('.sharp-ok');if(pill&&/Fix this photo/.test(pill.innerText)&&sh&&sh.getClientRects().length)o.push('Sharp enough beside Fix this photo');d.querySelectorAll('.checks li.bad').forEach(li=>{const fe=d.querySelector('.fe:not(.hidden)');const a=getComputedStyle(li),b2=fe&&getComputedStyle(fe);if(li.querySelector('svg'))o.push('own icon');if(b2&&(a.paddingLeft!==b2.paddingLeft||a.backgroundColor!==b2.backgroundColor||a.color!==b2.color))o.push('indent/colour differs '+a.paddingLeft+' '+b2.paddingLeft);if(getComputedStyle(li,'::before').content!==getComputedStyle(fe,'::before').content)o.push('icon differs')})});return o})()""")
+    check(not bad, 'photo errors use the standard field-error look %s' % sorted(set(bad)))
+    pg.close()
+    rd = open(os.path.join(root, 'README.md')).read()
+    check('Start again' in rd and 'Add photos (optional)' in rd, 'README names Demo tools "Start again" and "Add photos (optional)"')
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_alignment, test_round8, test_photo_errors, test_filtered_inbox, test_summaries_name_their_newsletter, test_writer_errors, test_visible_text, test_photo_captions, test_reports]:
+    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_alignment, test_round8, test_photo_errors, test_filtered_inbox, test_summaries_name_their_newsletter, test_writer_errors, test_visible_text, test_photo_captions, test_reports, test_r9_past_has_articles, test_r9_stale_notes, test_r9_date_inputs, test_r9_preview_place, test_r9_check_headlines, test_r9_copy_masthead, test_r9_polish]:
+        if os.environ.get('ONLY') and t.__name__ not in os.environ['ONLY'].split(','):
+            continue
         try:
             t(b)
         except Exception as e:
+            import traceback; traceback.print_exc() if os.environ.get("TB") else None
             check(False, '%s crashed: %s' % (t.__name__, str(e).split('\n')[0][:200]))
     b.close()
 print('FAILS:', fails)

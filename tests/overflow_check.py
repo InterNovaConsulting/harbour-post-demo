@@ -62,7 +62,7 @@ with sync_playwright() as p:
         pg.click('nav [data-view=newsletters]')
         for iss in ['dec-2026','jan-2027','feb-2027']:
             t={'dec-2026':'pub','jan-2027':'cur','feb-2027':'up'}[iss]; pg.click('[data-ntab=%s]'%t)
-            if t!='cur': r=pg.evaluate(SCAN); fails.extend([(w,'newsletter list '+t,r)] if r else []); pg.click('[data-nopen=%s]'%iss)
+            if t!='cur': r=pg.evaluate(SCAN); fails.extend([(w,'newsletter list '+t,r)] if r else []); pg.click('details[data-nrow=%s] > summary'%iss)
             r=pg.evaluate(SCAN)
             if r: fails.append((w,'newsletter '+iss,r))
             pg.click('[data-prev=%s]'%iss); pg.wait_for_timeout(60); r=pg.evaluate(SCAN)

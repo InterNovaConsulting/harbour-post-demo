@@ -86,7 +86,7 @@ with sync_playwright() as p:
     pg.close()
     # approved and published also lock
     pg=b.new_page(viewport={'width':1280,'height':2200}); pg.goto(url); pg.click('#staff-link'); pg.click('[data-signin="'+('maren.holt@example.com')+'"]')
-    pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=pub]'); pg.click('[data-nopen=dec-2026]'); pg.wait_for_timeout(150)
+    pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=pub]'); pg.click('details[data-nrow=dec-2026] > summary'); pg.wait_for_timeout(150)
     check(pg.locator('.grip').count()==0 and 'locked' not in pg.inner_text('#issue-body').lower(),'published newsletter: no grips, no locked sentence'); pg.close()
     # touch drag at 390 wide
     ctx=b.new_context(viewport={'width':390,'height':3200},has_touch=True,is_mobile=True,device_scale_factor=2); pg=ctx.new_page(); open_board(pg)

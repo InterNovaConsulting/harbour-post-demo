@@ -12,7 +12,7 @@ People in the community send in articles with photos. Editors read them, accept 
 
 ## Try it
 
-Open `docs/index.html` in any modern browser. There is no server. Choose **Sign in** to pick a role. The **Demo tools** link at the bottom right of the footer holds three sample photos (sharp, blurred, tiny), **Pretend today is** (rebuilds the sample newsletters for that date, as `?today=2026-12-12` does) and **Reset data**.
+Open `docs/index.html` in any modern browser. There is no server. Choose **Sign in** to pick a role. The **Demo tools** link at the bottom right of the footer opens with today's date and holds **Pretend today is** (rebuilds the sample newsletters for that date, as `?today=2026-12-12` does), **Sample photos for the form** (sharp, blurred, tiny) and **Start again** (**Reset data**).
 
 `npm run build` joins `build/template.html` and `build/core.js` into `docs/index.html`, `src/Checks.gs` and `src/Checks.html`. `npm test` runs the Node tests.
 
@@ -34,7 +34,7 @@ Sample people: Aoife Bell (Contributor), Maren Holt (Editor), Jonas Pike (Approv
 
 1. **Send an article.** The contributor fills in About you, Your article and Photos, then chooses **Send my article**. Pressing Send with something missing shows one "Action needed" box at the top of the form, with a link to each field.
 2. **Articles, Inbox.** Each article is New, then In review once an editor opens it. The editor chooses **Accept for January 2027** (with category, pages planned and newsletter), **Request changes** or **Decline**. Request changes and Decline need a reason.
-3. **Changes requested.** The contributor sees a Check box on My articles and chooses **Edit and send again**, or **Withdraw article**. A withdrawn article can be sent again by its contributor (**Send again**). It returns to the Inbox as New.
+3. **Changes requested.** The contributor sees a Check box on My articles and chooses **Send again**, which opens the Send again page, or **Withdraw article**. A withdrawn article can be sent again by its contributor (**Send again**). It returns to the Inbox as New.
 4. **Newsletters, Current.** The editor puts accepted articles in order, checks the pages and chooses **Send for approval**. The Check line shows pages to fill and days left.
 5. **For approval.** The approver answers each article with **Approve** or **Request changes**, then chooses **Approve newsletter** or **Request changes** for the whole newsletter. When it is sent back, the editor sees a Check box saying who asked and why. When the editor sends one article back to the approver, it returns to the approver as To approve with the editor's note, and the other approved articles stay approved. Sending the newsletter for approval again never resets approved articles.
 6. **Publish.** An approved newsletter shows "Check: Publish January 2027" on Current. **Publish** asks for the publish date. The panel keeps what was typed after an error. The panel starts with the planned publish date. An approved newsletter with a future publish date stays on Current as "Approved, publish 2 Jan 2027" with the Check until it is published; Upcoming holds only Planned newsletters. Publishing moves it to Past.
@@ -46,12 +46,12 @@ Each newsletter has dates in this order: **Articles by**, **Approve by**, **Publ
 
 ## Screens and labels
 
-- **Send an article:** About you (Name, Email), Your article (Article title, Article text), Photos (Choose photos). Each photo has a caption, a credit and who is in it. A photo with an error shows a red pill and opens by itself. Send my article.
+- **Send an article:** About you (Name, Email), Your article (Article title, Article text), Photos (Add photos (optional), with **Choose photos**). Each photo has a caption, a credit and who is in it. A photo with an error shows a red pill and opens by itself. Send my article.
 - **My articles:** a summary line, then Current and Past lists. Each row opens to the article, its status and its buttons.
 - **Articles:** tabs Inbox and Declined. The Inbox has a search, a status filter and a Possible repeats filter, a summary, three tiles (New, In review, Approver changes) and the list. Declined lists declined articles, then those withdrawn by the contributor.
-- **Newsletters:** tabs Current, Upcoming and Past, with From year and To year on Upcoming and Past. A newsletter shows its dates, a Check line, **Preview newsletter**, its action button and Articles by category.
+- **Newsletters:** tabs Current, Upcoming and Past, with From year and To year on Upcoming and Past. Each newsletter on Upcoming and Past is one row that opens in place. A newsletter shows its dates, any Check lines, one button row that starts with **Preview newsletter** and then its action button, and Articles by category.
 - **Reports:** tabs Pages planned, Article progress, Deadline risk and Top contributors. Each has a From year, To year and Newsletter choice. With All newsletters, each report keeps its own columns, one row per newsletter.
-- **For approval:** one sentence ("January 2027: approve by 22 Dec 2026." or "None waiting for approval."), tiles To approve, Approver changes and Approved, then the articles.
+- **For approval:** one sentence ("January 2027: approve by 22 Dec 2026." or "None waiting for approval."), tiles To approve, Approver changes and Approved, then the articles, and Past, where each published newsletter opens in its row.
 - **Admin:** Maintain newsletters (**Add a newsletter**), Maintain categories (**Add a category**), Maintain checks (sizes, limits and the pause switch) and Maintain users (**Add a user**, which sends the invite). Removing access shows a Check box with **Remove access** and **Cancel**.
 
 The sub-tab band sits directly under the page title on every page.
@@ -59,7 +59,7 @@ The sub-tab band sits directly under the page title on every page.
 ## Messages
 
 - Errors use one box headed "Action needed: N things to fix". Each line links to its field and the field shows its message.
-- Warnings use a gold Check box headed "Check: ...". Information (for example the paused notice and the possible repeat note) uses the Info box: Nebula blue bar on a Stardust background, marked info.
+- Warnings use a gold Check box whose headline says what to check ("Check: Publish January 2027", "Check: Make the changes the editor asked for"). Information (for example the paused notice and the possible repeat note) uses the Info box: Nebula blue bar on a Stardust background, marked info.
 - Toasts say what happened and to what: "Accepted for January 2027: “Title”.", "Declined: “Title”.", "Changes requested: “Title”.", "Category added: Sport.", "March 2027 added.", "Access removed: Maren Holt.", "Invite sent to name@example.com."
 - Empty lists say "None."
 

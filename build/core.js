@@ -984,7 +984,7 @@
     if (!inIssue(subs, issue.id).length) return { ok: false, message: 'There are no accepted articles in this newsletter.', fix: 'Accept at least one article from the Inbox first.' };
     var bl = issueBlockers(issue, subs);
     if (bl.length) return { ok: false, message: 'Not everything is settled yet.', fix: 'Resolve each item below, then send again.', blockers: bl };
-    issue.state = 'Waiting for approval'; issue.sentOn = whenIso.slice(0, 10); issue.issueAnswer = null;
+    issue.state = 'Waiting for approval'; issue.sentOn = whenIso.slice(0, 10); issue.issueAnswer = null; issue.takenBack = null;
     // Approved answers stay when a newsletter is sent again. Only an article the editor sent back keeps its Waiting state.
     return { ok: true };
   }
@@ -1002,7 +1002,7 @@
     if (answer === 'change' && !c) return { ok: false, message: 'Enter the changes needed.', fix: 'Enter the changes needed.' };
     if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     issue.issueAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) };
-    issue.state = answer === 'approved' ? 'Approved' : 'Open';
+    issue.state = answer === 'approved' ? 'Approved' : 'Open'; issue.takenBack = null;
     return { ok: true };
   }
   // The editor takes an issue back from the client. A reason is needed. It is logged with who and when.
