@@ -2,7 +2,7 @@
 # or if any element sticks out of its card. Run: python3 tests/overflow_check.py
 import os,sys
 from playwright.sync_api import sync_playwright
-url='file://'+os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','docs','index.html'))
+url='file://'+os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','docs','index.html'))+'?today=2026-12-12'
 SCAN='''()=>{const bad=[];
  const boxes=document.querySelectorAll('.chip,.pill,.flag-s,.notebox,.tab,.btn,.ph-icon,.pillgap,.kpi .blk,.errbox,.summary');
  boxes.forEach(e=>{if(!e.offsetParent)return;if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')bad.push('text wider than box: '+e.className+' '+(e.textContent||'').trim().slice(0,40))});

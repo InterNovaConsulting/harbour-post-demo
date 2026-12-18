@@ -241,15 +241,15 @@ t('issue summary: planned, undecided and gap maths', () => {
 });
 t('issue summary: over space reports the excess, gap is zero', () => { const s = HP.issueSummary(ISS, [mkS('a1', 'Accepted', 7)]); assert.strictEqual(s.over, 1); assert.strictEqual(s.gap, 0); });
 t('deadline: far away with pages empty is Watch', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 1)], '2026-11-20'); assert.strictEqual(r.level, 'Watch'); assert.strictEqual(r.daysLeft, 28); });
-t('deadline: pages empty with 6 days left is Watch, in one plain sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2), mkS('a2', 'New', 1)], '2026-12-12'); assert.strictEqual(r.level, 'Watch'); assert.strictEqual(r.daysLeft, 6); assert.strictEqual(r.why, '4 pages still need articles, 6 days left.'); });
-t('deadline: under 2 days left with pages empty is At risk, with the sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-17'); assert.strictEqual(r.level, 'At risk'); assert.strictEqual(r.why, 'At risk: 1 page still to fill and only 1 day left.'); assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-18').why, 'At risk: 1 page still to fill and the deadline is today.'); });
+t('deadline: pages empty with 6 days left is Watch, in one plain sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2), mkS('a2', 'New', 1)], '2026-12-12'); assert.strictEqual(r.level, 'Watch'); assert.strictEqual(r.daysLeft, 6); assert.strictEqual(r.why, '4 pages to fill, 6 days left.'); });
+t('deadline: under 2 days left with pages empty is At risk, with the sentence', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-17'); assert.strictEqual(r.level, 'At risk'); assert.strictEqual(r.why, 'At risk: 1 page to fill and only 1 day left.'); assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 5)], '2026-12-18').why, 'At risk: 1 page to fill and the deadline is today.'); });
 t('deadline: all pages filled is On track', () => { const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 6)], '2026-12-12'); assert.strictEqual(r.level, 'On track'); assert.strictEqual(r.why, 'On track: all 6 pages filled.'); });
 t('issue stage: Open, Ready to send, Waiting for approval, Approved, Published', () => { const o = Object.assign({}, ISS); assert.strictEqual(HP.issueStage(o, []), 'Open'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 1, 'i1'), { category: 'Events' })]), 'Open'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 6, 'i1'), { category: 'Events' })]), 'Ready to send'); assert.strictEqual(HP.issueStage(o, [Object.assign(mkS('a1', 'Accepted', 6, 'i1'), { category: 'Events', photos: [] })]), 'Ready to send'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Sent for approval' }), []), 'Waiting for approval'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Approved' }), []), 'Approved'); assert.strictEqual(HP.issueStage(Object.assign({}, ISS, { state: 'Published' }), []), 'Published'); });
 t('deadline: the arithmetic is shown correctly, whichever side is bigger', () => {
   const r = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 2), mkS('a2', 'New', 1)], '2026-12-12'); const sm = r.summary;
-  assert.strictEqual(sm.gap - sm.maybe, r.shortfall); assert.strictEqual(r.why, '4 pages still need articles, 6 days left.'); assert(/\d+ waiting articles? would use 1 page, 3 fewer than the 4 free\./.test(r.sum), r.sum);
+  assert.strictEqual(sm.gap - sm.maybe, r.shortfall); assert.strictEqual(r.why, '4 pages to fill, 6 days left.'); assert(/\d+ waiting articles? would use 1 page, 3 fewer than the 4 to fill\./.test(r.sum), r.sum);
   const big = HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 4.5), mkS('a2', 'New', 2.75)], '2026-12-12'); assert.strictEqual(big.surplus, 1.25); assert.strictEqual(big.shortfall, 0);
-  assert(/\d+ waiting articles? would use 2\.75 pages, 1\.25 more than are free\./.test(big.sum), big.sum); assert(!/0\.00/.test(big.sum)); assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 3), mkS('a2', 'New', 6)], '2026-12-12').sum, '1 waiting article would use 6 pages, 3 more than are free.');
+  assert(/\d+ waiting articles? would use 2\.75 pages, 1\.25 more than the pages to fill\./.test(big.sum), big.sum); assert(!/0\.00/.test(big.sum)); assert.strictEqual(HP.deadlineRisk(ISS, [mkS('a1', 'Accepted', 3), mkS('a2', 'New', 6)], '2026-12-12').sum, '1 waiting article would use 6 pages, 3 more than the pages to fill.');
 });
 t('pages: no trailing zeros, with page and pages in the right place', () => { assert.strictEqual(HP.pagesText(1), '1 page'); assert.strictEqual(HP.pagesText(2), '2 pages'); assert.strictEqual(HP.pagesText(0.75), '0.75 pages'); assert.strictEqual(HP.pagesText(4.5), '4.5 pages'); assert.strictEqual(HP.fmtPages(6), '6'); });
 t('risk rule is written in words for Watch and At risk', () => { assert(/At risk/.test(HP.RISK_RULE) && /Watch/.test(HP.RISK_RULE) && /2 days/.test(HP.RISK_RULE)); });
@@ -297,7 +297,7 @@ t('flags: nothing a writer can fix is left as an editor flag', () => { const ok 
 
 // ---- life cycle: inbox, decisions, issues, approval ----
 const mkIssue = (id, state, extra) => Object.assign({ id, name: id + ' issue', short: id, deadline: '2026-12-18', pages: 6, state: state || 'Open' }, extra || {});
-const mkStory = (ref, status, extra) => Object.assign({ ref, status: status || 'New', title: 'T' + ref, name: 'N', email: 'n@example.com', story: Array(60).fill('w').join(' '), photos: [], issueId: null, log: [] }, extra || {});
+const mkStory = (ref, status, extra) => Object.assign({ ref, status: status || 'New', title: 'T' + ref, name: 'N', email: 'n@example.com', story: Array(60).fill('w').join(' '), photos: [], issueId: null, category: 'Events', log: [] }, extra || {});
 const WHO = 'Maren Holt', T = '2026-12-12T10:00:00Z';
 t('life: statuses are New, In review, Changes requested, Accepted, Declined, Withdrawn', () => assert.deepStrictEqual(HP.STATUSES, ['New', 'In review', 'Changes requested', 'Accepted', 'Declined', 'Withdrawn']));
 t('life: opening an article marks it as in review, by name and time, with no extra click', () => { const s = mkStory('1'); assert.strictEqual(HP.inbox([s]).length, 1); const r = HP.openForReview(s, WHO, T); assert(r.ok && r.changed); assert.strictEqual(s.status, 'In review'); assert.strictEqual(s.reviewer.name, WHO); assert.strictEqual(s.reviewer.when, T); assert.strictEqual(s.log.length, 1); const again = HP.openForReview(s, WHO, T); assert(again.ok && !again.changed); assert.strictEqual(s.log.length, 1); assert.strictEqual(HP.statusLabel(s, []), 'In review'); });
@@ -308,6 +308,7 @@ t('life: accept puts the article in the chosen issue, last in order, and logs it
   assert(HP.acceptStory(s, j, list, WHO, T).ok); assert.strictEqual(s.status, 'Accepted'); assert.strictEqual(s.issueId, 'jan'); assert.strictEqual(s.order, 4);
   assert.strictEqual(s.log[0].note, 'Accepted for jan issue'); assert.strictEqual(HP.statusLabel(s, [mkIssue('jan', 'Open', { short: 'Jan 2027' })]), 'Accepted'); assert.strictEqual(HP.inbox(list).length, 0);
 });
+t('life: accepting needs a category, and the error is Select a category.', () => { const s = mkStory('1', 'New', { category: '' }); const r = HP.acceptStory(s, mkIssue('jan'), [s], WHO, T); assert(!r.ok && r.fix === 'Select a category.'); assert.strictEqual(s.status, 'New'); assert(HP.acceptStory(s, mkIssue('jan'), [s], WHO, T, { category: 'Events' }).ok); });
 t('life: a decided article cannot be accepted again, and a locked issue refuses', () => {
   const a = mkStory('1', 'Accepted', { issueId: 'jan' }); assert(!HP.acceptStory(a, mkIssue('feb'), [a], WHO, T).ok);
   ['Sent for approval', 'Approved', 'Published'].forEach(st => { const s = mkStory('2'); const r = HP.acceptStory(s, mkIssue('jan', st), [s], WHO, T); assert(!r.ok && (r.fix && !/Fix:/.test(r.fix)), st); assert.strictEqual(s.status, 'New'); });
@@ -377,7 +378,7 @@ t('issue: headline reads like "January 2027: 4 articles accepted, 4.5 of 6 pages
 });
 t('issue: space counts only that issue, and waiting articles are the inbox', () => {
   const l = [mkS('a1', 'Accepted', 2, 'j'), mkS('a2', 'Accepted', 3, 'k'), mkS('a3', 'New', 1), mkS('a4', 'Changes requested', 5)];
-  const s = HP.issueSummary(mkIssue('j'), l); assert.strictEqual(s.planned, 2); assert.strictEqual(s.maybe, 1); assert.strictEqual(s.acceptedCount, 1);
+  const s = HP.issueSummary(mkIssue('j'), l); assert.strictEqual(s.planned, 2); assert.strictEqual(s.maybe, 6); assert.strictEqual(s.acceptedCount, 1);
 });
 t('issue: the approver sees the accepted articles of one issue in print order, no email', () => {
   const cats = ['Community news', 'Events'];

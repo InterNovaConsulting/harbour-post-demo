@@ -86,7 +86,7 @@ t('setup: an Issues tab with December published, January open, February planned'
 t('decide: a new article goes to review, then is accepted for an issue, and is logged with who', () => {
   const ref = C.listForTeam()[0].ref;
   assert(C.decide(ref, 'review').ok); assert.strictEqual(subRow(ref)[7], 'In review');
-  assert(C.decide(ref, 'accept', 'jan-2027').ok); const r = subRow(ref); assert.strictEqual(r[7], 'Accepted'); assert.strictEqual(r[17], 'jan-2027');
+  assert(C.decide(ref, 'accept', 'jan-2027', { category: 'Events' }).ok); const r = subRow(ref); assert.strictEqual(r[7], 'Accepted'); assert.strictEqual(r[17], 'jan-2027');
   assert.strictEqual(lastLog()[2], 'maren.holt@example.com'); assert.strictEqual(lastLog()[4], 'Accepted'); assert(/Accepted for January 2027 newsletter/.test(lastLog()[5]));
 });
 t('edit: only an editor edits, the writer original is kept, the edit is logged, and bad text is refused', () => {
@@ -105,8 +105,8 @@ t('edit: only an editor edits, the writer original is kept, the edit is logged, 
   email.value = 'maren.holt@example.com';
 });
 t('decide: bad actions, a decided article, an unknown issue and an unknown ref are refused', () => {
-  const ref = C.listForTeam()[0].ref; assert(!C.decide(ref, 'accept', 'feb-2027').ok); assert(!C.decide(ref, 'bogus', '').ok); assert(!C.decide('HP-nope', 'review').ok);
-  const second = C.listForTeam()[1].ref; assert(!C.decide(second, 'accept', 'nope').ok); assert(!C.decide(second, 'accept', 'dec-2026').ok);
+  const ref = C.listForTeam()[0].ref; assert(!C.decide(ref, 'accept', 'feb-2027', { category: 'Events' }).ok); assert(!C.decide(ref, 'bogus', '').ok); assert(!C.decide('HP-nope', 'review').ok);
+  const second = C.listForTeam()[1].ref; assert(!C.decide(second, 'accept', 'nope', { category: 'Events' }).ok); assert(!C.decide(second, 'accept', 'dec-2026', { category: 'Events' }).ok);
 });
 t('decide: changes and decline need a note, and the note is saved for the writer', () => {
   const list = C.listForTeam(), a = list[1].ref, b = list[2].ref;
@@ -132,15 +132,15 @@ t('issue: send needs categories, then the approver approves and the issue is loc
   email.value = 'editor@client.example.com'; assert.throws(() => C.sendIssueForApproval('jan-2027')); assert.throws(() => C.publishIssue('jan-2027'));
   email.value = 'maren.holt@example.com'; assert(C.sendIssueForApproval('jan-2027').ok); assert.strictEqual(C.listIssues()[1].state, 'Sent for approval');
   const lk = C.editStory(ref, 'Another title', Array(50).fill('v').join(' ')); assert(!lk.ok && /Withdraw from approval/.test(lk.message));
-  assert(!C.decide(C.listForTeam()[3].ref, 'accept', 'jan-2027').ok); assert(!C.sendIssueForApproval('jan-2027').ok); assert(!C.publishIssue('jan-2027').ok);
+  assert(!C.decide(C.listForTeam()[3].ref, 'accept', 'jan-2027', { category: 'Events' }).ok); assert(!C.sendIssueForApproval('jan-2027').ok); assert(!C.publishIssue('jan-2027').ok);
   email.value = 'editor@client.example.com'; assert(!C.answerIssue('jan-2027', 'change', ' ').ok);
   const blocked = C.answerIssue('jan-2027', 'approved', ''); assert(!blocked.ok && /still needs? your answer/.test(blocked.fix));
   C.listForClient('jan-2027').stories.forEach(x => assert(C.setClientAnswer(x.ref, 'approved', '').ok)); assert(C.answerIssue('jan-2027', 'approved', '').ok); assert.strictEqual(C.listIssues()[1].state, 'Approved');
-  email.value = 'maren.holt@example.com'; assert(!C.decide(C.listForTeam()[3].ref, 'accept', 'jan-2027').ok); assert(!C.decide(ref, 'move', 'feb-2027').ok); assert(!C.setSectionAndPages(ref, 'Events', 2).ok);
+  email.value = 'maren.holt@example.com'; assert(!C.decide(C.listForTeam()[3].ref, 'accept', 'jan-2027', { category: 'Events' }).ok); assert(!C.decide(ref, 'move', 'feb-2027').ok); assert(!C.setSectionAndPages(ref, 'Events', 2).ok);
   assert(C.publishIssue('jan-2027').ok); const is = C.listIssues()[1]; assert.strictEqual(is.state, 'Published'); assert(/^\d{4}-\d{2}-\d{2}$/.test(is.publishedOn)); assert(!C.publishIssue('jan-2027').ok);
 });
 t('issue: an approver change goes back to Open with the note, and can be sent again', () => {
-  const l = C.listForTeam(), ref = l[3].ref; C.decide(ref, 'accept', 'feb-2027'); C.setSectionAndPages(ref, 'Notices', 1);
+  const l = C.listForTeam(), ref = l[3].ref; C.decide(ref, 'accept', 'feb-2027', { category: 'Events' }); C.setSectionAndPages(ref, 'Notices', 1);
   W.tabs.Issues.rows[3][8] = 'Open';
   assert(C.sendIssueForApproval('feb-2027').ok);
   email.value = 'editor@client.example.com'; assert(C.answerIssue('feb-2027', 'change', 'Move the notices first').ok);

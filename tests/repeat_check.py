@@ -3,7 +3,7 @@
 import os
 from playwright.sync_api import sync_playwright
 root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
-url='file://'+os.path.abspath(os.path.join(root,'docs','index.html'))
+url='file://'+os.path.abspath(os.path.join(root,'docs','index.html'))+'?today=2026-12-12'
 fails=[]
 def check(c,m):
     print(('PASS ' if c else 'FAIL ')+m)
@@ -23,13 +23,13 @@ with sync_playwright() as p:
         check(pg.locator('#list .fl.rep').count()==3,name+': three seeded articles carry Possible repeat')
         tap(pg,'#list .story-row[data-ref="%s"] > summary'%R8)
         box=pg.inner_text('.story-row[open] .notebox.rep')
-        check('Harbour wall repairs' in box and R7 in box and 'In review' in box and 'Open that article' in box,name+': the repeat names the other article, its reference and status %r'%box[:140])
+        check('Harbour wall repairs' in box and R7 in box and 'In review' in box and pg.locator('.story-row[open] .notebox.rep .hlbtn[data-goto]').count()==1,name+': the repeat names the other article, its reference and status, and the headline opens it %r'%box[:140])
         tap(pg,'.story-row[open] [data-goto="%s"]'%R7); pg.wait_for_timeout(150)
         check(pg.locator('.story-row[open]').get_attribute('data-ref')==R7,name+': the link opens the other article')
         # not a repeat, with a note
         tap(pg,'.story-row[open] [data-mode=notrep]'); pg.fill('.story-row[open] textarea','Different repairs, different wall'); tap(pg,'.story-row[open] [data-noteform] button[type=submit]'); pg.wait_for_timeout(150)
         check(not flagged(pg,R7) and not flagged(pg,R8),name+': Not a repeat clears the flag on both articles')
-        check(pg.inner_text('[data-go=inbox-rep] .blk').strip()=='1' and pg.inner_text('[data-go=inbox-rep] .lbl')=='Possible repeats',name+': the Possible repeats tile counts only the remaining repeat %r'%pg.inner_text('#needs')[:200])
+        pg.check('#frep'); pg.wait_for_timeout(100); check(pg.locator('#list .fl.rep').count()==1 and pg.locator('#list .story-row').count()==1,name+': the repeats filter now lists only the remaining repeat'); pg.uncheck('#frep')
         tap(pg,'#list .story-row[data-ref="%s"] > summary'%R8); check('not a repeat' in pg.text_content('.story-row[open]').lower() and 'Different repairs' in pg.text_content('.story-row[open]'),name+': the note is in the article log')
         pg.context.close()
         # declining one clears the other

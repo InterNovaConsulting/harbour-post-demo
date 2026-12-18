@@ -3,7 +3,7 @@
 import sys, os
 from playwright.sync_api import sync_playwright
 root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
-url='file://'+os.path.abspath(os.path.join(root,'docs','index.html'))
+url='file://'+os.path.abspath(os.path.join(root,'docs','index.html'))+'?today=2026-12-12'
 fails=[]
 def check(c,m):
     print(('PASS ' if c else 'FAIL ')+m)
@@ -86,7 +86,7 @@ with sync_playwright() as p:
         sign(pg,'Maren Holt'); pg.click('nav [data-view=team]'); pg.wait_for_timeout(200)
         need=pg.inner_text('#needs') if pg.locator('#needs').count() else pg.inner_text('#view-team')
         rep_rows=pg.locator('#list .story-row .fl.rep').count(); 
-        n=int(pg.inner_text('[data-go=inbox-rep] .blk').strip() or 0)
+        pg.check('#frep'); pg.wait_for_timeout(100); n=pg.locator('#list .story-row').count(); pg.uncheck('#frep'); pg.wait_for_timeout(100)
         check(n==rep_rows and n>=1,name+': possible repeats count equals rows with a Repeat flag (%s vs %s)'%(n,rep_rows))
         check(pg.locator('#list .story-row .flag-s').filter(has_text=re.compile('Photo')).count()==0,name+': no photo flags in the Inbox')
         # no decision wording, no trailing-zero pages, tab names not repeated as h2
@@ -162,13 +162,13 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     for name,w in [('desktop',1280),('phone',390)]:
         pg=b.new_page(viewport={'width':w,'height':844}); pg.goto(url)
-        check(pg.is_enabled('#send') and 'needed unless marked optional' in pg.inner_text('#form'),name+': Send is enabled and required fields are explained')
+        check(pg.is_enabled('#send') and 'required unless marked optional' in pg.inner_text('#form'),name+': Send is enabled and required fields are explained')
         check(pg.locator('#form [aria-invalid=true]').count()==0 and pg.is_hidden('#summary'),name+': nothing red before Send')
         pg.fill('#f-name','Ana Silva'); pg.fill('#f-email','ana@'); pg.fill('#f-story','Only a few words here now.')
         pg.click('#send'); pg.wait_for_timeout(200)
         items=[x.strip() for x in pg.locator('#summary li').all_inner_texts()]
         check(items==['Enter a valid email address, for example name@example.com.','Enter a title for the article.','Add at least 40 words to the article (you have 6).'],name+': summary lists exactly the missing items %s'%items)
-        check('Check these 3 things' in pg.inner_text('#summary'),name+': summary heading counts the items')
+        check('Action needed: 3 things to fix' in pg.inner_text('#summary'),name+': summary heading counts the items')
         check(pg.evaluate("document.activeElement.id")=='summary',name+': focus moves to the summary')
         inv=pg.evaluate("[...document.querySelectorAll('[aria-invalid=true]')].map(e=>e.id)")
         check(sorted(inv)==['f-email','f-story','f-title'],name+': exactly those fields are marked red %s'%inv)
@@ -186,7 +186,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(); pg.goto(url); pg.click('#staff-link')
     o=[x.strip().split('\n')[0] for x in pg.locator('#rolegrid .rolebtn').all_inner_texts()]
     check(o==['Contributor','Editor','Approver','Admin','Admin and Editor'],'sign-in lists one button per role in process order, one combined button %s'%o)
-    check('Pick a role to see what that person can see and do' in pg.inner_text('#view-signin') and 'Real users sign in with their own account' in pg.inner_text('#view-signin'),'sign-in hint is shown above the picker')
+    check('Demo sign-in. Select a role.' in pg.inner_text('#view-signin'),'sign-in hint is shown above the picker')
     check(not any(n in ' '.join(o) for n in ['Ilse','Maren','Jonas','Priya','Noor']),'no person names in the picker')
     pg.click('[data-signin="maren.holt@example.com"]')
     check('Signed in as Maren Holt, Editor' in pg.inner_text('#acct'),'the sample name shows in the header after sign-in')
@@ -222,7 +222,7 @@ with sync_playwright() as p:
         check(len(chips)==1 and chips[0].endswith('Open'),name+': the newsletter card has one stage pill (Open while pages are still to fill) %s'%chips)
         check('Watch' not in card.inner_text() and 'Open for articles' not in card.inner_text(),name+': no Watch pill and no old stage name')
         check(card.locator('.dates').count()==0 and 'Articles by 18 Dec \u00B7 Approve by 22 Dec \u00B7 Publish 2 Jan' in card.locator('.osmeta').inner_text(),name+': the dates are one facts line, not three separate lines')
-        check('1.5 pages still need articles, 6 days left.' in card.locator('.riskline').inner_text(),name+': one risk sentence under the dates')
+        check('1.5 pages to fill, 6 days left.' in card.locator('.riskline').inner_text(),name+': one risk sentence under the dates')
         check(card.locator('.riskline').count()==1 and 'would use' not in card.inner_text(),name+': the sentence is not repeated')
         pg.close()
     b.close()
@@ -249,11 +249,11 @@ with sync_playwright() as p:
         check('5 of 6 pages' in head(),name+': changing pages updates the newsletter count at once')
         # warning before saving into a full issue
         pg.select_option(row+' [data-mv]','feb-2027'); pg.fill(row+' [data-pg]','20'); pg.click(row+' [data-save]'); pg.wait_for_timeout(150)
-        w_=pg.inner_text(row+' .storyform'); check(_re.search(r'February has [\d.]+ pages? free and this article needs 20\. Save anyway\?',w_) is not None and pg.locator(row).count()==1,name+': warning before moving into too little space')
+        w_=pg.inner_text(row+' .storyform'); check(_re.search(r'February has [\d.]+ pages? to fill and this article needs 20\. Save anyway\?',w_) is not None and pg.locator(row).count()==1,name+': warning before moving into too little space')
         check(pg.locator(row+' [data-save]').inner_text()=='Save anyway',name+': the button becomes Save anyway')
         pg.fill(row+' [data-pg]','2'); pg.click(row+' [data-save]'); pg.wait_for_timeout(200)
         check(pg.locator(row).count()==0,name+': a moved article leaves the January list')
-        m=pg.inner_text('#toast'); check('Saved: moved to February 2027, Community news. January now has 3 pages free.' in m,name+': confirmation names the newsletter, section and free pages')
+        m=pg.inner_text('#toast'); check('Saved: moved to February 2027, Community news. January now has 3 pages to fill.' in m,name+': confirmation names the newsletter, section and free pages')
         check('3 articles accepted \u00B7 3 of 6 pages' in head(),name+': January counts updated straight away')
         pg.click('[data-ntab=up]'); pg.click('[data-nopen=feb-2027]'); pg.wait_for_timeout(150)
         check(pg.locator('#issue-body '+row.split(' ',1)[1]).count()==1 and '2 articles accepted \u00B7 3 of 6 pages' in head(),name+': it appears in February and February counts update')
@@ -265,7 +265,7 @@ with sync_playwright() as p:
         check('4 articles accepted \u00B7 5 of 6 pages' in head(),name+': January is back to 4 articles, 5 of 6 pages')
         # locked while with the client
         pg.click('[data-sendiss]'); pg.wait_for_timeout(150); opn(); pg.wait_for_timeout(150)
-        check('This newsletter is waiting for approval. Use Withdraw from approval on the newsletter card to make changes.' in pg.inner_text(row) and pg.locator(row+' [data-save]').count()==0,name+': locked card says why')
+        check('Locked while waiting for approval. Withdraw it from approval to make changes.' in pg.inner_text(row) and pg.locator(row+' [data-save]').count()==0,name+': locked card says why')
         pg.close()
     b.close()
 print('FAILS:',fails); sys.exit(1 if fails else 0)

@@ -100,8 +100,8 @@
     var ext = (n.match(/\.([a-z0-9]+)$/) || [])[1] || '';
     if (/heic|heif/.test(m) || ext === 'heic' || ext === 'heif' || ext === 'hif') {
       return { ok: false, code: 'heic',
-        message: 'This is a HEIC photo (the default on many iPhones). We cannot read it here.',
-        fix: 'Send this HEIC photo as a JPEG instead: on an iPhone, open Settings, Camera, Formats, then choose "Most Compatible", then add the photo again.' };
+        message: 'HEIC photos are not supported.',
+        fix: 'Save the photo as JPEG or PNG, then add it again. On an iPhone: Settings, Camera, Formats, Most Compatible.' };
     }
     if (firstBytes && firstBytes.length >= 12) {
       var brand = String.fromCharCode(firstBytes[4], firstBytes[5], firstBytes[6], firstBytes[7], firstBytes[8], firstBytes[9], firstBytes[10], firstBytes[11]);
@@ -113,7 +113,7 @@
       var png = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47;
       if (jpg || png) return { ok: true, code: 'ok', type: jpg ? 'jpeg' : 'png' };
       return { ok: false, code: 'type',
-        message: 'The file "' + name + '" does not look like a JPEG or PNG photo, whatever its name says.',
+        message: 'The file "' + name + '" is not a JPEG or PNG photo.',
         fix: 'Choose a JPEG or PNG photo instead of "' + name + '", or save it as a JPEG first.' };
     }
     var okMime = m === 'image/jpeg' || m === 'image/png';
@@ -126,11 +126,11 @@
 
   function checkSize(w, h, settings) {
     var s = mergeSettings(settings);
-    if (!(w > 0) || !(h > 0)) return { ok: false, code: 'unreadable', message: 'We could not read the size of this photo.', fix: 'Try a different copy of the photo, saved as JPEG or PNG, because we could not read its size.' };
+    if (!(w > 0) || !(h > 0)) return { ok: false, code: 'unreadable', message: 'The photo size cannot be read.', fix: 'Choose a different copy, saved as JPEG or PNG.' };
     if (w < s.minWidth || h < s.minHeight) {
       return { ok: false, code: 'small',
         message: 'This photo is too small to print. Choose a larger one.',
-        fix: 'Send the original photo from your camera or phone, because this one is too small to print. It is ' + w + ' by ' + h + ' pixels and needs to be at least ' + s.minWidth + ' by ' + s.minHeight + ' pixels.' };
+        fix: 'Choose a larger photo: this one is ' + w + ' by ' + h + ' pixels and needs at least ' + s.minWidth + ' by ' + s.minHeight + ' pixels.' };
     }
     return { ok: true, code: 'ok' };
   }
@@ -171,7 +171,7 @@
   /* ---------- email ---------- */
   function checkEmail(e) {
     var v = clean(e);
-    if (!v) return { ok: false, message: 'Please add your email address.', fix: 'Enter your email address, for example name@example.com.' };
+    if (!v) return { ok: false, message: 'Enter your email address.', fix: 'Enter your email address, for example name@example.com.' };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(v) || /\.\./.test(v)) {
       return { ok: false, message: 'This email address does not look right.', fix: 'Enter a valid email address, for example name@example.com.' };
     }
@@ -204,7 +204,7 @@
   function checkForm(form, settings) {
     var s = mergeSettings(settings), errors = [], flags = [];
     function err(field, message, fix, extra, chk) { var e = { field: field, message: message, fix: chk ? fixFor(s, chk, fix) : fix }; if (extra) for (var k in extra) e[k] = extra[k]; errors.push(e); }
-    if (!s.submissionsOpen) err('form', 'The Harbour Post is not taking articles right now.', 'Come back when the next newsletter opens, because new articles are paused.');
+    if (!s.submissionsOpen) err('form', 'New articles are paused.', 'Submissions reopen with the next newsletter.');
     if (!clean(form.name)) err('name', 'Your name is missing.', 'Enter your name.', null, 'Required fields');
     var em = checkEmail(form.email);
     if (!em.ok) err('email', em.message, em.fix, null, 'Required fields');
@@ -225,7 +225,7 @@
       return iss;
     });
     if (nameReviewList(photos).length && !form.namesReread) {
-      err('reread', 'You have not re-read the names yet.', 'Read the names again, then tick "I have checked the spelling".', null, 'Names re-read');
+      err('reread', 'You have not re-read the names yet.', 'Tick "I have checked the spelling of these names".', null, 'Names re-read');
     }
     return { errors: errors, flags: flags, photoIssues: photoIssues, canSubmit: errors.length === 0 };
   }
@@ -587,11 +587,11 @@
   var CLIENT_ANSWERS = { approved: 'Approved', change: 'Changes requested' };
   // answer: 'approved' or 'change'. A change needs a comment. Only accepted stories can be answered.
   function setClientAnswer(sub, answer, comment, who, whenIso) {
-    if (!CLIENT_ANSWERS[answer]) return { ok: false, message: 'Unknown answer.', fix: 'That answer is not one we know: choose Approve or Request changes.' };
-    if (sub.status !== 'Accepted') return { ok: false, message: 'Only accepted articles can be answered.', fix: 'Only accepted articles can be answered: wait until the editorial team accepts the article.' };
-    if (!clean(who)) return { ok: false, message: 'Say who is answering.', fix: 'We do not know who is answering: sign in first.' };
+    if (!CLIENT_ANSWERS[answer]) return { ok: false, message: 'Unknown answer.', fix: 'Choose Approve or Request changes.' };
+    if (sub.status !== 'Accepted') return { ok: false, message: 'Only accepted articles can be answered.', fix: 'The article must be accepted before it can be answered.' };
+    if (!clean(who)) return { ok: false, message: 'Say who is answering.', fix: 'Sign in to answer.' };
     var c = clean(comment);
-    if (answer === 'change' && !c) return { ok: false, message: 'Please say what should change.', fix: 'The note is empty: type what should change, for example "Please shorten the second paragraph".' };
+    if (answer === 'change' && !c) return { ok: false, message: 'Enter what should change.', fix: 'Enter what should change.' };
     if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     sub.clientAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) };
     var note = answer === 'approved' ? 'Approver approved' : 'Approver asked for a change: ' + c;
@@ -672,7 +672,7 @@
   function activeAdmins(users) { return countRole(users, 'Admin'); }
   function inviteUser(users, u, nowIso) {
     var errs = validateMember({ name: u.name, email: u.email, role: u.role }, users);
-    if (rolesOf(u.role).indexOf('Contributor') >= 0) errs.push({ field: 'role', message: 'Contributors do not sign in.', fix: 'Contributors do not sign in, so they have no role to set: choose Editor, Approver or Admin.' });
+    if (rolesOf(u.role).indexOf('Contributor') >= 0) errs.push({ field: 'role', message: 'Contributors do not sign in.', fix: 'Contributors do not sign in. Choose Editor, Approver or Admin.' });
     if (errs.length) return { ok: false, errors: errs };
     var rec = { name: clean(u.name), email: clean(u.email), role: joinRoles(rolesOf(u.role)), status: 'Invited', lastActive: '' };
     users.push(rec);
@@ -683,23 +683,23 @@
     var u = findUser(users, email), list = rolesOf(roles);
     if (!u || u.status === 'Removed') return { ok: false, message: 'No such user.', fix: '' };
     if (!list.length) return { ok: false, message: 'Pick at least one role.', fix: 'No role is ticked, so tick Editor, Approver or Admin.' };
-    if (list.some(function (r) { return ROLES.indexOf(r) < 0 || r === 'Contributor'; })) return { ok: false, message: 'Pick a role.', fix: 'That is not a role we know: choose Editor, Approver or Admin.' };
-    if (clean(actorEmail).toLowerCase() === clean(email).toLowerCase()) return { ok: false, message: 'You cannot change your own role.', fix: 'You cannot change your own role: ask another admin.' };
+    if (list.some(function (r) { return ROLES.indexOf(r) < 0 || r === 'Contributor'; })) return { ok: false, message: 'Pick a role.', fix: 'Choose Editor, Approver or Admin.' };
+    if (clean(actorEmail).toLowerCase() === clean(email).toLowerCase()) return { ok: false, message: 'You cannot change your own role.', fix: 'Ask another admin to change your role.' };
     var last = lastOfRole(users, u, list); if (last) return last;
     u.role = joinRoles(list); return { ok: true };
   }
   function removeUser(users, email, actorEmail) {
     var u = findUser(users, email);
     if (!u || u.status === 'Removed') return { ok: false, message: 'No such user.', fix: '' };
-    if (clean(actorEmail).toLowerCase() === clean(email).toLowerCase()) return { ok: false, message: 'You cannot remove yourself.', fix: 'You cannot remove yourself: ask another admin.' };
+    if (clean(actorEmail).toLowerCase() === clean(email).toLowerCase()) return { ok: false, message: 'You cannot remove yourself.', fix: 'Ask another admin to remove you.' };
     var last = lastOfRole(users, u, []); if (last) return last;
     u.status = 'Removed'; return { ok: true };
   }
   // Signing in: only Active or Invited users. An invited user becomes Active.
   function signIn(users, email, nowIso) {
     var u = findUser(users, email);
-    if (!u) return { ok: false, message: 'We do not know this email address.', fix: 'We do not know this email address: ask your admin to invite you.' };
-    if (u.status === 'Removed') return { ok: false, message: 'This account has been removed.', fix: 'This account has been removed: ask your admin if this is a mistake.' };
+    if (!u) return { ok: false, message: 'This email address has no access.', fix: 'This email address has no access. Ask an admin for an invitation.' };
+    if (u.status === 'Removed') return { ok: false, message: 'This account has been removed.', fix: 'This account was removed. Ask an admin.' };
     u.status = 'Active'; u.lastActive = nowIso;
     return { ok: true, user: u };
   }
@@ -733,7 +733,7 @@
   }
   function issueSummary(issue, subs) {
     var accepted = inIssue(subs, issue.id);
-    var undecided = subs.filter(function (s) { return s.status === 'New' || s.status === 'In review'; });
+    var undecided = subs.filter(function (s) { return s.status === 'New' || s.status === 'In review' || s.status === 'Changes requested'; });
     var planned = sumPages(accepted), maybe = sumPages(undecided);
     return { planned: planned, maybe: maybe, needed: issue.pages, gap: Math.max(0, issue.pages - planned), over: Math.max(0, planned - issue.pages),
       acceptedCount: accepted.length, undecidedCount: undecided.length, counts: statusCounts(subs) };
@@ -758,23 +758,23 @@
     return { total: n['New'] + n['In review'] + n['Changes requested'], newCount: n['New'], inReview: n['In review'], changes: n['Changes requested'], waiting: n['New'] + n['In review'],
       declined: subs.filter(function (s) { return s.status === 'Declined'; }).length };
   }
-  var RISK_RULE = 'On track: every page is filled. Watch: some pages still need articles, or the accepted articles are over the space. At risk: fewer than 2 days are left, or the deadline has passed, and pages are still to fill.';
+  var RISK_RULE = 'On track: every page is filled. Watch: some pages are still to fill, or the accepted articles are over the space. At risk: fewer than 2 days are left, or the deadline has passed, and pages are still to fill.';
   // One plain sentence about the deadline. level is On track, Watch or At risk.
   function deadlineRisk(issue, subs, todayIso) {
     var sm = issueSummary(issue, subs), days = daysBetween(todayIso, issue.deadline), level = 'On track', why;
     var one = Math.abs(sm.gap - 1) < 1e-9, empty = pagesText(sm.gap);
     if (sm.gap > 0 && days < 2) {
       level = 'At risk';
-      why = 'At risk: ' + empty + (one ? ' still to fill and ' : ' still to fill and ') + (days < 0 ? 'the deadline has passed.' : days === 0 ? 'the deadline is today.' : 'only 1 day left.');
+      why = 'At risk: ' + empty + ' to fill and ' + (days < 0 ? 'the deadline has passed.' : days === 0 ? 'the deadline is today.' : 'only 1 day left.');
     } else if (sm.gap > 0) {
-      level = 'Watch'; why = empty + (one ? ' still needs articles, ' : ' still need articles, ') + days + ' days left.';
+      level = 'Watch'; why = empty + ' to fill, ' + days + ' days left.';
     } else if (sm.over > 0) {
       level = 'Watch'; why = 'Accepted articles are ' + pagesText(sm.over) + ' over the space.';
     } else why = 'On track: all ' + fmtPages(sm.needed) + ' pages filled.';
     var same = Math.abs(sm.maybe - sm.gap) < 1e-9;
     var wn = sm.undecidedCount + ' waiting ' + (sm.undecidedCount === 1 ? 'article' : 'articles') + ' would use ' + pagesText(sm.maybe);
-    var sum = same ? wn + ', exactly the pages that are free.' : sm.maybe > sm.gap ? wn + ', ' + fmtPages(sm.maybe - sm.gap) + ' more than are free.'
-      : wn + ', ' + fmtPages(sm.gap - sm.maybe) + ' fewer than the ' + fmtPages(sm.gap) + ' free.';
+    var sum = same ? wn + ', exactly the pages to fill.' : sm.maybe > sm.gap ? wn + ', ' + fmtPages(sm.maybe - sm.gap) + ' more than the pages to fill.'
+      : wn + ', ' + fmtPages(sm.gap - sm.maybe) + ' fewer than the ' + fmtPages(sm.gap) + ' to fill.';
     return { level: level, why: why, sum: sum, daysLeft: days, summary: sm, shortfall: Math.max(0, sm.gap - sm.maybe), surplus: Math.max(0, sm.maybe - sm.gap) };
   }
   function contributorActivity(subs) {
@@ -797,7 +797,7 @@
   function decidable(sub) { return sub.status === 'New' || sub.status === 'In review'; }
   // Opening a story marks it as in review by that person. Nobody has to click to say so.
   function openForReview(sub, who, whenIso) {
-    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: 'This article has already been decided: use "Move to another newsletter" to change where it goes.' };
+    if (!decidable(sub)) return { ok: false, message: 'This article is already decided.', fix: 'Use Move to another newsletter to change it.' };
     var name = clean(who), prev = sub.status === 'In review' && sub.reviewer ? sub.reviewer.name : '';
     if (prev === name) return { ok: true, changed: false };
     logIt(sub, who, whenIso, sub.status, 'In review', prev ? 'Review taken over from ' + prev : 'Review started');
@@ -805,9 +805,11 @@
   }
   function nextOrder(subs, issueId) { return inIssue(subs, issueId).reduce(function (m, s) { return Math.max(m, s.order || 0); }, 0) + 1; }
   function acceptStory(sub, issue, subs, who, whenIso, opts) {
-    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: 'This article has already been decided: use "Move to another newsletter" to change where it goes.' };
+    if (!decidable(sub)) return { ok: false, message: 'This article is already decided.', fix: 'Use Move to another newsletter to change it.' };
     if (!issue) return { ok: false, message: 'Select a newsletter.', fix: 'Select a newsletter.' };
     if (!issueEditable(issue)) return { ok: false, message: issue.name + ' is locked.', fix: 'That newsletter is locked: choose one that is still open.' };
+    var cat0 = opts && opts.category !== undefined ? opts.category : sub.category;
+    if (!clean(cat0 || '')) return { ok: false, message: 'Select a category.', fix: 'Select a category.' };
     var pg = opts && opts.pages !== undefined && opts.pages !== '' ? Math.round(Number(opts.pages) * 4) / 4 : null;
     if (pg !== null && !(pg >= 0.25 && pg <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Pages must be from 0.25 to 20: type a number such as 1.5.' };
     if (opts && opts.category !== undefined && opts.category !== sub.category) { logIt(sub, who, whenIso, '', '', 'Category set to ' + (opts.category || 'none')); sub.category = opts.category; }
@@ -818,16 +820,16 @@
   }
   function askChanges(sub, note, who, whenIso) {
     var n = clean(note);
-    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: 'This article has already been decided: use "Move to another newsletter" to change where it goes.' };
-    if (!n) return { ok: false, message: 'Please say what the writer should change.', fix: 'The note for the writer is empty: type a short note, for example "Please add the date of the open day".' };
+    if (!decidable(sub)) return { ok: false, message: 'This article is already decided.', fix: 'Use Move to another newsletter to change it.' };
+    if (!n) return { ok: false, message: 'Enter what the writer should change.', fix: 'Enter what the writer should change.' };
     if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     var from = sub.status; sub.status = 'Changes requested'; sub.writerNote = n;
     logIt(sub, who, whenIso, from, 'Changes requested', 'Asked the writer for changes: ' + n); return { ok: true };
   }
   function declineStory(sub, reason, who, whenIso) {
     var n = clean(reason);
-    if (!decidable(sub)) return { ok: false, message: 'This article has already been decided.', fix: 'This article has already been decided: use "Move to another newsletter" to change where it goes.' };
-    if (!n) return { ok: false, message: 'Please give a reason: the writer is told.', fix: 'The reason is empty and the writer is told it: type a short, kind reason, for example "We already ran an article on this".' };
+    if (!decidable(sub)) return { ok: false, message: 'This article is already decided.', fix: 'Use Move to another newsletter to change it.' };
+    if (!n) return { ok: false, message: 'Enter a reason.', fix: 'Enter a reason for the writer.' };
     if (n.length > 500) return { ok: false, message: 'The reason is too long.', fix: 'The reason is too long: keep it under 500 characters.' };
     var from = sub.status; sub.status = 'Declined'; sub.declineReason = n; sub.issueId = null;
     logIt(sub, who, whenIso, from, 'Declined', 'Declined: ' + n); return { ok: true };
@@ -859,7 +861,7 @@
     var n = clean(reason);
     if (sub.status !== 'Accepted') return { ok: false, message: 'Only an accepted article can be taken out of a newsletter.', fix: '' };
     if (!issueEditable(issue) && !heldByEditor(sub)) return { ok: false, message: (issue ? issue.name : 'This newsletter') + ' is locked.', fix: 'This newsletter is locked while it waits for approval: take it back from the approver first.' };
-    if (!n) return { ok: false, message: 'Please give a reason.', fix: 'The reason is empty: type a short note, for example "The caption needs the date".' };
+    if (!n) return { ok: false, message: 'Enter a reason.', fix: 'Enter a reason.' };
     if (n.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     if (mode !== 'inbox' && mode !== 'changes') return { ok: false, message: 'Unknown choice.', fix: '' };
     sub.issueId = null; sub.order = null; sub.clientAnswer = null;
@@ -871,14 +873,14 @@
   function writerStatus(sub, issues) {
     var i = (issues || []).filter(function (x) { return x.id === sub.issueId; })[0];
     switch (sub.status) {
-      case 'New': return { label: 'Received', group: 'progress', note: 'The editor has your article and has not read it yet.' };
-      case 'In review': return { label: 'Being read', group: 'progress', note: 'An editor is reading your article now.' };
-      case 'Changes requested': return { label: 'Changes requested', group: 'progress', note: 'The editor asked you to change your article.' };
+      case 'New': return { label: 'Received', group: 'progress', note: 'Waiting for the editor.' };
+      case 'In review': return { label: 'Being read', group: 'progress', note: 'The editor is reading it.' };
+      case 'Changes requested': return { label: 'Changes requested', group: 'progress', note: 'Changes requested by the editor.' };
       case 'Accepted':
         if (i && i.state === 'Published') return { label: 'Published', group: 'finished', note: 'Your article was published in the ' + i.name + '.' };
-        return { label: 'Accepted', group: 'progress', note: 'Your article is accepted for the ' + (i ? i.name : 'next newsletter') + '. The approver approves it before it goes out.' };
-      case 'Declined': return { label: 'Declined', group: 'finished', note: 'The editor did not use this article.' };
-      case 'Withdrawn': return { label: 'Withdrawn', group: 'finished', note: 'You took this article back. The editor no longer sees it in the Inbox.' };
+        return { label: 'Accepted', group: 'progress', note: 'Your article is accepted for the ' + (i ? i.name : 'next newsletter') + '. The approver approves it before publication.' };
+      case 'Declined': return { label: 'Declined', group: 'finished', note: 'Not used by the editor.' };
+      case 'Withdrawn': return { label: 'Withdrawn', group: 'finished', note: 'Withdrawn by you.' };
     }
     return { label: sub.status, group: 'progress', note: '' };
   }
@@ -952,9 +954,9 @@
   }
   function sendIssueForApproval(issue, subs, who, whenIso) {
     if (!issueEditable(issue)) return { ok: false, message: 'This newsletter has already been sent.', fix: '' };
-    if (!inIssue(subs, issue.id).length) return { ok: false, message: 'There are no accepted articles in this newsletter.', fix: 'There are no accepted articles in this newsletter: accept at least one article from the Inbox, then send it.' };
+    if (!inIssue(subs, issue.id).length) return { ok: false, message: 'There are no accepted articles in this newsletter.', fix: 'Accept at least one article from the Inbox first.' };
     var bl = issueBlockers(issue, subs);
-    if (bl.length) return { ok: false, message: 'Not everything is settled yet.', fix: 'Not everything is settled yet: sort out each item in the list, then send again.', blockers: bl };
+    if (bl.length) return { ok: false, message: 'Not everything is settled yet.', fix: 'Resolve each item below, then send again.', blockers: bl };
     issue.state = 'Sent for approval'; issue.sentOn = whenIso.slice(0, 10); issue.issueAnswer = null;
     inIssue(subs, issue.id).forEach(function (s) { s.clientAnswer = null; });
     return { ok: true };
@@ -969,8 +971,8 @@
     if (issue.state !== 'Sent for approval') return { ok: false, message: 'This newsletter is not waiting for approval.', fix: '' };
     if (answer === 'approved') { var ac = approvalCheck(issue, subs || []); if (!ac.ok) return { ok: false, message: 'The newsletter cannot be approved yet.', fix: 'Answer every article with Approve before approving the newsletter (' + (ac.reason || 'there are no articles') + ').' }; }
     var c = clean(comment);
-    if (answer !== 'approved' && answer !== 'change') return { ok: false, message: 'Unknown answer.', fix: 'That answer is not one we know: choose Approve newsletter or Request changes.' };
-    if (answer === 'change' && !c) return { ok: false, message: 'Please say what should change.', fix: 'The note is empty: type what should change, for example "Please move the crossing article to the front".' };
+    if (answer !== 'approved' && answer !== 'change') return { ok: false, message: 'Unknown answer.', fix: 'Choose Approve newsletter or Request changes.' };
+    if (answer === 'change' && !c) return { ok: false, message: 'Enter what should change.', fix: 'Enter what should change.' };
     if (c.length > 500) return { ok: false, message: 'The note is too long.', fix: 'The note is too long: keep it under 500 characters.' };
     issue.issueAnswer = { answer: answer, comment: answer === 'change' ? c : '', when: whenIso, who: clean(who) };
     issue.state = answer === 'approved' ? 'Approved' : 'Open';
@@ -980,7 +982,7 @@
   function takeBackFromClient(issue, reason, who, whenIso) {
     if (issue.state !== 'Sent for approval') return { ok: false, message: 'This newsletter is not waiting for approval.', fix: '' };
     var r = clean(reason);
-    if (!r) return { ok: false, message: 'Please give a reason.', fix: 'The reason is empty: type a short reason, for example "Fixing a photo caption".' };
+    if (!r) return { ok: false, message: 'Enter a reason.', fix: 'Enter a reason.' };
     if (r.length > 300) return { ok: false, message: 'The reason is too long.', fix: 'The reason is too long: keep it under 300 characters.' };
     issue.state = 'Open'; issue.sentOn = null; issue.issueAnswer = null;
     issue.takenBack = { who: clean(who), when: whenIso, reason: r };
@@ -1050,7 +1052,7 @@
     else if ((list || []).some(function (x) { return x.email.toLowerCase() === clean(m.email).toLowerCase(); })) errs.push({ field: 'email', message: 'This email address is already a user.', fix: 'This email address is already a user: use a different address, or change the existing person.' });
     var rl = rolesOf(m.role);
     if (!rl.length) errs.push({ field: 'role', message: 'Pick at least one role.', fix: 'No role is ticked, so tick Editor, Approver or Admin.' });
-    else if (rl.some(function (r) { return ROLES.indexOf(r) < 0; })) errs.push({ field: 'role', message: 'Pick a role.', fix: 'That is not a role we know: choose Editor, Approver or Admin.' });
+    else if (rl.some(function (r) { return ROLES.indexOf(r) < 0; })) errs.push({ field: 'role', message: 'Pick a role.', fix: 'Choose Editor, Approver or Admin.' });
     return errs;
   }
   // The list shown on the Admin page under Data checks.

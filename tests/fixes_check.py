@@ -3,7 +3,7 @@
 import sys, os, re
 from playwright.sync_api import sync_playwright
 root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
-url='file://'+os.path.abspath(os.path.join(root,'docs','index.html'))
+url='file://'+os.path.abspath(os.path.join(root,'docs','index.html'))+'?today=2026-12-12'
 fails=[]
 def check(c,m):
     print(('PASS ' if c else 'FAIL ')+m)
@@ -17,7 +17,7 @@ with sync_playwright() as p:
         pg=b.new_page(viewport={'width':w,'height':900}); pg.goto(url)
         # 1. one Problem prefix everywhere on the form
         pg.click('#send'); pg.wait_for_timeout(200)
-        t=pg.inner_text('#form'); check('Problem' not in t and 'Fix:' not in t and 'Check these' in t,name+': form errors have no prefix and a plain heading')
+        t=pg.inner_text('#form'); check('Problem' not in t and 'Fix:' not in t and 'Action needed' in t,name+': form errors have no prefix and a plain heading')
         e=pg.inner_text('#e-email'); check('Problem' not in e and 'Enter your email address' in e,name+': email error reads once: %r'%e)
         sign(pg,ILSE); pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.click('[data-add=invite]'); pg.click('#f-invite button[type=submit]')
         check(pg.inner_text('#u-body').count('Problem')==0 and 'ick Editor, Approver or Admin' in pg.inner_text('#u-body'),name+': invite errors, including no role ticked')
@@ -27,7 +27,7 @@ with sync_playwright() as p:
         pg.click('[data-add=invite]'); check(pg.locator('#f-invite select').count()==0 and pg.locator('#f-invite input[name=irole]').count()==3,name+': invite form has role checkboxes, no dropdown')
         # 5. stage pill agrees with the risk sentence
         sign(pg,MAREN); pg.click('nav [data-view=team]'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]')
-        card=pg.inner_text('#issue-body .issuebox'); check('Open' in card and 'pages still need articles' in card and 'Ready to send' not in card,name+': pages empty: pill says Open next to the risk sentence')
+        card=pg.inner_text('#issue-body .issuebox'); check('Open' in card and 'pages to fill' in card and 'Ready to send' not in card,name+': pages empty: pill says Open next to the risk sentence')
         pg.click('.drow[data-ref="HP-202612-0001"] .story-row summary'); pg.wait_for_timeout(150)
         # 2. over-space confirmation: set planned space to 6 pages for one story
         row='#issue-body .story-row[data-ref="HP-202612-0001"]'
@@ -44,7 +44,7 @@ with sync_playwright() as p:
         card=pg.inner_text('#issue-body .issuebox'); check('Waiting for approval' in card and pg.locator('[data-tb]').count()==1,name+': waiting for approval: a Withdraw from approval button is on the card')
         pg.click('.drow >> nth=0 >> summary') if pg.locator('.drow summary').count() else None
         pg.click('[data-tb]'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(100)
-        check('short reason' in pg.inner_text('#f-takeback') and pg.locator('#f-takeback .err').count()==1,name+': withdraw from approval needs a reason')
+        check('enter a reason' in pg.inner_text('#f-takeback').lower() and pg.locator('#f-takeback .err').count()==1,name+': withdraw from approval needs a reason')
         pg.fill('#tb-reason','Fixing a photo caption'); pg.click('#f-takeback button[type=submit]'); pg.wait_for_timeout(150)
         card=pg.inner_text('#issue-body .issuebox')
         check('Open' in card or 'Ready to send' in card,name+': taken back: pill goes back to Open or Ready to send')
@@ -52,12 +52,12 @@ with sync_playwright() as p:
         check(pg.locator('[data-tb]').count()==0 and pg.locator('.grip').count()==4,name+': grips and editing are back')
         pg.click('[data-sendiss]'); pg.wait_for_timeout(100)
         pg.click('.drow[data-ref="HP-202612-0001"] .story-row summary') if pg.locator('.drow[data-ref="HP-202612-0001"] .story-row[open]').count()==0 else None
-        check('Use Withdraw from approval on the newsletter card' in pg.inner_text('#issue-body'),name+': locked text points to the Withdraw from approval action')
+        check('Withdraw it from approval to make changes' in pg.inner_text('#issue-body'),name+': locked text points to the Withdraw from approval action')
         # 4. published issue
         pg.click('[data-ntab=pub]'); pg.click('[data-nopen=dec-2026]'); pg.wait_for_timeout(150)
         card=pg.inner_text('#issue-body .issuebox'); check('Published 2 Dec 2026' in card and 'Publish date' not in card and 'Planned publish date' not in card,name+': published newsletter shows the real date only')
         pg.click('[data-ntab=up]'); pg.click('[data-nopen=feb-2027]'); pg.wait_for_timeout(150)
-        check('Publish 1 Feb' in pg.inner_text('#issue-body .issuebox'),name+': an unpublished newsletter says Publish and the day, not Published')
+        check('Publish 2 Feb' in pg.inner_text('#issue-body .issuebox'),name+': an unpublished newsletter says Publish and the day, not Published')
         pg.close()
     b.close()
 print('FAILS:',fails); sys.exit(1 if fails else 0)

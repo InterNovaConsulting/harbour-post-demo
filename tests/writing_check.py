@@ -3,7 +3,7 @@
 import os
 from playwright.sync_api import sync_playwright
 root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
-url='file://'+os.path.abspath(os.path.join(root,'docs','index.html'))
+url='file://'+os.path.abspath(os.path.join(root,'docs','index.html'))+'?today=2026-12-12'
 fails=[]
 def check(c,m):
     print(('PASS ' if c else 'FAIL ')+m)

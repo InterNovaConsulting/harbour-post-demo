@@ -400,5 +400,24 @@ Rule: everyday UK newsletter words. Where a standard editorial term exists we us
 | Withdraw from approval | Recall from approval | Newsletter button | No (set by the coordinator) |
 | Invite someone | Invite a user | Admin users | No |
 | Edit (one button per row) | Edit | Maintain users and checks rows; Remove access now sits in the opened row | Yes (Remove moved inside the row) |
+| Action needed | Error | Level name for maroon items (something is wrong) | Yes (replaces "Problem") |
+| Check | Warning | Level name for gold items (may be fine, needs a look). Info is blue | Yes (replaces "Warnings") |
+| Action needed: N things to fix | Check these N things | Error summary heading | Yes |
+| Select a category / No category yet | | Select a category is the dropdown prompt and the Accept error only. Data and group headings say No category yet | Yes |
+| Pages planned / Pages to fill | Planned space, Free space, Pages still to fill, Pages used | One page term everywhere (reports, tiles, form, hints) | Yes |
+| Request changes (per article) / Request changes to the newsletter | | The first sits inside the opened article, the second only at the bottom of the approver page | Yes |
+| Remove from newsletter | Take it out of this newsletter | One action in the opened article on the Newsletters board | Yes |
+| Edit article | Edit | One button in the opened article | Yes |
+| Download PDF | | Approver page, only once the newsletter is approved | Yes |
+| None. | Nothing to review right now, Nothing has been published yet | Empty lists | Yes |
 | History log | Audit trail / Log | Article log toggle | No |
 | Demo tools | | Footer | No |
+
+
+## Problems, warnings and info (section 9)
+
+- Action needed (maroon): bold maroon headline with a warning icon on maroon 10%, maroon left bar. Check (gold): bold navy headline starting "Check:" with an icon on gold 20%, gold left bar. Info: Nebula blue on Stardust. Details under the headline are black at 85%. Test: `tests/levels_check.py`.
+- Items open where the user deals with them: an error in the summary focuses its field, a possible repeat opens the other article, "No newsletter is open" opens Admin for an admin. Test: `tests/clear_check.py` (also toasts, clearing on role switch and tab change, one open row, the real date in Demo tools, the phone tagline).
+- Sample data moves with the real date: the Pretend field starts at today and the seeded dates shift by the same number of days. Tests pin the date with `?today=2026-12-12`.
+- Editor tiles are the three statuses only; the page line (articles accepted, pages planned, pages to fill) is on the Newsletters tab.
+- Newsletter names, months and years follow the shifted dates (name = month of the publish date; month and date words in sample articles shift too). Test: `tests/dates_check.py` opens the page with ?today= 2026-12-12, 2027-03-10 and 2028-08-31. Dates shift by whole calendar months (day of month kept, clamped) plus the day offset, and publish dates move by months only, so newsletters are always in consecutive months.

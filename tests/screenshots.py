@@ -2,7 +2,7 @@
 import os
 from playwright.sync_api import sync_playwright
 root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
-url='file://'+os.path.abspath(os.path.join(root,'docs','index.html'))
+url='file://'+os.path.abspath(os.path.join(root,'docs','index.html'))+'?today=2026-12-12'
 out=os.path.join(root,'screenshots')
 def tool(pg,k):
     pg.evaluate("document.querySelector('#demo-tools').open=true"); pg.click('[data-test=%s]'%k); pg.evaluate("document.querySelector('#demo-tools').open=false")
@@ -129,7 +129,7 @@ with sync_playwright() as p:
         pg=fresh(b,vw,vh,E); pg.click('nav [data-view=newsletters]'); pg.locator('#issue-body .story-row>summary').nth(0).click(); pg.click('.story-row[open] [data-edittext]'); pg.fill('.story-row[open] textarea','Updated '+pg.input_value('.story-row[open] textarea').split(' ',1)[1]); pg.locator('.story-row[open] form.editform').scroll_into_view_if_needed(); snap(pg,tag+'-edit-text.png')
         pg=fresh(b,vw,vh,E); pg.click('nav [data-view=newsletters]'); pg.locator('#issue-body .story-row>summary').nth(0).click(); pg.click('.story-row[open] [data-edittext]'); pg.fill('.story-row[open] textarea','Updated '+pg.input_value('.story-row[open] textarea').split(' ',1)[1]); pg.click('.story-row[open] form.editform button[type=submit]'); pg.click('.story-row[open] [data-chg=show]'); pg.locator('.story-row[open] .edited').scroll_into_view_if_needed(); snap(pg,tag+'-edit-show-changes.png')
         pg=fresh(b,vw,vh,E); pg.click('nav [data-view=newsletters]'); pg.click('[data-sendiss]'); pg.locator('#issue-body .story-row>summary').nth(0).click(); pg.locator('.story-row[open] .storyform, .story-row[open] .decide').last.scroll_into_view_if_needed(); snap(pg,tag+'-edit-locked.png')
-        pg=fresh(b,vw,vh,E); pg.click('nav [data-view=newsletters]'); pg.locator('#issue-body .story-row>summary').nth(3).click(); pg.click('.story-row[open] [data-mode=pull-changes]'); pg.click('.story-row[open] [data-noteform] button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-issue-take-out.png')
+        pg=fresh(b,vw,vh,E); pg.click('nav [data-view=newsletters]'); pg.locator('#issue-body .story-row>summary').nth(3).click(); pg.click('.story-row[open] [data-mode=pull-inbox]'); pg.click('.story-row[open] [data-noteform] button[type=submit]'); pg.wait_for_timeout(200); snap(pg,tag+'-issue-take-out.png')
         pg=sent_client(); snap(pg,tag+'-client-sent-collapsed.png')
         pg=sent_client(); pg.locator('#client-list details.crow >> nth=0 >> summary').click(); pg.wait_for_timeout(150); snap(pg,tag+'-client-row-open.png')
         pg=team(); lock_jan(pg); sign(pg,C); pg.click('nav [data-view=client]'); pg.wait_for_timeout(200); snap(pg,tag+'-client-approved-confirmation.png')
