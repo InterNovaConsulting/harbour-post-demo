@@ -42,8 +42,9 @@ with sync_playwright() as p:
         # users: last Admin / last client user
         pg.click('nav [data-view=admin]'); pg.click('[data-usersub]:visible'); pg.wait_for_timeout(150)
         pg.click('[data-uedit="jonas.pike@client.example.com"]')
-        check(pg.locator('[data-uremove="jonas.pike@client.example.com"]').count()==0 and 'Make someone else an Approver first.' in pg.inner_text('#view-users') and 'Fix:' not in pg.inner_text('#view-users'),name+': the last Approver user has no Remove access and says what to do'); pg.check('[data-urole="jonas.pike@client.example.com"][value="Editor"]'); pg.uncheck('[data-urole="jonas.pike@client.example.com"][value="Approver"]'); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
-        check('Make someone else an Approver first.' in pg.inner_text('#view-users'),name+': the last Approver user cannot be demoted')
+        check(pg.locator('[data-uremove="jonas.pike@client.example.com"]').count()==0 and 'Make someone else an Approver first.' in pg.inner_text('#view-users') and 'Fix:' not in pg.inner_text('#view-users'),name+': the last Approver user has no Remove access and says what to do'); pg.check('[data-urole="jonas.pike@client.example.com"][value="Editor"]'); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
+        check(pg.locator('[data-urole="jonas.pike@client.example.com"][value="Approver"]').count()==0 or pg.locator('[data-urole="jonas.pike@client.example.com"][value="Approver"]').is_disabled(),name+': the last Approver user cannot be demoted (the Approver box is locked)')
+        check('Approver' in pg.evaluate("window.__demo.getData().users.filter(u=>u.email==='jonas.pike@client.example.com')[0].role"),name+': the last Approver keeps the role')
         # reports spacing
         sign(pg,'Noor Haddad'); pg.click('nav [data-view=reports]'); pg.wait_for_timeout(150); pg.click('[data-rt=deadline]'); pg.wait_for_timeout(150)
         g=pg.evaluate(GAPS,'#r-body>.sec, #r-body>.kpis')

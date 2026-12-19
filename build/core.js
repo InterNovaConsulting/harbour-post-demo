@@ -743,8 +743,8 @@
   function sendBackToApprover(sub, who, whenIso, note) {
     if (!heldByEditor(sub)) return { ok: false, message: 'This article is not waiting on changes.', fix: 'This article is not waiting on changes from the approver.' };
     var edited = !!sub.editedOn && String(sub.editedOn).slice(0, 10) >= String(sub.clientAnswer.when).slice(0, 10), n = clean(note);
-    if (!edited && !n) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.' };
-    sub.clientAnswer = null; sub.recheck = true; sub.sentBack = { note: n, who: clean(who), when: whenIso };
+    if (!edited && !n) return { ok: false, message: 'Make a change or enter what you changed.', fix: 'Make a change or enter what you changed.' };
+    sub.clientAnswer = null; sub.recheck = true; sub.sentBack = { note: n, who: clean(who), when: whenIso, edited: edited };
     sub.log = (sub.log || []).concat([{ when: whenIso, who: clean(who), note: 'Sent back to the approver after the requested change' + (n ? ': ' + n : '') }]);
     return { ok: true };
   }
@@ -775,7 +775,8 @@
     return { total: n['New'] + n['In review'] + n['Changes requested'] + n['Approver changes'], approverChanges: n['Approver changes'], newCount: n['New'], inReview: n['In review'], changes: n['Changes requested'], waiting: n['New'] + n['In review'],
       declined: subs.filter(function (s) { return s.status === 'Declined'; }).length };
   }
-  var RISK_RULE = 'On track: every page is filled. Check: some pages are still to fill, or the accepted articles are over the space. Action needed: fewer than 2 days are left, or the deadline has passed, and pages are still to fill.';
+  var CHECK_DAYS = 14;
+  var RISK_RULE = 'On track: every page is filled, or more than 14 days are left. Check: some pages are still to fill with 14 days or fewer left, or the accepted articles are over the space. Action needed: fewer than 2 days are left, or the deadline has passed, and pages are still to fill.';
   // One plain sentence about the deadline. level is On track, Check or At risk.
   function deadlineRisk(issue, subs, todayIso) {
     var sm = issueSummary(issue, subs), days = daysBetween(todayIso, issue.deadline), level = 'On track', why;
@@ -783,6 +784,8 @@
     if (sm.gap > 0 && days < 2) {
       level = 'At risk';
       why = empty + ' to fill and ' + (days < 0 ? 'the deadline has passed.' : days === 0 ? 'the deadline is today.' : 'only 1 day left.');
+    } else if (sm.gap > 0 && days > CHECK_DAYS) {
+      why = empty + ' to fill, ' + days + ' days left.';
     } else if (sm.gap > 0) {
       level = 'Check'; why = empty + ' to fill, ' + days + ' days left.';
     } else if (sm.over > 0) {
@@ -825,11 +828,13 @@
     if (!decidable(sub)) return { ok: false, message: 'This article is already decided.', fix: 'Use Move to another newsletter to change it.' };
     if (!issue) return { ok: false, message: 'Select a newsletter.', fix: 'Select a newsletter.' };
     if (!issueEditable(issue)) return { ok: false, message: issue.name + ' is locked.', fix: 'That newsletter is locked: choose one that is still open.' };
-    var cat0 = opts && opts.category !== undefined ? opts.category : sub.category;
-    if (!clean(cat0 || '')) return { ok: false, message: 'Select a category.', fix: 'Select a category.' };
-    if (opts && opts.pages !== undefined && String(opts.pages).trim() === '') return { ok: false, message: 'Enter the pages planned.', fix: 'Enter the pages planned.', field: 'pages' };
-    var pg = opts && opts.pages !== undefined && opts.pages !== '' ? Math.round(Number(opts.pages) * 4) / 4 : null;
-    if (pg !== null && !(pg >= 0.25 && pg <= 20)) return { ok: false, message: 'Pages must be from 0.25 to 20.', fix: 'Pages must be from 0.25 to 20: type a number such as 1.5.' };
+    // Every problem is reported at once, in field order (Category, then Pages planned).
+    var cat0 = opts && opts.category !== undefined ? opts.category : sub.category, errs = [];
+    if (!clean(cat0 || '')) errs.push({ message: 'Select a category.', fix: 'Select a category.', field: 'category' });
+    var pg = opts && opts.pages !== undefined && String(opts.pages).trim() !== '' ? Math.round(Number(opts.pages) * 4) / 4 : null;
+    if (opts && opts.pages !== undefined && String(opts.pages).trim() === '') errs.push({ message: 'Enter the pages planned.', fix: 'Enter the pages planned.', field: 'pages' });
+    else if (pg !== null && !(pg >= 0.25 && pg <= 20)) errs.push({ message: 'Pages must be from 0.25 to 20.', fix: 'Pages must be from 0.25 to 20: type a number such as 1.5.', field: 'pages' });
+    if (errs.length) return { ok: false, message: errs[0].message, fix: errs[0].fix, field: errs[0].field, errors: errs };
     if (opts && opts.category !== undefined && opts.category !== sub.category) { logIt(sub, who, whenIso, '', '', 'Category set to ' + (opts.category || 'none')); sub.category = opts.category; }
     if (pg !== null && pg !== estimatePages(sub)) { logIt(sub, who, whenIso, '', '', 'Planned space set to ' + pagesText(pg)); sub.pages = pg; }
     var from = sub.status;
@@ -860,7 +865,7 @@
     if (!t) return { ok: false, field: 'title', message: 'The title is missing.', fix: 'Enter a title for the article.' };
     var lenErr = textProblem(t, st, edits && edits.settings); if (lenErr) return lenErr;
     var wn = clean(edits && edits.note);
-    if (from === 'Changes requested' && t === sub.title && st === String(sub.story || '').trim() && !wn) return { ok: false, message: 'Enter what you changed.', fix: 'Enter what you changed.', field: 'note' };
+    if (from === 'Changes requested' && t === sub.title && st === String(sub.story || '').trim() && !wn) return { ok: false, message: 'Make a change or enter what you changed.', fix: 'Make a change or enter what you changed.', field: 'note' };
     sub.title = t; sub.story = st; sub.status = 'New'; sub.writerNote = ''; sub.reviewer = null; sub.submitted = whenIso; sub.contribNote = wn;
     logIt(sub, sub.name, whenIso, from, 'New', (from === 'Withdrawn' ? 'Sent again by the contributor' : 'Contributor sent a new version') + (wn ? ': ' + wn : '')); return { ok: true };
   }

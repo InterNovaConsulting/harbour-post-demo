@@ -27,7 +27,7 @@ with sync_playwright() as p:
     check(toast_on(pg) and 'Approved' in pg.inner_text('#toast'),'Approve shows a toast')
     pg.locator('#client-list [data-ask]').first.click(); pg.fill('#client-list form textarea','Shorter'); pg.click('#client-list form button[type=submit]'); pg.wait_for_timeout(100)
     check(toast_on(pg) and 'Changes requested' in pg.inner_text('#toast'),'Request changes shows a toast')
-    check(pg.locator('#client-issue [data-iss-ask]').count()==1 and pg.locator('#client-list [data-ask]').count()>=1 and pg.locator('#client-list details.crow:not([open]) [data-ask]').count()==0,'the newsletter action is Request changes, only once at the bottom')
+    check(pg.locator('#client-card [data-iss-ask]').count()==1 and pg.locator('#client-list [data-ask]').count()>=1 and pg.locator('#client-list details.crow:not([open]) [data-ask]').count()==0,'the newsletter action is Request changes, only once at the bottom')
     # no two pills in the editor row
     sign(pg,'E'); check(not toast_on(pg),'a toast clears on role switch'); pg.click('nav [data-view=newsletters]'); pg.click('[data-ntab=cur]')
     check(pg.locator('#issue-body .story-row > summary .chip').evaluate_all("els=>Math.max(...els.map(e=>e.parentElement.querySelectorAll('.chip').length))")==1,'one status pill per row, never Accepted and Approved together')
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     pg.click('.story-row[open] [data-sendback]'); pg.wait_for_timeout(100)
     check(pg.locator('.story-row[open] textarea').count()==1,'Send back to approver with no edit asks what changed')
     pg.click('.story-row[open] form button[type=submit]'); pg.wait_for_timeout(100)
-    check('Enter what you changed.' in pg.inner_text('.story-row[open]'),'an empty reply is refused with Enter what you changed.')
+    check('Make a change or enter what you changed.' in pg.inner_text('.story-row[open]'),'an empty reply is refused with Make a change or enter what you changed.')
     # edit panels carry every field
     sign(pg,'A'); pg.click('nav [data-view=admin]'); pg.evaluate("document.querySelectorAll('#a-body details.igroup').forEach(d=>d.open=true)"); pg.click('#a-body [data-edit^="issues:"] >> nth=0'); pg.wait_for_timeout(150)
     check(pg.locator('#a-body #ei-name').count()==1,'Maintain newsletters Edit includes the name')
