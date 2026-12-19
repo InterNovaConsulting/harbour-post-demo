@@ -4,7 +4,7 @@
 
 <table><tr><td bgcolor="#111D36"><img src="assets/internova-logo.png" alt="InterNova" height="56"></td></tr></table>
 
-*Connecting what is. Creating what's next.* Built by InterNova. The logo is one file, `assets/internova-logo.png`, made for dark navy backgrounds only, so it always sits on navy.
+*Connecting what is. Creating what's next.* The logo is one file, `assets/internova-logo.png`, made for dark navy backgrounds only, so it always sits on navy.
 
 ## What it does
 
@@ -18,7 +18,7 @@ Open `docs/index.html` in any modern browser. There is no server. Choose **Sign 
 
 ## Roles
 
-Each role opens only its own pages. A person can hold more than one role and then gets the combined access. The last Admin cannot be removed.
+Each role opens only its own pages. A person can hold more than one role and then gets the combined access: the sign-in page offers one card for every combination of roles that someone holds, so any mix set in Maintain users can sign in. The last Editor, the last Approver and the last Admin keep that role (its box is locked and an Info line says to make someone else one first) and cannot be removed.
 
 | Role | Pages | What they do | Sign in |
 |---|---|---|---|
@@ -26,9 +26,12 @@ Each role opens only its own pages. A person can hold more than one role and the
 | Editor | Articles (Inbox, Declined), Newsletters (Current, Upcoming, Past), Reports | Decides on articles and plans each newsletter. | Google sign-in |
 | Approver | For approval | Approves each newsletter before it goes out. | Google sign-in |
 | Admin | Admin (Maintain newsletters, Maintain categories, Maintain checks, Maintain users) | Sets up newsletters, checks and users. | Google sign-in |
-| Admin and Editor | Admin and Editor pages together | Both sets of work. | Google sign-in |
+| Editor and Approver | Editor and Approver pages together | Plans and approves each newsletter. | Google sign-in |
+| Editor and Admin | Editor and Admin pages together | Sets up the system and plans each newsletter. | Google sign-in |
+| Approver and Admin | Approver and Admin pages together | Sets up the system and approves each newsletter. | Google sign-in |
+| Editor, Approver and Admin | All three sets of pages | Sets up the system, plans and approves each newsletter. | Google sign-in |
 
-Sample people: Aoife Bell (Contributor), Maren Holt (Editor), Jonas Pike (Approver), Ilse Verhoeven (Admin), Noor Haddad (Admin and Editor).
+The sign-in cards and the header name roles in this order (Editor, Approver, Admin). Sample people: Aoife Bell (Contributor), Maren Holt (Editor), Jonas Pike (Approver), Ilse Verhoeven (Admin), Noor Haddad (Editor and Admin).
 
 ## The monthly process
 
@@ -37,7 +40,7 @@ Sample people: Aoife Bell (Contributor), Maren Holt (Editor), Jonas Pike (Approv
 3. **Changes requested.** The contributor sees a Check box on My articles and chooses **Send again**, which opens the Send again page, or **Withdraw article**. A withdrawn article has the same **Send again** button and page. Either way it returns to the Inbox as New.
 4. **Newsletters, Current.** The editor puts accepted articles in order, checks the pages and chooses **Send for approval**. The Check line shows pages to fill and days left.
 5. **For approval.** The approver answers each article with **Approve** or **Request changes**, then chooses **Approve newsletter** or **Request changes** for the whole newsletter. When it is sent back, the editor sees a Check box saying who asked and why. When the editor sends one article back to the approver, it returns to the approver as To approve with the editor's note, and the other approved articles stay approved. Sending the newsletter for approval again never resets approved articles.
-6. **Publish.** An approved newsletter shows "Check: Publish January 2027" on Current. **Publish** asks for the publish date. The panel keeps what was typed after an error. The panel starts with the planned publish date. An approved newsletter with a future publish date stays on Current as "Approved, publish 2 Jan 2027" with the Check until it is published; Upcoming holds only Planned newsletters. Publishing moves it to Past.
+6. **Set publish date, then Publish.** An approved newsletter shows "Check: Publish January 2027" on Current. Its button reads **Set publish date** while the publish date is in the future and **Publish** once it has come; both ask for the publish date. The panel keeps what was typed after an error. The panel starts with the planned publish date. An approved newsletter with a future publish date stays on Current as "Approved, publish 2 Jan 2027" with the Check until it is published; Upcoming holds only Planned newsletters. Publishing moves it to Past.
 7. **Download PDF** prints the newsletter only. **Copy as HTML** copies it with full image addresses and shows "Copied." as a toast.
 
 Article statuses: New, In review, Changes requested, Accepted, Declined, Withdrawn. The editor sees New, In review, Changes requested, Approver changes, Approver to check, Accepted, Waiting for approval, Approved, Published, Declined and Withdrawn. The contributor sees Received, In review, Changes requested, Accepted, Published, Declined and Withdrawn. The approver sees To approve, Approver changes and Approved. Newsletter states: Planned, Open, Waiting for approval, Approved, Published.

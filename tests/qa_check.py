@@ -185,7 +185,7 @@ with sync_playwright() as p:
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(); pg.goto(url); pg.click('#staff-link')
     o=[x.strip().split('\n')[0] for x in pg.locator('#rolegrid .rolebtn').all_inner_texts()]
-    check(o==['Contributor','Editor','Approver','Admin','Admin and Editor'],'sign-in lists one button per role in process order, one combined button %s'%o)
+    check(o==['Contributor','Editor','Approver','Admin','Editor and Admin'],'sign-in lists one button per role in process order, one combined button %s'%o)
     check('Demo sign-in. Real users sign in with their own account.' in pg.inner_text('#view-signin'),'sign-in hint is shown above the picker')
     check(not any(n in ' '.join(o) for n in ['Ilse','Maren','Jonas','Priya','Noor']),'no person names in the picker')
     pg.click('[data-signin="maren.holt@example.com"]')

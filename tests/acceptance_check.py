@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 PAGE = 'file://' + os.path.abspath(os.environ.get('HP_PAGE') or os.path.join(root, 'docs', 'index.html'))
 EMAIL = {'Contributor': 'aoife.bell@example.com', 'Editor': 'maren.holt@example.com', 'Approver': 'jonas.pike@client.example.com',
-         'Admin': 'ilse.verhoeven@example.com', 'Admin and Editor': 'noor.haddad@example.com'}
+         'Admin': 'ilse.verhoeven@example.com', 'Editor and Admin': 'noor.haddad@example.com'}
 fails = []
 BANK_HOLIDAYS = {'2026-12-25', '2026-12-28', '2027-01-01', '2027-03-26', '2027-03-29', '2027-05-03', '2027-05-31', '2027-08-30', '2027-12-27', '2027-12-28'}
 
@@ -480,7 +480,7 @@ def test_pdf_and_copy(b):
 # ---------- access by role ----------
 def test_access(b):
     want = {'Contributor': ['Send an article', 'My articles'], 'Editor': ['Articles', 'Newsletters', 'Reports'], 'Approver': ['For approval'], 'Admin': ['Admin'],
-            'Admin and Editor': ['Articles', 'Newsletters', 'Reports', 'Admin']}
+            'Editor and Admin': ['Articles', 'Newsletters', 'Reports', 'Admin']}
     pg = open_page(b)
     for role, tabs in want.items():
         sign(pg, role)
@@ -1063,10 +1063,10 @@ def test_r11_polish(b):
         xs |= set(pg.evaluate("[...document.querySelectorAll('.nbody .story-row>summary .chip')].map(e=>Math.round(e.getBoundingClientRect().left))"))
         check(len(xs) == 1 and nl == xs, '%d: article-row and newsletter-row pills share one x %s %s' % (w, xs, nl))
         pg.close()
-    # Users: Admin and Editor fits; phone cards show Last active
+    # Users: Editor and Admin fits; phone cards show Last active
     pg = open_page(b, width=1024); sign(pg, 'Admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(100)
-    lines = pg.evaluate("(()=>{const td=[...document.querySelectorAll('#u-body td')].find(t=>t.innerText.trim()==='Admin and Editor');const r=document.createRange();r.selectNodeContents(td);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size})()")
-    check(lines == 1, '1024: Admin and Editor fits on one line in Roles')
+    lines = pg.evaluate("(()=>{const td=[...document.querySelectorAll('#u-body td')].find(t=>t.innerText.trim()==='Editor and Admin');const r=document.createRange();r.selectNodeContents(td);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size})()")
+    check(lines == 1, '1024: Editor and Admin fits on one line in Roles')
     pg.close()
     pg = open_page(b, width=390); sign(pg, 'Admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(100)
     check('12 Dec 2026' in pg.inner_text('#u-body') or 'Last active' in pg.inner_text('#u-body'), '390: user cards show Last active')
@@ -1156,7 +1156,7 @@ def test_r12_all_errors(b):
     pg.select_option('#ds-' + ref, ''); pg.fill('#dp-' + ref, 'abc'); pg.click('[data-accept="%s"]' % ref); pg.wait_for_timeout(150)
     sm = pg.locator('#list .story-row[open] [data-ic=error-summary]')
     t = sm.inner_text() if sm.count() else ''
-    check(sm.count() == 1 and 'Action needed: 2 things to fix' in t and 'Select a category.' in t and 'Pages must be from 0.25 to 20' in t, 'Accept with no category and bad pages lists both problems %r' % t)
+    check(sm.count() == 1 and 'Action needed: 2 things to fix' in t and 'Select a category.' in t and 'Enter pages from 0.25 to 20, such as 1.5.' in t, 'Accept with no category and bad pages lists both problems %r' % t)
     labels = pg.evaluate("[...document.querySelectorAll('#list .story-row[open] .decide label')].map(l=>l.innerText.trim())")
     check(labels[:3] == ['Newsletter', 'Category', 'Pages planned'], 'decision fields run Newsletter, Category, Pages planned %s' % labels)
     check(pg.input_value('#dp-' + ref) == 'abc', 'the typed pages stay after the error')
@@ -1280,9 +1280,130 @@ def test_r12_polish(b):
     pg.close()
 
 
+# ---------- QA round 13 ----------
+COMBOS = [['Editor'], ['Approver'], ['Admin'], ['Editor', 'Approver'], ['Editor', 'Admin'], ['Approver', 'Admin'], ['Editor', 'Approver', 'Admin']]
+TABS = {'Editor': ['Articles', 'Newsletters', 'Reports'], 'Approver': ['For approval'], 'Admin': ['Admin']}
+
+
+def role_label(rl):
+    return rl[0] if len(rl) == 1 else ', '.join(rl[:-1]) + ' and ' + rl[-1]
+
+
+def test_r13_combined_roles(b):
+    # B1: every combination the Users form allows gets a sign-in card, and that card signs in with exactly those roles.
+    for rl in COMBOS:
+        pg = open_page(b); sign(pg, 'Admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(100)
+        pg.click('[data-add=invite]'); pg.fill('#u-name', 'Test Person'); pg.fill('#u-email', 'test.person@example.com')
+        for r in rl:
+            pg.locator('input[name=irole][value=%s]' % r).check()
+        pg.click('#f-invite button[type=submit]'); pg.wait_for_timeout(150)
+        pg.click('#switch-role'); pg.wait_for_timeout(100)
+        lab = role_label(rl)
+        cards = pg.evaluate("[...document.querySelectorAll('#rolegrid [data-ic=role-option]')].map(c=>c.dataset.icRole)")
+        users = data(pg)['d']['users']
+        need = sorted(set(role_label([r for r in ['Editor', 'Approver', 'Admin'] if r in u['role']]) for u in users if u['status'] != 'Removed'))
+        check(lab in cards and all(n in cards for n in need), '%s: sign-in offers a card for every role combination held %s' % (lab, cards))
+        if lab in cards:
+            pg.click('#rolegrid [data-ic-role="%s"]' % lab); pg.wait_for_timeout(150)
+            tabs = pg.evaluate("[...document.querySelectorAll('nav button')].filter(b=>!b.hidden).map(b=>b.innerText.trim())")
+            want = [t for r in ['Editor', 'Approver', 'Admin'] if r in rl for t in TABS[r]]
+            check(sorted(tabs) == sorted(want) and ', ' + lab in pg.inner_text('#acct'), '%s: the card signs in with the combined access %s %r' % (lab, tabs, pg.inner_text('#acct')))
+        pg.close()
+    # editing roles never locks anyone out; last-editor guard counts people who can sign in
+    pg = open_page(b); sign(pg, 'Admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(100)
+    pg.click('[data-uedit="noor.haddad@example.com"]'); pg.locator('#f-urole input[value=Approver]').check(); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
+    pg.click('#switch-role'); cards = pg.evaluate("[...document.querySelectorAll('#rolegrid [data-ic=role-option]')].map(c=>c.dataset.icRole)")
+    check('Editor, Approver and Admin' in cards, 'Noor as Editor, Approver and Admin gets a sign-in card %s' % cards)
+    sign(pg, 'Admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(100)
+    pg.click('[data-uedit="noor.haddad@example.com"]'); pg.locator('#f-urole input[value=Editor]').uncheck(); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
+    pg.click('[data-uedit="maren.holt@example.com"]'); pg.wait_for_timeout(100)
+    check(pg.locator('#f-urole input[value=Editor]').is_disabled() and 'Make someone else an Editor first.' in pg.inner_text('#f-urole'), 'the last Editor keeps the role (box locked, Info line)')
+    check(pg.locator('[data-uremove="maren.holt@example.com"]').count() == 0, 'the last Editor has no Remove access')
+    pg.close()
+    readme = open(os.path.join(root, 'README.md')).read()
+    check('combined access' in readme and 'Editor, Approver and Admin' in readme, 'README keeps combined access and names a three-role card')
+
+
+def test_r13_switch_closes(b):
+    # B2: switching role closes every open panel and confirm dialog.
+    cases = [('users edit', 'users', '[data-uedit="maren.holt@example.com"]', '#f-urole'),
+             ('users remove', 'users', '[data-uedit="maren.holt@example.com"]|[data-uremove="maren.holt@example.com"]', '[data-uremove-yes]'),
+             ('users add', 'users', '[data-add=invite]', '#f-invite'),
+             ('category edit', 'cats', '[data-edit="cats:Events"]', '#f-catedit'),
+             ('category add', 'cats', '[data-add=cats]', '#f-cat'),
+             ('newsletter edit', 'issues', '[data-expall]|[data-edit^="issues:"]', '#f-edit'),
+             ('newsletter add', 'issues', '[data-add=issues]', '#f-issue')]
+    for name, tab, clicks, sel in cases:
+        pg = open_page(b); sign(pg, 'Admin')
+        if tab == 'users': pg.locator('[data-usersub]:visible').first.click()
+        else: pg.locator('[data-at=%s]:visible' % tab).first.click()
+        pg.wait_for_timeout(100)
+        for c in clicks.split('|'):
+            pg.locator(c).first.click(); pg.wait_for_timeout(100)
+        opened = pg.locator(sel).count()
+        sign(pg, 'Editor'); sign(pg, 'Admin')
+        if tab == 'users': pg.locator('[data-usersub]:visible').first.click()
+        else: pg.locator('[data-at=%s]:visible' % tab).first.click()
+        pg.wait_for_timeout(100)
+        check(opened == 1 and pg.locator(sel).count() == 0 and pg.locator('#view-admin [role=dialog], #view-users [role=dialog]').count() == 0, '%s: switching role closes it' % name)
+        pg.close()
+    pg = open_page(b); sign(pg, 'Admin'); pg.locator('[data-at=cats]:visible').first.click(); pg.click('[data-add=cats]'); pg.fill('#c-name', 'Sport'); pg.click('#f-cat button[type=submit]'); pg.wait_for_timeout(100)
+    pg.click('[data-edit="cats:Sport"]'); pg.click('[data-delcat="Sport"]'); pg.wait_for_timeout(100)
+    opened = pg.locator('[data-delcat-yes]').count()
+    sign(pg, 'Editor'); sign(pg, 'Admin'); pg.locator('[data-at=cats]:visible').first.click(); pg.wait_for_timeout(100)
+    check(opened == 1 and pg.locator('[data-delcat-yes]').count() == 0 and pg.locator('#f-catedit').count() == 0, 'category remove dialog: switching role closes it')
+    pg.close()
+
+
+def test_r13_users_1024(b):
+    # R1: emails never run into the Roles column, the full email stays available.
+    pg = open_page(b, width=1024); sign(pg, 'Admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(100)
+    bad = pg.evaluate("""[...document.querySelectorAll('#u-body tbody tr:not(.panelrow)')].map(r=>{const e=r.children[1],x=e.querySelector('.email'),g=document.createRange();g.selectNodeContents(x);const q=g.getBoundingClientRect(),n=r.children[2].getBoundingClientRect(),vis=Math.min(q.right,x.getBoundingClientRect().right);return [x.innerText,Math.round(n.left-vis),x.getAttribute('title')===x.innerText]}).filter(v=>v[1]<12||!v[2])""")
+    check(not bad, '1024: every email keeps at least 12px from the Roles column and has its full value %s' % bad)
+    pg.close()
+
+
+def test_r13_category_words(b):
+    # R2: one verb from button to dialog to toast.
+    pg = open_page(b); sign(pg, 'Admin'); pg.locator('[data-at=cats]:visible').first.click(); pg.click('[data-add=cats]'); pg.fill('#c-name', 'Sport'); pg.click('#f-cat button[type=submit]'); pg.wait_for_timeout(100)
+    pg.click('[data-edit="cats:Sport"]'); b1 = pg.inner_text('[data-delcat="Sport"]').strip(); pg.click('[data-delcat="Sport"]'); b2 = pg.inner_text('[data-delcat-yes]').strip(); pg.click('[data-delcat-yes]'); pg.wait_for_timeout(100)
+    check(b1 == b2 == 'Remove category' and 'Category removed: Sport.' in toast(pg), 'Remove category is one label from panel to dialog to toast %r %r %r' % (b1, b2, toast(pg)))
+    pg.close()
+
+
+def test_r13_polish(b):
+    pg = open_page(b); sign(pg, 'Editor'); nav(pg, 'newsletters'); pg.click('[data-sendiss]'); sign(pg, 'Approver'); pg.wait_for_timeout(150)
+    metas = pg.evaluate("[...document.querySelectorAll('#client-list details.crow>summary')].map(s=>s.innerText)")
+    check(metas and all(re.search(r'HP-\d{6}-\d{4}', m) for m in metas), 'approver article rows show the HP- number %s' % metas[:1])
+    pg.close()
+    pg = open_page(b); sign(pg, 'Editor')
+    ref = pg.evaluate("window.__demo.getSubs().filter(s=>s.status==='New')[0].ref"); open_row(pg, ref)
+    pg.fill('#dp-' + ref, '99'); pg.click('[data-accept="%s"]' % ref); pg.wait_for_timeout(150)
+    check('Enter pages from 0.25 to 20, such as 1.5.' in pg.inner_text('#list .story-row[open]'), 'the pages error reads Enter pages from 0.25 to 20, such as 1.5.')
+    pg.close()
+    pg = open_page(b); sign(pg, 'Admin'); pg.locator('[data-usersub]:visible').first.click(); pg.wait_for_timeout(100)
+    pg.click('[data-uedit="noor.haddad@example.com"]'); pg.locator('#f-urole input[value=Approver]').check(); pg.click('#f-urole button[type=submit]'); pg.wait_for_timeout(150)
+    check('Editor, Approver and Admin' in pg.inner_text('#u-body'), 'roles read Editor, Approver and Admin')
+    pg.click('[data-at=issues]'); pg.wait_for_timeout(100); pg.click('[data-expall]'); pg.wait_for_timeout(100)
+    acts = pg.evaluate("[...document.querySelectorAll('#a-body tbody tr')].filter(r=>/Published/.test(r.innerText)).map(r=>r.lastElementChild.innerText.trim())")
+    check(acts and all(a == 'Published: no changes' for a in acts), 'past newsletter rows say why there is no action %s' % acts)
+    pg.close()
+    for d in ['2026-12-12', '2027-01-01', '2027-02-10', '2027-06-15']:
+        pg = open_page(b, today=d); titles = [x['title'] for x in data(pg)['s']]
+        stale = [t for t in titles if re.search(r'\b(January|February|March|April|May|June|July|August|September|October|November|December)\b', t)]
+        check(not stale, '%s: no seed title names a month %s' % (d, stale))
+        pg.close()
+    readme = open(os.path.join(root, 'README.md')).read()
+    pg = open_page(b); pg.click('#staff-link')
+    cards = pg.evaluate("[...document.querySelectorAll('#rolegrid [data-ic=role-option]')].map(c=>[c.querySelector('.rn').innerText.trim(),c.querySelector('.rd').innerText.trim()])")
+    check(all(('| %s |' % n) in readme and d in readme for n, d in cards), 'README role table matches the sign-in cards %s' % cards)
+    check('Built by InterNova' not in readme and '**Set publish date**' in readme, 'README: no Built by line; step 6 names Set publish date then Publish')
+    pg.close()
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
-    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_alignment, test_round8, test_photo_errors, test_filtered_inbox, test_summaries_name_their_newsletter, test_writer_errors, test_visible_text, test_photo_captions, test_reports, test_r9_past_has_articles, test_r9_stale_notes, test_r9_date_inputs, test_r9_preview_place, test_r9_check_headlines, test_r9_copy_masthead, test_r9_polish, test_r10_inbox_summary, test_r10_select_390, test_r10_deadline_all, test_r10_appr_row_primary, test_r10_contrib_note, test_r10_progress_tables, test_r10_log_markup, test_r10_polish, test_r11_history_order, test_r11_words_and_roles, test_r11_last_approver, test_r11_toasts, test_r11_search_none, test_r11_polish, test_r12_report_fixed, test_r12_band_above_title, test_r12_keep_checkboxes, test_r12_all_errors, test_r12_deadline_all, test_r12_approver_card, test_r12_photo_error_markup, test_r12_polish]:
+    for t in [test_states_and_figures, test_sample_data, test_approval_flow, test_resend_keeps_approvals, test_publish, test_forms, test_contributor, test_reorder, test_pdf_and_copy, test_access, test_pause, test_inbox, test_inbox_withdrawn, test_alignment, test_round8, test_photo_errors, test_filtered_inbox, test_summaries_name_their_newsletter, test_writer_errors, test_visible_text, test_photo_captions, test_reports, test_r9_past_has_articles, test_r9_stale_notes, test_r9_date_inputs, test_r9_preview_place, test_r9_check_headlines, test_r9_copy_masthead, test_r9_polish, test_r10_inbox_summary, test_r10_select_390, test_r10_deadline_all, test_r10_appr_row_primary, test_r10_contrib_note, test_r10_progress_tables, test_r10_log_markup, test_r10_polish, test_r11_history_order, test_r11_words_and_roles, test_r11_last_approver, test_r11_toasts, test_r11_search_none, test_r11_polish, test_r12_report_fixed, test_r12_band_above_title, test_r12_keep_checkboxes, test_r12_all_errors, test_r12_deadline_all, test_r12_approver_card, test_r12_photo_error_markup, test_r12_polish, test_r13_combined_roles, test_r13_switch_closes, test_r13_users_1024, test_r13_category_words, test_r13_polish]:
         if os.environ.get('ONLY') and t.__name__ not in os.environ['ONLY'].split(','):
             continue
         try:

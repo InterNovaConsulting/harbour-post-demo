@@ -64,7 +64,7 @@ with sync_playwright() as p:
         sign(pg,nm); v=[x.get_attribute('data-view') for x in pg.query_selector_all('nav [data-view]') if x.is_visible()]
         check(v==sorted(v,key=order.index),'tab order for %s: work sections, then Reports, then Admin last %s'%(nm,v))
     pg.click('#switch-role'); pg.click('[data-signin="noor.haddad@example.com"]'); v=[x.get_attribute('data-view') for x in pg.query_selector_all('nav [data-view]') if x.is_visible()]
-    check(v==sorted(v,key=order.index) and v[-1]=='admin' and v[-2]=='reports','tab order for Admin and Editor: Reports then Admin last %s'%v)
+    check(v==sorted(v,key=order.index) and v[-1]=='admin' and v[-2]=='reports','tab order for Editor and Admin: Reports then Admin last %s'%v)
     check(not errs,'no page errors %s'%errs[:2])
     b.close()
 print('FAILS:',fails); raise SystemExit(1 if fails else 0)

@@ -617,6 +617,12 @@
   // A person can hold several roles. They are stored as one text, "Admin, Editor", and their access is the combined access of all of them.
   function rolesOf(role) { return Array.isArray(role) ? role.slice() : String(role || '').split(',').map(function (r) { return clean(r); }).filter(Boolean); }
   function joinRoles(list) { return ROLES.filter(function (r) { return list.indexOf(r) >= 0; }).join(', '); }
+  // One label for a set of roles, in process order: "Editor", "Editor and Admin", "Editor, Approver and Admin".
+  function roleLabel(role) { var l = ROLES.filter(function (r) { return rolesOf(role).indexOf(r) >= 0; }); return l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]; }
+  var ROLE_DOES = { 'Editor': 'Decides on articles and plans each newsletter.', 'Approver': 'Approves each newsletter before it goes out.', 'Admin': 'Sets up newsletters, checks and users.',
+    'Editor and Approver': 'Plans and approves each newsletter.', 'Editor and Admin': 'Sets up the system and plans each newsletter.', 'Approver and Admin': 'Sets up the system and approves each newsletter.',
+    'Editor, Approver and Admin': 'Sets up the system, plans and approves each newsletter.', 'Contributor': 'Sends articles and follows them.' };
+  function roleDoes(role) { return ROLE_DOES[roleLabel(role)] || ''; }
   function hasRole(role, r) { return rolesOf(role).indexOf(r) >= 0; }
   // Each section belongs to the roles listed. The Send a story page is open to people who are not signed in (they count as Contributor).
   var VIEW_ACCESS = {
@@ -658,12 +664,14 @@
   }
   function countRole(users, role) { return (users || []).filter(function (u) { return hasRole(u.role, role) && u.status !== 'Removed'; }).length; }
   // The last Admin and the last Client team user cannot lose that role.
+  // Every staff role must stay with at least one person who can sign in (Active or Invited), so no editing locks the work out.
+  var GUARDED = ['Editor', 'Approver', 'Admin'];
   function lastOfRole(users, u, newRoles) {
-    var keep = rolesOf(newRoles), pair = ['Admin', 'Approver'];
-    for (var k = 0; k < 2; k++) {
-      var r = pair[k];
+    var keep = rolesOf(newRoles);
+    for (var k = 0; k < GUARDED.length; k++) {
+      var r = GUARDED[k];
       if (hasRole(u.role, r) && keep.indexOf(r) < 0 && countRole(users, r) <= 1) {
-        return { ok: false, message: 'There must be at least one ' + (r === 'Admin' ? 'Admin' : 'Approver') + '.', fix: 'Make someone else an ' + r + ' first.' };
+        return { ok: false, message: 'There must be at least one ' + r + '.', fix: 'Make someone else ' + (r === 'Editor' ? 'an Editor' : r === 'Approver' ? 'an Approver' : 'an Admin') + ' first.', role: r };
       }
     }
     return null;
@@ -833,7 +841,7 @@
     if (!clean(cat0 || '')) errs.push({ message: 'Select a category.', fix: 'Select a category.', field: 'category' });
     var pg = opts && opts.pages !== undefined && String(opts.pages).trim() !== '' ? Math.round(Number(opts.pages) * 4) / 4 : null;
     if (opts && opts.pages !== undefined && String(opts.pages).trim() === '') errs.push({ message: 'Enter the pages planned.', fix: 'Enter the pages planned.', field: 'pages' });
-    else if (pg !== null && !(pg >= 0.25 && pg <= 20)) errs.push({ message: 'Pages must be from 0.25 to 20.', fix: 'Pages must be from 0.25 to 20: type a number such as 1.5.', field: 'pages' });
+    else if (pg !== null && !(pg >= 0.25 && pg <= 20)) errs.push({ message: 'Enter pages from 0.25 to 20, such as 1.5.', fix: 'Enter pages from 0.25 to 20, such as 1.5.', field: 'pages' });
     if (errs.length) return { ok: false, message: errs[0].message, fix: errs[0].fix, field: errs[0].field, errors: errs };
     if (opts && opts.category !== undefined && opts.category !== sub.category) { logIt(sub, who, whenIso, '', '', 'Category set to ' + (opts.category || 'none')); sub.category = opts.category; }
     if (pg !== null && pg !== estimatePages(sub)) { logIt(sub, who, whenIso, '', '', 'Planned space set to ' + pagesText(pg)); sub.pages = pg; }
@@ -1122,7 +1130,7 @@
     checkFileType: checkFileType, checkSize: checkSize, parseNames: parseNames, nameReviewList: nameReviewList,
     checkEmail: checkEmail, checkPhoto: checkPhoto, checkForm: checkForm, photoFlags: photoFlags,
     similarity: similarity, repeatWhy: repeatWhy, markNotRepeat: markNotRepeat, findRepeats: findRepeats, changeStatus: changeStatus, filterSubs: filterSubs,
-    hasPeople: hasPeople, ROLES: ROLES, VIEW_ACCESS: VIEW_ACCESS, canAccess: canAccess, hasRole: hasRole, rolesOf: rolesOf, joinRoles: joinRoles, canChangeStatus: canChangeStatus, ROLE_TABLE: ROLE_TABLE, USER_STATUSES: USER_STATUSES, findUser: findUser, roleOf: roleOf, inviteUser: inviteUser, changeRole: changeRole, removeUser: removeUser, updateUser: updateUser, restoreUser: restoreUser, signIn: signIn,
+    hasPeople: hasPeople, ROLES: ROLES, roleLabel: roleLabel, roleDoes: roleDoes, GUARDED: GUARDED, VIEW_ACCESS: VIEW_ACCESS, canAccess: canAccess, hasRole: hasRole, rolesOf: rolesOf, joinRoles: joinRoles, canChangeStatus: canChangeStatus, ROLE_TABLE: ROLE_TABLE, USER_STATUSES: USER_STATUSES, findUser: findUser, roleOf: roleOf, inviteUser: inviteUser, changeRole: changeRole, removeUser: removeUser, updateUser: updateUser, restoreUser: restoreUser, signIn: signIn,
     WORDS_PER_PAGE: WORDS_PER_PAGE, quarterUp: quarterUp, estimatePages: estimatePages, statusCounts: statusCounts, issueSummary: issueSummary,
     daysBetween: daysBetween, deadlineRisk: deadlineRisk, contributorActivity: contributorActivity,
     validIsoDate: validIsoDate, validateIssue: validateIssue, validateCategory: validateCategory, validateMember: validateMember, CHECKS: CHECKS,

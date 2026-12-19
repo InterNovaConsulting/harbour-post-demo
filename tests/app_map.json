@@ -7,7 +7,7 @@
   "Editor",
   "Approver",
   "Admin",
-  "Admin and Editor"
+  "Editor and Admin"
  ],
  "before_signin": [
   {
